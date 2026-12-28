@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TEXTS } from '../i18n';
-import { useGame } from '../session';
+import { letterOf, useGame } from '../session';
 import type { GameSession } from '../session';
 import { Board } from './Board';
 import { EndPanel } from './EndPanel';
@@ -12,6 +12,8 @@ import { ModeSwitch } from './ModeSwitch';
 import { PageFrame } from './PageFrame';
 import type { PieceContent } from './Piece';
 import { useTheme } from './theme';
+import { useBoardMotion } from './useBoardMotion';
+import type { BoardMotion } from './useBoardMotion';
 import { usePhysicalKeyboard } from './usePhysicalKeyboard';
 
 const MESSAGE_TIME = 2000;
@@ -21,11 +23,19 @@ const ROWS = [0, 1, 2, 3, 4, 5];
 const texts = TEXTS.pt;
 const doNothing = () => undefined;
 
-function rowsOf({ status, guesses, typed }: GameSession): PieceContent[][] {
+function rowsOf(
+    { status, guesses, typed }: GameSession,
+    { busy, turned }: BoardMotion
+): PieceContent[][] {
     return ROWS.map((row) => {
-        const current = status === 'playing' && row === guesses.length;
+        const current = status === 'playing' && !busy && row === guesses.length;
+        const turning = turned && row === guesses.length - 1;
         return PLACES.map((place): PieceContent => {
             const marked = guesses[row]?.[place];
+            if (marked && turning && !turned.includes(place)) {
+                // As it was typed, without its accent.
+                return { state: 'typed', letter: letterOf(marked.letter) ?? marked.letter };
+            }
             if (marked) {
                 return { state: marked.mark, letter: marked.letter };
             }
@@ -41,7 +51,10 @@ export function GamePage() {
     const { status, guesses, answer, refusal, press, dismissRefusal, playAgain } = game;
     // The first keyboard of the page takes the place of nothing.
     const [replayed, setReplayed] = useState(false);
-    usePhysicalKeyboard(status === 'playing', press);
+    const board = useRef<HTMLDivElement>(null);
+    const motion = useBoardMotion(game, board);
+    const { busy } = motion;
+    usePhysicalKeyboard(status === 'playing' || busy, busy ? doNothing : press);
 
     useEffect(() => {
         if (!refusal) {
@@ -89,13 +102,20 @@ export function GamePage() {
                     <Message text={texts.messages[refusal.reason]} onClose={dismissRefusal} />
                 )
             }
-            board={<Board rows={rowsOf(game)} />}
+            board={
+                <Board
+                    ref={board}
+                    rows={rowsOf(game, motion)}
+                    waving={motion.waving ? guesses.length - 1 : undefined}
+                />
+            }
             keyboard={
-                answer === null ? (
+                answer === null || busy ? (
                     <Keyboard
-                        marks={game.keyMarks}
+                        marks={motion.keyMarks}
                         texts={texts.keys}
                         loading={status === 'loading'}
+                        locked={busy}
                         deafStart={replayed}
                         onKey={press}
                     />
@@ -104,8 +124,9 @@ export function GamePage() {
                         title={
                             status === 'won'
                                 ? texts.end.won(guesses.length)
-                                : { line: texts.end.lost, answer }
+                                : { line: texts.end.lost, large: answer }
                         }
+                        word={status === 'lost'}
                         arriving
                         playAgain={texts.end.playAgain}
                         onPlayAgain={() => {

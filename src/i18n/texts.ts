@@ -12,7 +12,8 @@ export interface Texts {
     keys: { enter: string; backspace: string };
     messages: { missingLetters: string; notInList: string };
     end: {
-        won: (attempts: number) => string;
+        /** The line above the number of attempts, and that number with its noun. */
+        won: (attempts: number) => { line: string; large: string };
         /** The line above the answer. */
         lost: string;
         playAgain: string;

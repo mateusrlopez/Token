@@ -207,7 +207,7 @@ test.each([true, false])('the title of the end panel takes the focus: %s', (arri
     Element.prototype.scrollIntoView = vi.fn();
     render(
         <EndPanel
-            title={{ line: 'A palavra era', answer: 'LIMÃO' }}
+            title={{ line: 'A palavra era', large: 'LIMÃO' }}
             arriving={arriving}
             playAgain="Jogar de novo"
             onPlayAgain={vi.fn()}

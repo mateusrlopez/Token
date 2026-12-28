@@ -15,10 +15,8 @@
 
 .title {
     margin: 0;
-    font-size: 26px;
     font-weight: 800;
     line-height: 1.2;
-    text-wrap: balance;
 }
 
 /* It is not a control. */
@@ -31,10 +29,13 @@
     font-size: 19px;
 }
 
-.answer {
+.large {
     display: block;
     margin-top: 7px;
     font-size: 42px;
     line-height: 1;
+}
+
+.large[data-word='true'] {
     letter-spacing: 0.04em;
 }

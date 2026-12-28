@@ -287,9 +287,11 @@ for (const theme of ['dark', 'light'] as const) {
         });
 
         test('the end panel has the approved sizes of text', async ({ page }) => {
-            const won = region(page, 'End panel, won').getByText('Você acertou em 4 tentativas');
+            const won = region(page, 'End panel, won');
             const lost = region(page, 'End panel, lost');
-            await expect(won).toHaveCSS('font-size', '26px');
+            await expect(won.getByText('Você acertou em')).toHaveCSS('font-size', '19px');
+            await expect(won.getByText('4 tentativas')).toHaveCSS('font-size', '42px');
+            await expect(won.getByText('4 tentativas')).toHaveCSS('letter-spacing', 'normal');
             await expect(lost.getByText('A palavra era')).toHaveCSS('font-size', '19px');
             await expect(lost.getByText('LIMÃO')).toHaveCSS('font-size', '42px');
         });

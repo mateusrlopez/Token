@@ -7,12 +7,14 @@ let systemChanged: () => void;
 
 beforeEach(() => {
     systemIsDark = true;
-    vi.stubGlobal('matchMedia', () => ({
+    vi.stubGlobal('matchMedia', (query: string) => ({
         get matches() {
-            return systemIsDark;
+            return query.includes('dark') && systemIsDark;
         },
         addEventListener: (_: string, listener: () => void) => {
-            systemChanged = listener;
+            if (query.includes('dark')) {
+                systemChanged = listener;
+            }
         },
         removeEventListener: () => undefined,
     }));

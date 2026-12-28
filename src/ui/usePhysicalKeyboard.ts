@@ -36,7 +36,8 @@ function usePointerWithoutFocus() {
 
 /**
  * The only listener of the physical keyboard. `onKey` receives a capital letter, `enter` or
- * `backspace`, except when Enter is for a control reached with Tab.
+ * `backspace`, except when Enter is for a control reached with Tab. `playing`: a letter is for the
+ * game, so it takes the focus from a control, even where `onKey` ignores it.
  */
 export function usePhysicalKeyboard(playing: boolean, onKey: (key: string) => void) {
     usePointerWithoutFocus();

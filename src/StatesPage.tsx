@@ -210,7 +210,7 @@ export function StatesPage() {
 
             <Section title="End panel, won">
                 <EndPanel
-                    title="Você acertou em 4 tentativas"
+                    title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     arriving={false}
                     playAgain="Jogar de novo"
                     onPlayAgain={doNothing}
@@ -219,7 +219,8 @@ export function StatesPage() {
 
             <Section title="End panel, lost">
                 <EndPanel
-                    title={{ line: 'A palavra era', answer: 'LIMÃO' }}
+                    title={{ line: 'A palavra era', large: 'LIMÃO' }}
+                    word
                     arriving={false}
                     playAgain="Jogar de novo"
                     onPlayAgain={doNothing}

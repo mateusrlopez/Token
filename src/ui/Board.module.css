@@ -1,12 +1,24 @@
 .board {
     display: grid;
+    gap: 6px;
+}
+
+.row {
+    display: grid;
     grid-template-columns: repeat(5, var(--piece-size));
     justify-content: center;
-    gap: 6px 8px;
+    gap: 8px;
+}
+
+/* A piece in the wave goes over the row above, and a ring keeps them apart. */
+.row[data-waving] > * {
+    z-index: 1;
+    box-shadow: 0 0 0 3px var(--background);
 }
 
 @media (min-width: 820px) {
-    .board {
+    .board,
+    .row {
         gap: 10px;
     }
 }
