@@ -11,8 +11,11 @@ const focusedControl = () => buttonOf(document.activeElement);
  * No click or touch leaves a control with the focus, so that Enter keeps submitting the guess and
  * no outline appears (AC-INPUT-06).
  */
-function usePointerWithoutFocus() {
+function usePointerWithoutFocus(covered: boolean) {
     useEffect(() => {
+        if (covered) {
+            return;
+        }
         let onControl = false;
         const onPointerDown = (event: PointerEvent) => {
             onControl = buttonOf(event.target) !== null;
@@ -31,18 +34,26 @@ function usePointerWithoutFocus() {
             window.removeEventListener('pointerdown', onPointerDown, true);
             window.removeEventListener('mousedown', onMouseDown, true);
         };
-    }, []);
+    }, [covered]);
 }
 
 /**
- * The only listener of the physical keyboard. `onKey` receives a capital letter, `enter` or
+ * The only listener of the physical keyboard, except in a dialog, which has its own. `onKey` receives a capital letter, `enter` or
  * `backspace`, except when Enter is for a control reached with Tab. `playing`: a letter is for the
- * game, so it takes the focus from a control, even where `onKey` ignores it.
+ * game, so it takes the focus from a control, even where `onKey` ignores it. `covered`: a dialog
+ * is open, so nothing here is for the page.
  */
-export function usePhysicalKeyboard(playing: boolean, onKey: (key: string) => void) {
-    usePointerWithoutFocus();
+export function usePhysicalKeyboard(
+    playing: boolean,
+    covered: boolean,
+    onKey: (key: string) => void
+) {
+    usePointerWithoutFocus(covered);
 
     useEffect(() => {
+        if (covered) {
+            return;
+        }
         const onKeyDown = (event: KeyboardEvent) => {
             const { key, repeat } = event;
             const control = focusedControl();
@@ -84,5 +95,5 @@ export function usePhysicalKeyboard(playing: boolean, onKey: (key: string) => vo
         return () => {
             window.removeEventListener('keydown', onKeyDown);
         };
-    }, [playing, onKey]);
+    }, [playing, covered, onKey]);
 }

@@ -4,6 +4,7 @@ import './global.css';
 
 export { Board } from './Board';
 export { Button } from './Button';
+export { Dialog } from './Dialog';
 export { EndPanel } from './EndPanel';
 export { GamePage } from './GamePage';
 export { Icon } from './Icon';

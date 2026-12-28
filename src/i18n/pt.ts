@@ -22,4 +22,9 @@ export const pt: Texts = {
         lost: 'A palavra era',
         playAgain: 'Jogar de novo',
     },
+    notSaving: {
+        title: 'Não é possível salvar seu progresso',
+        text: 'O navegador não permitiu. Você pode jogar normalmente, mas a partida se perde ao fechar a página.',
+        close: 'Entendi',
+    },
 };

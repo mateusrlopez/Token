@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 /** The second touch of a double one would land on what has just appeared. */
-const DEAF_FOR = 500;
+export const DEAF_FOR = 500;
 
 /**
  * What appears in the place of what was touched ignores touches and clicks at first. Returns

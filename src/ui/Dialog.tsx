@@ -1,0 +1,111 @@
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
+import { Button } from './Button';
+import styles from './Dialog.module.css';
+import { ignorePresses } from './ignorePresses';
+import './lastInput';
+import { useDeafStart } from './useDeafStart';
+
+interface DialogProps {
+    title: string;
+    text: string;
+    /** The text of its only button, which closes it. */
+    button: string;
+    onClose: () => void;
+}
+
+/** Over the page while it is rendered. How it closes: docs/design.md, Dialog. */
+export function Dialog({ title, text, button, onClose }: DialogProps) {
+    const id = useId();
+    const dialog = useRef<HTMLDialogElement>(null);
+    const main = useRef<HTMLButtonElement>(null);
+    const answers = useDeafStart(true);
+    /** Whether the press going on began on the veil. */
+    const fromVeil = useRef(false);
+
+    useLayoutEffect(() => {
+        const element = dialog.current;
+        const page = document.documentElement;
+        // Without its scrollbar, the page behind would move to the side.
+        page.toggleAttribute('data-with-scrollbar', window.innerWidth > page.clientWidth);
+        element?.showModal();
+        main.current?.focus({ preventScroll: true });
+        ignorePresses();
+        return () => {
+            // Before it leaves the page, so that the browser gives the focus back.
+            element?.close();
+            ignorePresses();
+        };
+    }, []);
+
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            const { key } = event;
+            const closes = key === 'Escape' || key === 'Enter' || key === ' ';
+            if (closes || key === 'Tab') {
+                // The browser would close it in the first 500 ms with a second Esc, click its
+                // button while Enter is held, and take the focus out of it with Tab.
+                event.preventDefault();
+            }
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+            if (key === 'Tab') {
+                main.current?.focus();
+            } else if (closes && !event.repeat && answers()) {
+                onClose();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [answers, onClose]);
+
+    return (
+        <dialog
+            ref={dialog}
+            className={styles.dialog}
+            aria-labelledby={`${id}title`}
+            aria-describedby={`${id}text`}
+            // The gesture that goes back, on a phone.
+            onCancel={(event) => {
+                event.preventDefault();
+                if (answers()) {
+                    onClose();
+                }
+            }}
+            // Closed by the browser, which may not ask first.
+            onClose={() => {
+                if (!dialog.current?.open) {
+                    onClose();
+                }
+            }}
+            onPointerDown={(event: PointerEvent) => {
+                fromVeil.current = event.target === dialog.current;
+            }}
+            // The button keeps the focus.
+            onMouseDown={(event) => {
+                event.preventDefault();
+            }}
+            onClick={({ clientX, clientY }: MouseEvent) => {
+                // The target does not tell: for a press from the veil to the notice, it is the veil.
+                const released = document.elementFromPoint(clientX, clientY);
+                if (fromVeil.current && released === dialog.current) {
+                    onClose();
+                }
+            }}>
+            <div className={styles.sheet}>
+                <div className={styles.contents}>
+                    <h2 id={`${id}title`} className={styles.title}>
+                        {title}
+                    </h2>
+                    <p id={`${id}text`} className={styles.text}>
+                        {text}
+                    </p>
+                    <Button ref={main} kind="main" text={button} onClick={onClose} />
+                </div>
+            </div>
+        </dialog>
+    );
+}

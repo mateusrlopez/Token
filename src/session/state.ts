@@ -1,4 +1,5 @@
-import { addGuess, startGame, statusOf, type Game } from '../game';
+import { addGuess, giveUp, plainForm, startGame, statusOf, type Game } from '../game';
+import type { SavedGame } from '../storage';
 import type { Words } from '../words';
 
 const WORD_LENGTH = 5;
@@ -9,25 +10,54 @@ export interface Refusal {
 }
 
 /** A game being played, with the letters typed and not sent. */
-export interface Play {
+export interface Play extends SavedGame {
     readonly words: Words;
-    readonly game: Game;
     readonly typed: string;
     readonly refusal: Refusal | null;
 }
 
 export type Action =
-    | { type: 'start'; words: Words; answer: string }
+    /** A new game, or a saved one. */
+    | { type: 'start'; words: Words; saved: SavedGame }
     /** A capital letter, `enter` or `backspace`. */
     | { type: 'press'; key: string }
     | { type: 'dismiss' };
+
+/** Different from every other, also where Math.random is a constant. */
+function newId(): string {
+    // crypto.randomUUID exists only on https and localhost.
+    return Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join(
+        '-'
+    );
+}
+
+export const newGame = (answer: string): SavedGame => ({ id: newId(), game: startGame(answer) });
+
+const sameGame = (one: Game, other: Game) =>
+    one.answer === other.answer &&
+    one.gaveUp === other.gaveUp &&
+    one.guesses.length === other.guesses.length &&
+    one.guesses.every((guess, index) => guess === other.guesses[index]);
+
+/** Whether the rules give this very game when it is played again. */
+export function canBePlayed(game: Game): boolean {
+    try {
+        const played = game.guesses.reduce(addGuess, startGame(game.answer));
+        return sameGame(game.gaveUp ? giveUp(played) : played, game);
+    } catch {
+        return false;
+    }
+}
 
 function submit(play: Play): Play {
     const refused = (reason: Refusal['reason']) => ({ ...play, refusal: { reason } });
     if (play.typed.length < WORD_LENGTH) {
         return refused('missingLetters');
     }
-    const guess = play.words.acceptedForm(play.typed);
+    const { answer } = play.game;
+    // The answer of a saved game may have left the list.
+    const guess =
+        play.words.acceptedForm(play.typed) ?? (play.typed === plainForm(answer) ? answer : null);
     if (guess === null) {
         return refused('notInList');
     }
@@ -37,8 +67,8 @@ function submit(play: Play): Play {
 /** The state is null while the words load: nothing pressed then has an effect, not even later. */
 export function reduce(play: Play | null, action: Action): Play | null {
     if (action.type === 'start') {
-        const { words, answer } = action;
-        return { words, game: startGame(answer), typed: '', refusal: null };
+        const { words, saved } = action;
+        return { words, ...saved, typed: '', refusal: null };
     }
     if (!play) {
         return play;

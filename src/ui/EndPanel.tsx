@@ -9,25 +9,40 @@ interface EndPanelProps {
     title: { line: string; large: string };
     /** What stands out is a word, with more space between its letters. */
     word?: boolean;
-    /** The game ended just now: the title takes the focus, and the page shows the whole panel. */
+    /**
+     * The game ended just now, and not in an earlier visit: the title takes the focus, the page
+     * shows the whole panel, and the button ignores touches at first.
+     */
     arriving: boolean;
+    /** A dialog is over it, so the focus and the page wait. */
+    covered?: boolean;
     playAgain: string;
     onPlayAgain: () => void;
 }
 
-export function EndPanel({ title, word = false, arriving, playAgain, onPlayAgain }: EndPanelProps) {
+export function EndPanel({
+    title,
+    word = false,
+    arriving,
+    covered = false,
+    playAgain,
+    onPlayAgain,
+}: EndPanelProps) {
     const panel = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
-    const answers = useDeafStart(true);
+    const answers = useDeafStart(arriving);
     /** Whether the pointer went down on the button when it already answered. */
     const pressed = useRef(false);
+    /** Only once: after another dialog the focus is where it was. */
+    const arrived = useRef(!arriving);
 
     useEffect(() => {
-        if (arriving) {
+        if (!covered && !arrived.current) {
+            arrived.current = true;
             heading.current?.focus({ preventScroll: true });
             panel.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         }
-    }, [arriving]);
+    }, [covered]);
 
     const onClick = (event: MouseEvent) => {
         // A click without a pointer has no detail: it comes from the keyboard.
