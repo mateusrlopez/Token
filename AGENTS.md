@@ -1,0 +1,56 @@
+# AGENTS.md
+
+Token is a word guessing game for the browser, in Portuguese and English, made as a portfolio piece.
+
+## Read first
+
+[Requirements](docs/requirements.md) (what), [architecture](docs/architecture.md) (how), [design](docs/design.md) (screens), [ADRs](docs/adr/) (why), [plan](docs/plan.md), and the spec of your slice in `docs/slices/`.
+
+The first version of the game is in the tag `legacy-v1`. It is not a source for new code: do not copy from it.
+
+A **slice** is one small piece of work that ends in one pull request, listed in the plan.
+
+## Roles
+
+- **Coordinator:** writes documents and specs, starts agents, brings decisions to the user. Writes no product code.
+- **Implementer:** one slice, in its own worktree, only in the modules of its spec.
+- **Reviewer:** another agent, with a clean context. Verifies by running and breaking. Reports, never fixes.
+
+**Agents:** since 2026-12-27 the coordinator may start readers of documents, implementers and reviewers without asking, one at a time, when the process calls for them, and tells the user. Implementers only after the user approved the plan. Any other kind: ask first.
+
+**GitHub:** an implementer may push the branch of its slice and open its pull request. The coordinator may do the same with a `docs/` branch that changes only documents (approved on 2026-12-27). Nobody pushes to `master`, forces a push, or creates tags.
+
+## Decisions
+
+- **User's:** requirements, architecture, contracts, security, privacy, visible interface, new dependencies, cost, anything hard to undo, weakening a criterion or a test. Stop, ask and wait.
+- **Delegated:** recording what was decided, one more path inside your module, fixing an unstable test without weakening it. Do it and list it in the PR.
+- **Free:** technical choices nobody outside the slice can notice.
+
+In doubt, take the higher class. Never build what is out of scope.
+
+**Merge:** the user, except for low-risk slices, which the coordinator may merge (approved on 2026-12-27).
+
+- **Low risk** is only what does not change the game: documents, tests and configuration, with no new dependency. A document that changes a requirement, the architecture or the design, a test that is weakened, and a change in what is built or in these rules are not low risk.
+- The coordinator merges only with green CI, an approving review and no open question for the user. In doubt, the user merges.
+
+## Screens
+
+No screen is built or changed in layout before the user approves its mockups, drawn from `docs/design.md` in every width, theme and state. The PR has captures of the running app.
+
+## Commands
+
+Defined by the first slice.
+
+## Conventions
+
+- Everything in the repository is in English, except the texts of the game in Portuguese and the controls of `docs/design/reference-screens.html`. Conversation with the user is in Portuguese
+- Branches: `slice/NN-name`, and `docs/name` for changes only in documents
+- Tests cite the ID of the criterion they verify
+- Never send or log data about the player
+
+## Done
+
+1. Criteria met, tested, and verified by a reviewer
+2. Checks green, locally and in CI
+3. The PR says how each criterion was verified, the delegated decisions, and what is left. Screens have captures
+4. Lasting facts moved to permanent documents, and the spec and the mockups of the slice deleted (never `docs/design/`)
