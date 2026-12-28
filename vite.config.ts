@@ -1,14 +1,23 @@
-import { fileURLToPath, URL } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
 
-import { defineConfig } from 'vite';
-import vue from '@vitejs/plugin-vue';
+export default defineConfig(({ command }) => {
+    if (command === 'build') {
+        // Vite keeps a NODE_ENV set in the terminal, and "development" would publish the
+        // development version of React, twice as large.
+        process.env.NODE_ENV = 'production';
+    }
 
-// https://vitejs.dev/config/
-export default defineConfig({
-    plugins: [vue()],
-    resolve: {
-        alias: {
-            '@': fileURLToPath(new URL('./src', import.meta.url)),
+    return {
+        // Relative, so that the build works from any path of a host.
+        base: './',
+        // One page: a missing file has to answer 404, not index.html with 200, or the checks
+        // miss it.
+        appType: 'mpa',
+        plugins: [react()],
+        test: {
+            environment: 'jsdom',
+            include: ['**/*.test.{ts,tsx}'],
         },
-    },
+    };
 });

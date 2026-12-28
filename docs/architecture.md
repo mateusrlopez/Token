@@ -22,7 +22,7 @@ At runtime the only libraries are React and React DOM. State, translation and st
 | `src/ui/` | Screens, dialogs, theme, motion, sharing | `session`, `i18n`, `game` types |
 | `tools/words/` | Builds the word lists from their sources. Runs by hand, never in the browser | nothing in `src/` except the plain form |
 
-Arrows go one way only. A check in the build fails when a module uses one it may not.
+Arrows go one way only. `npm run check:boundaries` fails when a module uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds the "May use" column, so both change together. The files at the root of `src/` may use only `ui`, a folder that is not in the table is refused, and test files are exempt. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too.
 
 ## Flows
 
@@ -48,7 +48,7 @@ A game stores an identifier of its own, its answer, its accepted guesses in the 
 |---|---|
 | Accepted words, both languages | about 9,000 (Portuguese) and 6,500 (English) |
 | List of one language, compressed (gzip) | up to 25 KB. Measured without accents: 21 KB and 17 KB |
-| First load, compressed (gzip), with one language | up to 200 KB: React 69, fonts 67, list 25, and 39 for the code and styles of the game |
+| First load, compressed (gzip), with one language | up to 200 KB (200,000 bytes, checked by `npm run check:size`): React 69, fonts 67, list 25, and 39 for the code and styles of the game |
 | Saved data | under 20 KB in total, far below what browsers allow. Daily results take less than 1 KB a year for both languages |
 | Reveal of a guess | up to 2 seconds, and typing the next guess is accepted as soon as it ends |
 

@@ -39,7 +39,22 @@ No screen is built or changed in layout before the user approves its mockups, dr
 
 ## Commands
 
-Defined by the first slice.
+Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox`.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Opens the game for development |
+| `npm run check` | Every check below, in order, stopping at the first failure. CI runs the same |
+| `npm run format` | Formats the code |
+| `npm run check:format` | Prettier, without changing files |
+| `npm run check:code` | ESLint and TypeScript |
+| `npm run check:boundaries` | What each module may use |
+| `npm run check:unit` | Vitest |
+| `npm run build` | Builds into `dist/` |
+| `npm run check:page` | Playwright and axe, on a new build served under a subpath |
+| `npm run check:size` | Size of the first load, on a new build |
+
+WebKit runs in CI. To run it locally: `npx playwright install webkit`, then `WEBKIT=1 npm run check:page`. `check:page` and `check:size` use port 4319, so only one of them runs at a time on a machine.
 
 ## Conventions
 
