@@ -22,11 +22,12 @@ At runtime the only libraries are React and React DOM. State, translation and st
 | `src/ui/` | Screens, dialogs, theme, motion, sharing | `session`, `i18n`, `game` types |
 | `tools/words/` | Builds the word lists from their sources. Runs by hand, never in the browser | nothing in `src/` except the plain form, `src/game/plain.ts` |
 
-Arrows go one way only. `npm run check:boundaries` fails when a module uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds the "May use" column, so both change together. The files at the root of `src/` may use only `ui`, a folder that is not in the table is refused, and test files are exempt, so no other file may import them. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `src/game/plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else.
+Arrows go one way only. `npm run check:boundaries` fails when a module uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds the "May use" column, so both change together. The files at the root of `src/` may use only `ui`, a folder that is not in the table is refused, and test files are exempt, so no other file may import them. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `src/game/plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else. A file or folder that could be loaded in its place (`plain.mts`, `plain/`) is refused.
 
 What the check does not see is left to review:
 
 - Scripts inside `index.html`
+- Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, a `file://` address and a `#` alias of `package.json`
 - The use of the browser or of the clock in the pure modules (`game`, `stats`, `daily`)
 
 ## Flows
@@ -43,7 +44,7 @@ What the check does not see is left to review:
 
 For each slot, one entry with the current game and another with the statistics. One more for the choices (language, theme, last mode, help already seen). Each has a version number. Older versions are converted, never erased. An entry of a newer version, left by a newer build in another tab, is never overwritten: the game works without saving, with the notice.
 
-A game stores an identifier of its own, its answer, its accepted guesses in the form shown, its date (daily only) and whether it was given up. Words are stored with composed accents (NFC), and a winning guess in the form of the answer. Marks are calculated again when read, never stored. A finished game is counted once: the statistics of free play keep the totals, both streaks and the identifier of the last game counted. Those of the daily word keep the result of every date played, one character per date since the first, and everything shown is worked out from it and the current date. So the order in which games end does not matter, and no date counts twice.
+The entry of a game holds its identifier, its date (daily only) and, beside them, the game of `src/game/`: its answer, its accepted guesses in the form shown and whether it was given up. The identifier and the date never go inside that game. Words are stored with composed accents (NFC), and a winning guess in the form of the answer. Marks are calculated again when read, never stored. A finished game is counted once: the statistics of free play keep the totals, both streaks and the identifier of the last game counted. Those of the daily word keep the result of every date played, one character per date since the first, and everything shown is worked out from it and the current date. So the order in which games end does not matter, and no date counts twice.
 
 **Two tabs:** when another tab saves the same slot, this one shows the saved game. The exception is an unfinished daily game: its tab ignores saves of another date, finishes it, counts it, and does not overwrite the game of the newer date. Before each write, and when the page becomes visible again, the saved data is read again: only what changed is replaced, and a game already finished or replaced in another tab is not brought back. Language, theme and mode chosen in one tab reach the others when they load.
 

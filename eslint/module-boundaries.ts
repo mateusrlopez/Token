@@ -52,6 +52,12 @@ function isPlainForm(root: string, file: string): boolean {
     return file === plain || `${file}.ts` === plain;
 }
 
+/** Whether a file could be loaded in place of the plain form: another `plain.*`, or `plain/`. */
+function competesWithPlainForm(root: string, file: string): boolean {
+    const inGame = path.relative(path.join(root, 'src/game'), file);
+    return /^plain[./\\]/.test(inGame) && inGame !== 'plain.ts' && !TEST_FILE.test(file);
+}
+
 /** The file an import points to, or null when it is a package. */
 function targetOf(root: string, importer: string, source: string): string | null {
     const clean = source.replace(/[?#].*$/, '');
@@ -92,6 +98,7 @@ export const moduleBoundaries: Rule.RuleModule = {
             forbidden: '{{from}} may not use {{to}} (docs/architecture.md, Modules).',
             onlyTypes: '{{from}} may use only types of {{to}}: write "import type".',
             onlyPlainForm: `{{from}} may use only ${PLAIN_FORM} of {{to}}.`,
+            competitor: `This file could be loaded in place of ${PLAIN_FORM}: give it another name.`,
             importsNothing: `${PLAIN_FORM} may not import anything (docs/architecture.md, Modules).`,
             react: '{{from}} may not use React (docs/architecture.md, Modules).',
             testFile: 'Only a test may import a test file, which is exempt from the boundaries.',
@@ -111,6 +118,14 @@ export const moduleBoundaries: Rule.RuleModule = {
             return {
                 Program(node) {
                     context.report({ node, messageId: 'unknownModule', data: { from } });
+                },
+            };
+        }
+
+        if (competesWithPlainForm(root, context.filename)) {
+            return {
+                Program(node) {
+                    context.report({ node, messageId: 'competitor' });
                 },
             };
         }
@@ -141,12 +156,14 @@ export const moduleBoundaries: Rule.RuleModule = {
             }
 
             const to = moduleOf(root, target);
+            // A final slash, or dots after it, ask for a folder, and path.resolve drops them.
+            const isFolder = /\/\.{0,2}([?#]|$)/.test(text);
             const allowed = to === from ? 'value' : mayUse?.[to];
             if (!allowed) {
                 context.report({ node, messageId: 'forbidden', data: { from, to } });
             } else if (allowed === 'types' && use === 'value') {
                 context.report({ node, messageId: 'onlyTypes', data: { from, to } });
-            } else if (allowed === 'plain form' && !isPlainForm(root, target)) {
+            } else if (allowed === 'plain form' && (isFolder || !isPlainForm(root, target))) {
                 context.report({ node, messageId: 'onlyPlainForm', data: { from, to } });
             }
         }

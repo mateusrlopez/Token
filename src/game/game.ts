@@ -51,7 +51,10 @@ export function giveUp(game: Game): Game {
     return statusOf(game) === 'playing' ? { ...game, gaveUp: true } : game;
 }
 
-/** The best mark each letter has had, by its plain form. Only letters already used. */
+/**
+ * The best mark each letter has had, by its plain form. Only letters already used. Throws when a
+ * guess of the game is not five letters.
+ */
 export function bestMarks(game: Game): Readonly<Partial<Record<string, Mark>>> {
     const best: Partial<Record<string, Mark>> = {};
     for (const guess of game.guesses) {

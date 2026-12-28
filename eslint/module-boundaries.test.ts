@@ -13,7 +13,7 @@ function problems(file: string, code: string) {
         .verify(
             code,
             {
-                files: ['**/*.{ts,tsx}'],
+                files: ['**/*.{js,ts,mts,tsx}'],
                 languageOptions: { parser: tseslint.parser },
                 plugins: { token: { rules: { boundaries: moduleBoundaries } } },
                 rules: { 'token/boundaries': 'error' },
@@ -103,6 +103,14 @@ describe('the plain form', () => {
             '/game.ts',
             '/plain2',
             '/plain/a',
+            '/plain/',
+            '/plain/.',
+            '/plain/?raw',
+            '/plain/a/..',
+            '/plain.js',
+            '/plain.mts',
+            '/sub/plain',
+            '/sub/plain.ts',
         ]) {
             for (const code of [
                 `import { p } from '${game}${target}'`,
@@ -132,6 +140,26 @@ describe('the plain form', () => {
         `import { a } from 'react'`,
     ])('its file imports no file and no package: %s', (code) => {
         expect(problems('src/game/plain.ts', code)).toEqual(['importsNothing']);
+    });
+
+    test.each([
+        'plain.mts',
+        'plain.js',
+        'plain.tsx',
+        'plain.d.ts',
+        'plain/index.ts',
+        'plain/a/b.ts',
+    ])('src/game/%s could be loaded in its place, so it is refused', (file) => {
+        expect(problems(`src/game/${file}`, '')).toEqual(['competitor']);
+    });
+
+    test.each([
+        'src/game/plain.test.ts',
+        'src/game/plainer.ts',
+        'src/game/sub/plain.ts',
+        'src/ui/plain.tsx',
+    ])('%s does not compete with it', (file) => {
+        expect(problems(file, '')).toEqual([]);
     });
 
     test('its file may be used by the rest of the game', () => {
