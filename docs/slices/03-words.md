@@ -1,12 +1,12 @@
 # Slice 03: words
 
-**Goal:** the lists of both languages are built from their sources by one command, committed, and offered by `src/words/`. The answers were reviewed.
+**Goal:** one command builds the lists of both languages from their sources. They are committed, offered by `src/words/`, and the answers were reviewed.
 
-**Criteria:** AC-GAME-08, AC-PT-03. Partial, completed on the screen in slice 05: AC-GAME-03, AC-PT-02
+**Criteria:** AC-GAME-08. Partial, shown on the screen in slice 05: AC-GAME-03, AC-PT-02, AC-PT-03
 
-**Modules it may change:** `tools/words/`, `src/words/`. In small additions: `package.json` (script `words`), `public/licenses/`, the documents as below.
+**Modules it may change:** `tools/words/`, `src/words/`. In small additions: `package.json` (script `words`), `public/licenses/`, `tests/`, configuration, the documents as below.
 
-**Read:** [ADR 0003](../adr/0003-word-lists.md). [Requirements](../requirements.md): Terms, GAME, PT. [Architecture](../architecture.md): Modules, Flows (daily word), Limits, When something fails
+**Read:** [ADR 0003](../adr/0003-word-lists.md). [Requirements](../requirements.md): Terms, GAME, PT. [Architecture](../architecture.md): Modules, Flows (daily word), Limits
 
 ## Contract
 
@@ -19,53 +19,55 @@ interface Words {
 loadWords(language: Language): Promise<Words>
 ```
 
-Words come out in capitals, with composed accents (NFC). `acceptedForm` takes any spelling of the plain form, and gives the most common form.
+Words come out in capitals, with composed accents (NFC).
 
-## Decisions already made
+## Building the lists
 
-- Sources: `fserb/pt-br` at commit `93ba2a6` (`lexico`, `conjugações`, `icf`) and SCOWL 2020.12.07 (`english`, `american` and `british` `-words`, up to 70). The tool downloads them, checks their hash, and leaves them out of Git
-- Most common form: the lowest score in `icf`. A tie goes to alphabetical order
-- English words lose their accents (`CAFES`): AC-PT-02 is only for Portuguese
-- The answers of each language are a file kept by hand in `tools/words/`, already shuffled. The tool checks it and never reorders it
-- What the page loads does not repeat the answers among the accepted words. Repeated, Portuguese takes 26 KB, over the limit; otherwise 24 KB
-- Offensive words stay accepted as guesses, and are never answers
+- Sources: `fserb/pt-br`, commit `93ba2a6` (`lexico`, `conjugações`, `icf`), and `scowl-2020.12.07.tar.gz` from SourceForge (`english`, `american`, `british` `-words`, up to 70, in ISO-8859-1). Downloaded outside the repository, and refused if their SHA-256 changes
+- Regular forms added in Portuguese: words of `icf` whose base is in `lexico`. Plurals: `-s`; `-es` after r, s, z; `-ns` from m; `-ões`, `-ães` from `-ão`; `-is` from l. Feminines: `-a` from `-o`, and their plurals. About 350
+- By hand: the implementer reads the 500 most common words of `icf` still refused, and adds those that belong
+- Most common form: the lowest score in `icf`, then alphabetical order
+- English words lose their accents: AC-PT-02 is only for Portuguese
+- The files the page loads are plain text, up to 25,000 bytes (gzip) per language, answers included. Portuguese fits only if answers are not repeated among the accepted words
 
-## Choosing the answers
+## Answers
 
-1. The implementer goes through the candidates, most common first, and applies the ADR, until about 1,000 in each language. Names in lower case (`samoa`), foreign words (`dance`) and verb forms (`leiam`) are in the Portuguese source
-2. Another agent reviews the English answers, and the user the Portuguese ones, before the merge
+A file kept by hand for each language, 950 to 1,050 words, following the ADR. An answer may be a less common form (`SABIÁ`): other guesses still show `SABIA`.
+
+1. The implementer chooses them, most common first, then shuffles them once. The tool never reorders them
+2. Before the merge, the reviewer checks the English ones, and the user the Portuguese ones, in alphabetical order. A refused answer is replaced in its position
 
 ## Risky cases
 
 | Case | Result |
 |---|---|
-| `sabia`, `SÁBIA` | `SABIA`, the most common |
-| `audio` | `ÁUDIO` |
-| `meses`, `uteis` | Accepted, from the file kept by hand |
-| `https`, `paulo` | `null` |
-| A word that does not have five letters A to Z in its plain form, before or after capitals (`maßa`) | Never in a list. As a guess, `null` |
-| An answer that is not accepted, or two with one plain form | The tool fails and names it |
-| A load fails, and `loadWords` is called again | It rejects, then tries again, in every browser |
-| The tool runs twice | The same files |
+| `sabia`, `SÁBIA` | `SABIA`, also when `SABIÁ` is an answer |
+| `audio`, `uteis` | `ÁUDIO`, `ÚTEIS` |
+| `https` | `null` |
+| `maßa`, five letters only before capitals | `null`, and never in a list |
+| An answer missing from the sources and additions, or two with one plain form | The tool fails and names it |
+| A load fails, then `loadWords` is called again | Rejects, then requests the file again (`fetch`, since browsers may remember a failed `import()`) |
 
 ## Changes in the documents
 
 - Architecture, Limits: the sizes measured
-- ADR 0003: the versions of the sources, and the number of words
+- ADR 0003: versions, the rule above, and the numbers
 
 ## How to verify
 
-- `npm run words` leaves no difference in Git
-- `npm run check`, and green CI. Tests check the committed lists: AC-GAME-08, five letters, one entry per plain form, and up to 25 KB (gzip) for each language
-- The license notices are in `dist/`
-- Break on purpose, and a check fails: repeat an answer with another accent, remove an accepted word from the list, choose the least common form
+- `npm run words` twice: no difference in Git. By hand, by implementer and reviewer, because it needs the network
+- `npm run check`, and green CI. Tests on the committed lists: AC-GAME-08, five letters, one entry per plain form, number of words, size, the cases above. The license notices are in `dist/`
+- Break on purpose, and a test fails: repeat an answer with another accent, remove an accepted word, swap `SABIA` for `SÁBIA`
 
 ## Not in this slice
 
-- Typing, messages and showing the accented row: slice 05
-- Choosing the answer of a date or of a free game: slices 08 and 05
-- The screen of a list that did not load: slice 13
+- Typing, messages, the accented row, and drawing an answer: slices 05 and 08
+- Loading again in real browsers: slice 13
 
 ## Decisions during the work
 
 -
+
+## Waiting for the user
+
+- Do names and foreign words count as guesses?
