@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import path from 'node:path';
+import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { AxeResults } from 'axe-core';
 
@@ -44,3 +47,61 @@ export const boxesOf = (locator: Locator) =>
             return { text: element.textContent, x, y, width, height, right, bottom };
         })
     );
+
+const ANSWERS =
+    readFileSync(path.join(import.meta.dirname, '../src/words/pt.txt'), 'utf8')
+        .trim()
+        .split('\n\n')[1]
+        ?.split('\n') ?? [];
+
+/** Opens a game with this answer: a constant in place of Math.random, which React calls too. */
+export async function openGame(page: Page, answer = 'LIMÃO') {
+    const position = ANSWERS.indexOf(answer);
+    if (position === -1) {
+        throw new Error(`${answer} is not an answer`);
+    }
+    await page.addInitScript(
+        (constant) => {
+            Math.random = () => constant;
+        },
+        (position + 0.5) / ANSWERS.length
+    );
+    await open(page, './');
+}
+
+/** The letters on the board, one text for each row, with "." in the empty places. */
+export async function boardOf(page: Page): Promise<string[]> {
+    const letters = await pieces(page).evaluateAll((all) => all.map((one) => one.textContent));
+    return Array.from({ length: 6 }, (_, row) =>
+        letters
+            .slice(row * 5, row * 5 + 5)
+            .map((letter) => letter || '.')
+            .join('')
+    );
+}
+
+/** Waits for the rows given, and for nothing in the others. */
+export async function expectBoard(page: Page, ...rows: string[]) {
+    const expected = Array.from({ length: 6 }, (_, row) => (rows[row] ?? '').padEnd(5, '.'));
+    await expect.poll(() => boardOf(page)).toEqual(expected);
+}
+
+/** Types with the physical keyboard. */
+export async function type(page: Page, ...words: string[]) {
+    for (const word of words) {
+        for (const letter of word) {
+            await page.keyboard.press(letter);
+        }
+    }
+}
+
+/** Types and sends each word with the physical keyboard. */
+export async function send(page: Page, ...words: string[]) {
+    for (const word of words) {
+        await type(page, word);
+        await page.keyboard.press('Enter');
+    }
+}
+
+export const screenKey = (page: Page, name: string) =>
+    page.getByRole('button', { name, exact: true });

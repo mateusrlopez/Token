@@ -106,7 +106,7 @@ async function styleOf(locator: Locator, pseudo?: string) {
 
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const piece = (page: Page, state: string) =>
-    region(page, 'Pieces').locator(`[data-state="${state}"]`);
+    region(page, 'Pieces').locator(`[data-state="${state}"]:not([data-current])`);
 const key = (page: Page, letter: string) =>
     region(page, 'Keys').getByRole('button', { name: letter, exact: true });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -259,6 +259,26 @@ for (const theme of ['dark', 'light'] as const) {
             }
             const dot = await styleOf(piece(page, 'empty'), '::after');
             expectColor(dot.background, role('dot'), 'dot');
+        });
+
+        test('the current row has an outline, and a message is not a selected mode', async ({
+            page,
+        }) => {
+            const current = region(page, 'Board').locator('[data-current]');
+            await expect(current).toHaveCount(2);
+            const place = await styleOf(current.first());
+            expect(place.borderWidth).toBe(2);
+            expectColor(place.border, mix(role('background'), role('dot'), 0.55), 'outline');
+            const other = region(page, 'Board').locator('[data-state="empty"]').last();
+            expect((await styleOf(other)).borderWidth).toBe(0);
+
+            for (const text of ['Faltam letras', 'Essa palavra não está na lista']) {
+                const message = await styleOf(button(page, text));
+                expectColor(message.background, role('background'), text);
+                expectColor(message.text, role('text'), text);
+                expectColor(message.border, role('text'), text);
+                expect(message.borderWidth).toBe(2);
+            }
         });
 
         for (const { name, find, surface, text, mixed, offset, unusedKey } of CONTROLS) {
