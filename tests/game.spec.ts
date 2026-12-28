@@ -85,6 +85,10 @@ test.describe('AC-INPUT-01: a whole game with one keyboard', () => {
         await expectBoard(page, ...LOSS_SHOWN);
         await expect(title(page)).toHaveText('A palavra era LIMÃO');
         await expect(title(page)).toBeFocused();
+        // 0.04em of 42 px. A win has none: its large text is not a word.
+        const answer = title(page).getByText('LIMÃO');
+        const spacing = await answer.evaluate((one) => getComputedStyle(one).letterSpacing);
+        expect(parseFloat(spacing)).toBeCloseTo(1.68, 2);
     });
 
     for (const [end, words, shown, text] of [
@@ -701,7 +705,8 @@ for (const [width, height] of [
             const button = await boxOf(again(page));
             expect(heading.y).toBeGreaterThanOrEqual(panel.y);
             expect(button.bottom).toBeLessThanOrEqual(panel.bottom);
-            expect(button.y - heading.bottom).toBeCloseTo(10, 0);
+            expect(button.y - heading.bottom).toBeCloseTo(16, 0);
+            expect(panel.height).toBeCloseTo(156, 1);
             expect(button.width).toBeCloseTo(panel.width - 8, 0);
             expect(panel.width).toBeLessThanOrEqual(440);
         }

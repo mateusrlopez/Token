@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
     boardOf,
     boxOf,
@@ -101,6 +101,25 @@ const cancelAll = (page: Page) =>
 
 /** Longer than any motion: what is held must not be released by a timer. */
 const wait = (page: Page) => page.waitForTimeout(REVEAL + WAVE + 150);
+
+/** Where an animation has taken an element: across and down in px, and its turn in degrees. */
+const matrixOf = (element: Locator) =>
+    element.evaluate((one) => {
+        const matrix = new DOMMatrix(getComputedStyle(one).transform);
+        return {
+            x: matrix.m41,
+            y: matrix.m42,
+            angle: (Math.atan2(matrix.m23, matrix.m22) * 180) / Math.PI,
+            perspective: -matrix.m23 / matrix.m24,
+        };
+    });
+
+/** How far down a piece is from its place, in % of its height. */
+async function shiftOf(page: Page, place: number) {
+    const piece = pieces(page).nth(place);
+    const height = await piece.evaluate((one) => (one as HTMLElement).offsetHeight);
+    return ((await matrixOf(piece)).y / height) * 100;
+}
 
 /** Types and sends a word, without the hops of its letters. */
 async function sendHeld(page: Page, word: string) {
@@ -502,6 +521,26 @@ test.describe('typing and refusals', () => {
         expect(await moved(50)).toBe(-6);
     });
 
+    test('refused while a letter hops: the hop goes on, together with the shake', async ({
+        page,
+    }) => {
+        await openHeld(page);
+        await type(page, 'LI');
+        await finish(page);
+        await type(page, 'M');
+        await reach(page, 40);
+        await page.keyboard.press('Enter');
+        await expect(screenKey(page, MISSING)).toBeVisible();
+        const moving = async () => (await animations(page)).map(({ piece }) => piece).sort();
+        expect(await moving()).toEqual([-1, 2]);
+        // From where it was, not again from its start.
+        expect(await shiftOf(page, 2)).toBeCloseTo(-11.25, 1);
+        await reach(page, 75);
+        expect(await shiftOf(page, 2)).toBeCloseTo(-8.22, 1);
+        await reach(page, 100);
+        expect(await moving()).toEqual([-1]);
+    });
+
     test('accepted before the shake ends: the shake stops, the message leaves', async ({
         page,
     }) => {
@@ -699,6 +738,114 @@ test.describe('the page stays where it is', () => {
             }
         });
     }
+});
+
+test.describe('the curves approved in the mockup', () => {
+    /** Reads something at each time, in ms from the start of the animations held. */
+    async function expectCurve(
+        page: Page,
+        curve: [time: number, value: number][],
+        read: () => Promise<number>,
+        digits: number
+    ) {
+        for (const [time, value] of curve) {
+            await reach(page, time);
+            expect(await read(), `at ${String(time)} ms`).toBeCloseTo(value, digits);
+        }
+    }
+
+    test('the hop slows down as it rises, and speeds up as it falls', async ({ page }) => {
+        await openHeld(page);
+        await type(page, 'L');
+        await expectCurve(
+            page,
+            [
+                [10, -3.7],
+                [25, -8.22],
+                [50, -12],
+                [75, -8.22],
+                [90, -3.7],
+            ],
+            () => shiftOf(page, 0),
+            1
+        );
+    });
+
+    test('the shake is even from one side to the other', async ({ page }) => {
+        await openHeld(page);
+        await page.keyboard.press('Enter');
+        const row = pieces(page).first().locator('..');
+        await expectCurve(
+            page,
+            [
+                [10, -1.2],
+                [40, -4.8],
+                [60, -3.6],
+                [90, 3.6],
+                [110, 3.8],
+                [140, -2.8],
+                [160, -3.2],
+                [190, 2.2],
+                [210, 2.8],
+                [240, -0.8],
+                [260, -1.6],
+                [290, -0.4],
+            ],
+            async () => (await matrixOf(row)).x,
+            1
+        );
+    });
+
+    test('the turn is fastest when edge-on, and is seen from 420 px', async ({ page }) => {
+        await openHeld(page);
+        await sendHeld(page, 'MILHO');
+        const read = async () => {
+            const { angle, perspective } = await matrixOf(pieces(page).first());
+            expect(perspective).toBeCloseTo(420, 0);
+            return angle;
+        };
+        await expectCurve(
+            page,
+            [
+                [45, 5.6],
+                [90, 19.3],
+                [135, 38.6],
+                [180, 62.3],
+                [210, 80.2],
+                [240, -80.2],
+                [270, -62.3],
+                [315, -38.6],
+                [360, -19.3],
+                [405, -5.6],
+            ],
+            read,
+            0
+        );
+    });
+
+    test('the wave rises fast, stays, falls, and bounces a little', async ({ page }) => {
+        await openHeld(page);
+        await sendHeld(page, 'LIMAO');
+        await finish(page);
+        await expect(page.locator('[data-waving]')).toHaveCount(1);
+        await expectCurve(
+            page,
+            [
+                [30, -18.73],
+                [60, -27.19],
+                [100, -31.27],
+                [160, -31.39],
+                [200, -26.64],
+                [240, -11.33],
+                [256, 0],
+                [272, -3.42],
+                [288, -5],
+                [304, -3.42],
+            ],
+            () => shiftOf(page, 0),
+            1
+        );
+    });
 });
 
 test('the wave: 32% of a piece, in front of the row above, with a ring around', async ({
