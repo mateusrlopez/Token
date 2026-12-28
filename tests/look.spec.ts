@@ -324,7 +324,10 @@ for (const theme of ['dark', 'light'] as const) {
             const label = icon.getByText('Estatísticas');
             await expect(label).toBeVisible();
             const style = await styleOf(label);
-            expectColor(style.background, role('piece'), 'label');
+            expectColor(style.background, role('background'), 'label');
+            expectColor(style.text, role('text'), 'text of the label');
+            expectColor(style.border, role('text'), 'border of the label');
+            expect(style.borderWidth).toBe(2);
             expect(contrast(style.text, style.background), 'label').toBeGreaterThanOrEqual(4.5);
         });
 
