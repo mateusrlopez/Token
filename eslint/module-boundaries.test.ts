@@ -81,6 +81,65 @@ describe('where only types are allowed', () => {
     });
 });
 
+describe('the plain form', () => {
+    const users = [
+        ['src/words/a.ts', '../game'],
+        ['tools/words/a.ts', '../../src/game'],
+    ] as const;
+
+    test.each(users)('%s may use its file', (file, game) => {
+        for (const target of [`${game}/plain`, `${game}/plain.ts`]) {
+            expect(problems(file, `import { p } from '${target}'`), target).toEqual([]);
+            expect(problems(file, `import type { P } from '${target}'`), target).toEqual([]);
+        }
+    });
+
+    test.each(users)('%s may use no other file of the game, not even its types', (file, game) => {
+        for (const target of [
+            '',
+            '/index',
+            '/index.ts',
+            '/game',
+            '/game.ts',
+            '/plain2',
+            '/plain/a',
+        ]) {
+            for (const code of [
+                `import { p } from '${game}${target}'`,
+                `import type { P } from '${game}${target}'`,
+                `export * from '${game}${target}'`,
+                `type P = import('${game}${target}').P`,
+            ]) {
+                expect(problems(file, code), code).toEqual(['onlyPlainForm']);
+            }
+        }
+    });
+
+    test.each([
+        `import { m } from './marks'`,
+        `import { m } from './marks.ts'`,
+        `import type { M } from './marks'`,
+        `import './marks'`,
+        `export * from './marks'`,
+        `export type { M } from './marks'`,
+        `type M = import('./marks').M`,
+        `const m = import('./marks')`,
+        `const m = require('./marks')`,
+        `import type { S } from '../stats/s'`,
+        `import { x } from 'any-package'`,
+        `import type { X } from 'any-package'`,
+        `import { readFileSync } from 'node:fs'`,
+        `import { a } from 'react'`,
+    ])('its file imports no file and no package: %s', (code) => {
+        expect(problems('src/game/plain.ts', code)).toEqual(['importsNothing']);
+    });
+
+    test('its file may be used by the rest of the game', () => {
+        expect(problems('src/game/plain.ts', `export const a = 1`)).toEqual([]);
+        expect(problems('src/game/a.ts', `import { p } from './plain'`)).toEqual([]);
+    });
+});
+
 describe('every way to write an import is read', () => {
     test.each([
         `import '../ui/a'`,

@@ -3,13 +3,16 @@ import type { Rule } from 'eslint';
 
 type Use = 'types' | 'value';
 
+/** The only file of `src/game` that the word lists may use. It imports nothing. */
+const PLAIN_FORM = 'src/game/plain.ts';
+
 /** The "May use" column of docs/architecture.md. Every other pair of modules is refused. */
-const MAY_USE: Record<string, Record<string, Use>> = {
+const MAY_USE: Record<string, Record<string, Use | 'plain form'>> = {
     'src/': { 'src/ui': 'value' },
     'src/game': {},
     'src/stats': { 'src/game': 'types' },
     'src/daily': {},
-    'src/words': { 'src/game': 'value' },
+    'src/words': { 'src/game': 'plain form' },
     'src/storage': { 'src/game': 'types', 'src/stats': 'types' },
     'src/i18n': {},
     'src/session': {
@@ -21,7 +24,7 @@ const MAY_USE: Record<string, Record<string, Use>> = {
         'src/i18n': 'value',
     },
     'src/ui': { 'src/session': 'value', 'src/i18n': 'value', 'src/game': 'types' },
-    'tools/words': { 'src/game': 'value' },
+    'tools/words': { 'src/game': 'plain form' },
 };
 
 const WITHOUT_REACT = new Set(['src/game', 'src/stats', 'src/daily']);
@@ -41,6 +44,12 @@ function moduleOf(root: string, file: string): string {
     // An import may leave out the extension, so "src/ui" is the module and "src/App" is a file.
     const folder = `${top}/${second}`;
     return rest.length > 0 || Object.hasOwn(MAY_USE, folder) ? folder : `${top}/`;
+}
+
+/** Whether a path is the file of the plain form, with or without its extension. */
+function isPlainForm(root: string, file: string): boolean {
+    const plain = path.join(root, PLAIN_FORM);
+    return file === plain || `${file}.ts` === plain;
 }
 
 /** The file an import points to, or null when it is a package. */
@@ -82,6 +91,8 @@ export const moduleBoundaries: Rule.RuleModule = {
         messages: {
             forbidden: '{{from}} may not use {{to}} (docs/architecture.md, Modules).',
             onlyTypes: '{{from}} may use only types of {{to}}: write "import type".',
+            onlyPlainForm: `{{from}} may use only ${PLAIN_FORM} of {{to}}.`,
+            importsNothing: `${PLAIN_FORM} may not import anything (docs/architecture.md, Modules).`,
             react: '{{from}} may not use React (docs/architecture.md, Modules).',
             testFile: 'Only a test may import a test file, which is exempt from the boundaries.',
             unknownModule: '{{from}} is not a module of docs/architecture.md.',
@@ -94,6 +105,7 @@ export const moduleBoundaries: Rule.RuleModule = {
         const root = context.cwd;
         const from = moduleOf(root, context.filename);
         const mayUse = MAY_USE[from];
+        const importsNothing = isPlainForm(root, context.filename);
 
         if (!mayUse) {
             return {
@@ -104,6 +116,11 @@ export const moduleBoundaries: Rule.RuleModule = {
         }
 
         function check(node: Rule.Node, source: unknown, use: Use) {
+            if (importsNothing) {
+                context.report({ node, messageId: 'importsNothing' });
+                return;
+            }
+
             const text = textOf(source);
             if (text === null) {
                 context.report({ node, messageId: 'unreadable' });
@@ -129,6 +146,8 @@ export const moduleBoundaries: Rule.RuleModule = {
                 context.report({ node, messageId: 'forbidden', data: { from, to } });
             } else if (allowed === 'types' && use === 'value') {
                 context.report({ node, messageId: 'onlyTypes', data: { from, to } });
+            } else if (allowed === 'plain form' && !isPlainForm(root, target)) {
+                context.report({ node, messageId: 'onlyPlainForm', data: { from, to } });
             }
         }
 
