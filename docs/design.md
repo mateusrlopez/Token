@@ -94,6 +94,8 @@ There is one page. Everything else opens over it.
 | Give up | The flag is there from the start of a free game. What will happen, and two buttons: give up, keep playing |
 | Notice of not saving | A dialog with one button, once per visit, after the first-visit help closes |
 
+The icon of the page is the plum table with four places: a correct piece, a misplaced one, a typed one and an empty place.
+
 The language button shows the current language and opens a choice of two. The theme button shows the theme it changes to.
 
 ## Words
