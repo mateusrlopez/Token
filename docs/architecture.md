@@ -52,8 +52,8 @@ The entry of a game holds its identifier, its date (daily only) and, beside them
 
 | What | Limit |
 |---|---|
-| Accepted words, without counting accents | 8,919 (Portuguese) and 6,506 (English), measured |
-| List of one language, compressed (gzip) | up to 25,000 bytes, checked by `npm run check:unit`. Measured: 24,305 (Portuguese) and 17,903 (English). In Portuguese there is room for about 200 more words |
+| Accepted words, without counting accents | 8,940 (Portuguese) and 6,506 (English), measured |
+| List of one language, compressed (gzip) | up to 25,000 bytes, checked by `npm run check:unit`. Measured: 24,368 (Portuguese) and 17,907 (English). In Portuguese there is room for about 200 more words |
 | First load, compressed (gzip), with one language | up to 200 KB (200,000 bytes, checked by `npm run check:size`): React 69, fonts 67, list 25, and 39 for the code and styles of the game |
 | Saved data | under 20 KB in total, far below what browsers allow. Daily results take less than 1 KB a year for both languages |
 | Reveal of a guess | up to 2 seconds, and typing the next guess is accepted as soon as it ends |
@@ -81,7 +81,7 @@ Sources and licenses are in [ADR 0003](adr/0003-word-lists.md). The generated li
 
 `npm run words` builds them again. It downloads the sources once, to the folder `token-words` of the temporary folder of the system, and refuses a file whose SHA-256 is not the one in `tools/words/sources.ts`. The files kept by hand are beside it: the answers of each language, and the Portuguese words added and removed. An answer that is not in the final list, or two with one plain form, stop the tool.
 
-The page loads `src/words/pt.txt` or `en.txt` with `fetch`, because browsers may remember a failed `import()`. Each has the other words, an empty line, and the answers in their fixed order, which the tool never changes. An answer appears among the other words only as another spelling, when that one is more common (`SABIA` for the answer `SABIÁ`). This order and one word per line are what keep Portuguese under its limit.
+The page loads `src/words/pt.txt` or `en.txt` with `fetch`, because browsers may remember a failed `import()`. An answer that is not a list, such as a page with status 200, counts as a failure. Each has the other words, an empty line, and the answers in their fixed order, which the tool never changes. An answer appears among the other words only as another spelling, when that one is more common (`SABIA` for the answer `SABIÁ`). This order and one word per line are what keep Portuguese under its limit.
 
 ## Tests
 
