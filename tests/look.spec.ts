@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { STATES, boxesOf, open } from './helpers';
+import { STATES, boxOf, boxesOf, open } from './helpers';
 
 type Color = [red: number, green: number, blue: number, alpha: number];
 type Theme = 'dark' | 'light';
@@ -280,6 +280,14 @@ for (const theme of ['dark', 'light'] as const) {
                         return 0;
                     }
                     expectColor(border, role('dot'), 'inner border');
+                    // Drawn along the edge of the key, all around.
+                    const drawn = await control.evaluate((element) => {
+                        const { width, height } = getComputedStyle(element, '::after');
+                        return [parseFloat(width), parseFloat(height)];
+                    });
+                    const key = await boxOf(control);
+                    expect(drawn[0]).toBeCloseTo(key.width, 1);
+                    expect(drawn[1]).toBeCloseTo(key.height, 1);
                     return borderWidth;
                 };
                 const [size] = await boxesOf(control);
@@ -486,7 +494,7 @@ test.describe('on a phone', () => {
         await open(page, STATES);
         expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
 
-        for (const { name, find } of CONTROLS) {
+        for (const { name, find, unusedKey } of CONTROLS) {
             const control = find(page);
             const { background } = await styleOf(control);
             await control.tap();
@@ -497,6 +505,9 @@ test.describe('on a phone', () => {
                 await expect
                     .poll(async () => (await styleOf(control)).background, { message: name })
                     .toEqual(background);
+            }
+            if (unusedKey) {
+                expect((await styleOf(control, '::after')).content, name).toBe('none');
             }
         }
     });
