@@ -17,7 +17,7 @@
 - The date of a board is compared with the current one when the slot is shown, each second while it is on the screen, when the page becomes visible, and before each key. Any other date counts as changed, an earlier one included
 - A changed date replaces a board without accepted guesses, and any board when the slot is first shown after loading. Otherwise the game stays, and once finished its panel offers the new word
 - "Jogar agora" starts the word of the date in which it is pressed
-- Switching ends the motion going on and removes the message. The slot appears still, as a saved game does. A finished one scrolls the page to its panel, whose button answers at once, without moving the focus
+- Switching ends the motion going on and removes the message. The slot appears still, as a saved game does. The page is at its top and the focus stays. The button of a panel answers at once
 - The daily panel keeps the room of "Compartilhar" and "Estatísticas" empty
 
 ## Risky cases
@@ -32,7 +32,7 @@
 | Switching to a game going on, after "play again" was used before | The keys answer at once: the 500 ms are only for a new game started by a button |
 | Key of the screen held, Backspace included, while the physical keyboard switches (Tab, Enter), or while the date replaces the board | The press is cancelled. Nothing reaches either board. A second finger does not switch, because browsers send no click for it: as today with the other buttons |
 | Both games with the same number of guesses, and more letters typed in one | After switching, no letter hops |
-| Both games finished, page on its side | After switching, the page scrolls to the panel of the other |
+| Phone on its side, switching to a finished game, and then a guess ends the other one | Switching leaves the page at its top, with the switch in view. The end of the game scrolls to its panel, as today |
 | Mouse held on the button of a panel while the keyboard switches to the other finished game | Releasing it does nothing |
 | Key of the screen reached with Tab when the date replaces the board | It keeps the focus |
 | A win in free play | Also the 3 px of the design between the line and the large text |
