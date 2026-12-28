@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { dateOf, positionOf, secondsLeft } from '../daily';
 import { bestMarks, marksOf, statusOf, type Mark, type Status } from '../game';
-import { readChoices, readGame, writeChoices, writeGame, type Theme } from '../storage';
+import {
+    readChoices,
+    readGame,
+    writeChoices,
+    writeGame,
+    type Choices,
+    type Mode,
+    type Theme,
+} from '../storage';
 import { loadWords, type Words } from '../words';
-import { canBePlayed, newGame, reduce, type Action, type Play, type Refusal } from './state';
+import { canBePlayed, draw, newGame, reduce, type Action, type Play, type Refusal } from './state';
 
 export interface MarkedLetter {
     letter: string;
@@ -11,6 +21,9 @@ export interface MarkedLetter {
 
 /** What the screens show of the current game, and what they can do with it. */
 export interface GameSession {
+    mode: Mode;
+    /** Each mode has its own game, which is shown as it was left. */
+    chooseMode: (mode: Mode) => void;
     /** `loading` until the words arrive. If they do not, it stays so. */
     status: 'loading' | Status;
     /** Tells this game apart from every other. Null while the words load. */
@@ -28,7 +41,13 @@ export interface GameSession {
     /** Receives a capital letter, `enter` or `backspace`. Ignored out of a game. */
     press: (key: string) => void;
     dismissRefusal: () => void;
+    /** Another free game, or the daily word of the current date. */
     playAgain: () => void;
+    /**
+     * The seconds until the next daily word, or 0 when there is already another. Null when there
+     * is nothing to wait for: in free play, and until the daily game ends.
+     */
+    nextWordIn: number | null;
     /** The theme the player chose, or null while it follows the system. */
     theme: Theme | null;
     chooseTheme: (theme: Theme) => void;
@@ -37,51 +56,117 @@ export interface GameSession {
     dismissSavingRefused: () => void;
 }
 
-/** The random choice of free play. Tests replace Math.random. */
-function draw({ answers }: Words): string {
-    const answer = answers[Math.floor(Math.random() * answers.length)];
-    if (answer === undefined) {
-        throw new Error('The words have no answers');
-    }
-    return answer;
+/** What is on the screen. */
+interface Shown {
+    mode: Mode;
+    /** Null while the words load. */
+    play: Play | null;
+    nextWordIn: number | null;
 }
 
-/** A free game in Portuguese: the one saved, or a new one. */
+/** The game of each mode in Portuguese, one of them on the screen: the one saved, or a new one. */
 export function useGame(): GameSession {
-    const [play, setPlay] = useState<Play | null>(null);
-    /** The same, for the presses that come before the next render. */
-    const latest = useRef<Play | null>(null);
     const [opening] = useState(readChoices);
+    const choices = useRef<Choices>(opening.saved ?? {});
     const [theme, setTheme] = useState(opening.saved?.theme ?? null);
     const [refused, setRefused] = useState(opening.refused);
     const [dismissed, setDismissed] = useState(false);
 
-    /** Saves the game as soon as it changes, so before anything moves on the screen. */
-    const act = useCallback((action: Action, alreadySaved = false) => {
-        const before = latest.current;
-        const after = reduce(before, action);
-        latest.current = after;
-        setPlay(after);
-        if (after && after.game !== before?.game && !alreadySaved && !writeGame(after)) {
-            setRefused(true);
-        }
+    const [shown, setShown] = useState<Shown>({
+        mode: opening.saved?.mode ?? 'daily',
+        play: null,
+        nextWordIn: null,
+    });
+    /** What is true now, for what comes before the next render. */
+    const mode = useRef(shown.mode);
+    const loaded = useRef<Words | null>(null);
+    /** The games already shown since the page loaded. */
+    const plays = useRef<Record<Mode, Play | null>>({ daily: null, free: null });
+
+    const show = useCallback(() => {
+        const now = mode.current;
+        const play = plays.current[now];
+        const nextWordIn =
+            play?.date !== undefined && statusOf(play.game) !== 'playing'
+                ? secondsLeft(Date.now(), play.date)
+                : null;
+        setShown((before) =>
+            before.mode === now && before.play === play && before.nextWordIn === nextWordIn
+                ? before
+                : { mode: now, play, nextWordIn }
+        );
     }, []);
+
+    /** Saves the game as soon as it changes, so before anything moves on the screen. */
+    const act = useCallback(
+        (action: Action, alreadySaved = false) => {
+            const now = mode.current;
+            const before = plays.current[now];
+            const after = reduce(before, action);
+            plays.current[now] = after;
+            if (after && after.game !== before?.game && !alreadySaved && !writeGame(now, after)) {
+                setRefused(true);
+            }
+            show();
+        },
+        [show]
+    );
+
+    const startNew = useCallback(
+        (words: Words, today: string) => {
+            const { answers } = words;
+            const position = positionOf(today, answers.length);
+            const saved =
+                mode.current === 'daily'
+                    ? newGame(answers[position] ?? '', today)
+                    : newGame(draw(answers, position));
+            act({ type: 'start', words, saved });
+        },
+        [act]
+    );
+
+    /**
+     * Compares the game on the screen with the current date: the first time it is shown, opens the
+     * one saved, or a new one, and later moves a daily board without guesses to the word of today.
+     * Returns whether another game took its place.
+     */
+    const update = useCallback((): boolean => {
+        const now = mode.current;
+        const play = plays.current[now];
+        const words = loaded.current;
+        const today = dateOf(Date.now());
+        const stays =
+            play && (now === 'free' || play.date === today || play.game.guesses.length > 0);
+        if (!words || stays) {
+            show();
+            return false;
+        }
+        if (!play) {
+            const { saved, refused: notRead } = readGame(now);
+            if (notRead) {
+                setRefused(true);
+            }
+            const goesOn =
+                saved &&
+                canBePlayed(saved.game) &&
+                // The daily word has no way to give up.
+                (now === 'free' || (saved.date === today && !saved.game.gaveUp));
+            if (goesOn) {
+                act({ type: 'start', words, saved }, true);
+                return true;
+            }
+        }
+        startNew(words, today);
+        return true;
+    }, [act, show, startNew]);
 
     useEffect(() => {
         let wanted = true;
         loadWords('pt').then(
             (words) => {
-                if (!wanted) {
-                    return;
-                }
-                const { saved, refused: notRead } = readGame();
-                if (notRead) {
-                    setRefused(true);
-                }
-                if (saved && canBePlayed(saved.game)) {
-                    act({ type: 'start', words, saved }, true);
-                } else {
-                    act({ type: 'start', words, saved: newGame(draw(words)) });
+                if (wanted) {
+                    loaded.current = words;
+                    update();
                 }
             },
             () => {
@@ -91,34 +176,99 @@ export function useGame(): GameSession {
         return () => {
             wanted = false;
         };
-    }, [act]);
+    }, [update]);
+
+    // The date may change while the daily word is on the screen. `flushSync`, so that a press
+    // going on is cancelled before anything else can finish it on the new board.
+    useEffect(() => {
+        if (shown.mode !== 'daily') {
+            return;
+        }
+        const updateNow = () => {
+            flushSync(update);
+        };
+        let timer: ReturnType<typeof setTimeout>;
+        const wait = () => {
+            // Until the next second begins, so that the time left skips none.
+            timer = setTimeout(
+                () => {
+                    updateNow();
+                    wait();
+                },
+                1000 - (Date.now() % 1000)
+            );
+        };
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                updateNow();
+            }
+        };
+        wait();
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => {
+            clearTimeout(timer);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
+    }, [shown.mode, update]);
 
     const press = useCallback(
         (key: string) => {
-            act({ type: 'press', key });
+            // The key was for the board that is no longer there.
+            if (!update()) {
+                act({ type: 'press', key });
+            }
         },
-        [act]
+        [act, update]
     );
     const dismissRefusal = useCallback(() => {
         act({ type: 'dismiss' });
     }, [act]);
     const playAgain = useCallback(() => {
-        if (latest.current) {
-            const { words } = latest.current;
-            act({ type: 'start', words, saved: newGame(draw(words)) });
+        const words = loaded.current;
+        const today = dateOf(Date.now());
+        // The clock of the device may have gone back to the date of the game that ended.
+        if (words && plays.current[mode.current]?.date !== today) {
+            startNew(words, today);
+        } else {
+            show();
         }
-    }, [act]);
-    const chooseTheme = useCallback((chosen: Theme) => {
-        setTheme(chosen);
-        if (!writeChoices({ theme: chosen })) {
+    }, [show, startNew]);
+
+    const choose = useCallback((chosen: Choices) => {
+        choices.current = { ...choices.current, ...chosen };
+        if (!writeChoices(choices.current)) {
             setRefused(true);
         }
     }, []);
+    const chooseTheme = useCallback(
+        (chosen: Theme) => {
+            setTheme(chosen);
+            choose({ theme: chosen });
+        },
+        [choose]
+    );
+    const chooseMode = useCallback(
+        (chosen: Mode) => {
+            if (chosen === mode.current) {
+                return;
+            }
+            // The message is of the board that leaves.
+            act({ type: 'dismiss' });
+            mode.current = chosen;
+            choose({ mode: chosen });
+            update();
+        },
+        [act, choose, update]
+    );
     const dismissSavingRefused = useCallback(() => {
         setDismissed(true);
     }, []);
 
+    const { play, nextWordIn } = shown;
     const always = {
+        mode: shown.mode,
+        chooseMode,
+        nextWordIn,
         press,
         dismissRefusal,
         playAgain,

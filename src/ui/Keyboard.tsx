@@ -14,6 +14,8 @@ interface KeyboardProps {
     locked?: boolean;
     /** It took the place of "Jogar de novo" just now, so it ignores touches at first. */
     deafStart?: boolean;
+    /** Which board receives the keys: a press begun for one never reaches another. */
+    board?: string | null;
     /** Receives a capital letter, `enter` or `backspace`. */
     onKey: (key: string) => void;
 }
@@ -24,9 +26,10 @@ export function Keyboard({
     loading,
     locked = false,
     deafStart = false,
+    board = null,
     onKey,
 }: KeyboardProps) {
-    const propsOf = useKeyPresses({ disabled: loading, locked, deafStart, onKey });
+    const propsOf = useKeyPresses({ disabled: loading, locked, deafStart, board, onKey });
     const letters = (row: string) =>
         Array.from(row, (letter) => (
             <LetterKey key={letter} letter={letter} mark={marks[letter]} {...propsOf(letter)} />

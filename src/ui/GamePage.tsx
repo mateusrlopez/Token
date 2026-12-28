@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TEXTS } from '../i18n';
 import { letterOf, useGame } from '../session';
-import type { GameSession } from '../session';
+import type { GameSession, Mode } from '../session';
 import { Board } from './Board';
 import { Dialog } from './Dialog';
 import { EndPanel } from './EndPanel';
@@ -23,6 +23,12 @@ const ROWS = [0, 1, 2, 3, 4, 5];
 
 const texts = TEXTS.pt;
 const doNothing = () => undefined;
+
+/** `04:12:36`. */
+const clockOf = (seconds: number) =>
+    [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map((part) => String(part).padStart(2, '0'))
+        .join(':');
 
 function rowsOf(
     { status, guesses, typed }: GameSession,
@@ -46,12 +52,23 @@ function rowsOf(
     });
 }
 
+/** What the end panel says under the result, and its button. */
+function waitOf(nextWordIn: number | null) {
+    if (nextWordIn === null) {
+        return { button: texts.end.playAgain };
+    }
+    return nextWordIn > 0
+        ? { note: texts.end.nextWord(clockOf(nextWordIn)), button: null }
+        : { note: texts.end.newWord, button: texts.end.playNow };
+}
+
 export function GamePage() {
     const game = useGame();
     useChosenTheme(game.theme);
     const theme = useTheme();
     const { id, status, guesses, answer, refusal, press, dismissRefusal, playAgain } = game;
-    // The first keyboard of the page takes the place of nothing.
+    const { nextWordIn } = game;
+    // Only the keyboard that takes the place of the button that was touched.
     const [replayed, setReplayed] = useState(false);
     const board = useRef<HTMLDivElement>(null);
     const motion = useBoardMotion(game, board);
@@ -60,11 +77,23 @@ export function GamePage() {
     const noticeOpen = game.savingRefused && !busy;
     usePhysicalKeyboard(status === 'playing' || busy, noticeOpen, busy ? doNothing : press);
 
-    // A game finished in an earlier visit opens with its end panel, which then does not arrive.
+    // Only the game that was going on here can end: a saved one opens with its end panel, and so
+    // does the one of the other mode.
     const [playedHere, setPlayedHere] = useState<string | null>(null);
     if (status === 'playing' && playedHere !== id) {
         setPlayedHere(id);
     }
+    const [switched, setSwitched] = useState(false);
+    const chooseMode = (mode: Mode) => {
+        if (mode === game.mode) {
+            return;
+        }
+        setReplayed(false);
+        setPlayedHere(null);
+        setSwitched(true);
+        game.chooseMode(mode);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    };
 
     useEffect(() => {
         if (!refusal) {
@@ -110,8 +139,8 @@ export function GamePage() {
                             { mode: 'daily', text: texts.modes.daily },
                             { mode: 'free', text: texts.modes.free },
                         ]}
-                        selected="free"
-                        onSelect={doNothing}
+                        selected={game.mode}
+                        onSelect={chooseMode}
                     />
                 }
                 message={
@@ -134,20 +163,22 @@ export function GamePage() {
                             loading={status === 'loading'}
                             locked={busy || noticeOpen}
                             deafStart={replayed}
+                            board={id}
                             onKey={press}
                         />
                     ) : (
                         <EndPanel
+                            key={id}
                             title={
                                 status === 'won'
                                     ? texts.end.won(guesses.length)
                                     : { line: texts.end.lost, large: answer }
                             }
                             word={status === 'lost'}
-                            arriving={playedHere === id}
+                            reason={playedHere === id ? 'end' : switched ? 'switch' : 'opening'}
                             covered={noticeOpen}
-                            playAgain={texts.end.playAgain}
-                            onPlayAgain={() => {
+                            {...waitOf(nextWordIn)}
+                            onButton={() => {
                                 setReplayed(true);
                                 playAgain();
                             }}

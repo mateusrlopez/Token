@@ -31,7 +31,25 @@ function newId(): string {
     );
 }
 
-export const newGame = (answer: string): SavedGame => ({ id: newId(), game: startGame(answer) });
+/** The date is only of a daily game. */
+export const newGame = (answer: string, date?: string): SavedGame => ({
+    id: newId(),
+    ...(date === undefined ? {} : { date }),
+    game: startGame(answer),
+});
+
+/**
+ * The random choice of free play, with one call to Math.random, which tests replace. The answer at
+ * the position `skipped`, the daily word, is never drawn, and all the others have the same chance.
+ */
+export function draw(answers: readonly string[], skipped: number): string {
+    const position = Math.floor(Math.random() * (answers.length - 1));
+    const answer = answers[position < skipped ? position : position + 1];
+    if (answer === undefined) {
+        throw new Error('The words have no answers');
+    }
+    return answer;
+}
 
 const sameGame = (one: Game, other: Game) =>
     one.answer === other.answer &&

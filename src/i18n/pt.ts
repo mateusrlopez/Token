@@ -21,6 +21,9 @@ export const pt: Texts = {
         }),
         lost: 'A palavra era',
         playAgain: 'Jogar de novo',
+        nextWord: (time) => `Próxima palavra em ${time}`,
+        newWord: 'A palavra de hoje já chegou',
+        playNow: 'Jogar agora',
     },
     notSaving: {
         title: 'Não é possível salvar seu progresso',

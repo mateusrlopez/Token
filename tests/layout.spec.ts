@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { STATES, boxOf, boxesOf, open, pieces } from './helpers';
+import { STATES, boxOf, boxesOf, open, pieces, test } from './helpers';
 
 const LETTERS = /^[A-Z]$/;
 const ICON_BUTTONS = ['Idioma: PT, português', 'Usar tema escuro', 'Estatísticas', 'Como jogar'];

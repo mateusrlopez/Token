@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { STATES, boxOf, boxesOf, open } from './helpers';
+import { STATES, boxOf, boxesOf, open, test } from './helpers';
 
 type Color = [red: number, green: number, blue: number, alpha: number];
 type Theme = 'dark' | 'light';

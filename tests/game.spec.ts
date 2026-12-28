@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
     axeViolations,
@@ -11,11 +11,14 @@ import {
     nextAnswer,
     open,
     openGame,
+    panel,
     pieces,
     screenKey,
     send,
     tabTo,
     type,
+    test,
+    stopClock,
 } from './helpers';
 import type { Finger } from './helpers';
 
@@ -39,9 +42,8 @@ const noControlFocused = (page: Page) =>
 
 /** Stops the clock of the page, which then moves only with `runFor`. */
 async function openWithClock(page: Page, answer?: string) {
-    await page.clock.install({ time: 0 });
     await openGame(page, answer);
-    await page.clock.pauseAt(3_600_000);
+    await stopClock(page);
 }
 
 test.describe('AC-INPUT-01: a whole game with one keyboard', () => {
@@ -670,9 +672,8 @@ test.describe('on a phone on its side, 740 x 360', () => {
         // An animation asked for by the page or by the system would show here.
         await page.addStyleTag({ content: 'html { scroll-behavior: smooth }' });
         await send(page, 'MILHO', 'LIMAO');
-        const panel = title(page).locator('..');
         await expect(title(page)).toBeFocused();
-        const box = await boxOf(panel);
+        const box = await boxOf(panel(page));
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.bottom).toBeLessThanOrEqual(360);
         // Just enough, and no more.
@@ -703,16 +704,16 @@ for (const [width, height] of [
             expect(await positions()).toEqual(before);
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-            const panel = await boxOf(title(page).locator('..'));
-            expect([panel.y, panel.bottom]).toEqual([keyboard.y, keyboard.bottom]);
+            const whole = await boxOf(panel(page));
+            expect([whole.y, whole.bottom]).toEqual([keyboard.y, keyboard.bottom]);
             const heading = await boxOf(title(page));
             const button = await boxOf(again(page));
-            expect(heading.y).toBeGreaterThanOrEqual(panel.y);
-            expect(button.bottom).toBeLessThanOrEqual(panel.bottom);
+            expect(heading.y).toBeGreaterThanOrEqual(whole.y);
+            expect(button.bottom).toBeLessThanOrEqual(whole.bottom);
             expect(button.y - heading.bottom).toBeCloseTo(16, 0);
-            expect(panel.height).toBeCloseTo(156, 1);
-            expect(button.width).toBeCloseTo(panel.width - 8, 0);
-            expect(panel.width).toBeLessThanOrEqual(440);
+            expect(whole.height).toBeCloseTo(156, 1);
+            expect(button.width).toBeCloseTo(whole.width - 8, 0);
+            expect(whole.width).toBeLessThanOrEqual(440);
         }
     });
 }
@@ -797,8 +798,7 @@ test.describe('after "Jogar de novo"', () => {
     });
 
     test('but not when the page opens', async ({ page }) => {
-        await page.clock.install({ time: 0 });
-        await page.clock.pauseAt(1000);
+        await stopClock(page);
         await openGame(page);
         await screenKey(page, 'L').click();
         await expectBoard(page, 'L');
@@ -1191,7 +1191,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
                     // It would leave while axe looks at it.
                     await page.evaluate(() => {
                         const last = Number(setTimeout(() => undefined));
-                        for (let timer = 0; timer <= last; timer++) {
+                        for (let timer = last - 500; timer <= last; timer++) {
                             clearTimeout(timer);
                         }
                     });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
 import { useDeafStart } from './useDeafStart';
 
@@ -44,6 +44,8 @@ interface KeyPressesOptions {
     locked: boolean;
     /** Touches and clicks are ignored at first. */
     deafStart: boolean;
+    /** The board that receives the keys. When another takes its place, a press is cancelled. */
+    board: string | null;
     onKey: (key: string) => void;
 }
 
@@ -51,7 +53,7 @@ interface KeyPressesOptions {
  * When a key of the screen acts: docs/design.md, Key. Not on `click`, which browsers do not send
  * for two fingers at once. Returns the properties of each key.
  */
-export function useKeyPresses({ disabled, locked, deafStart, onKey }: KeyPressesOptions) {
+export function useKeyPresses({ disabled, locked, deafStart, board, onKey }: KeyPressesOptions) {
     const answers = useDeafStart(deafStart);
     // The key that will act when released. `:active` does not tell: it stays after the pointer
     // leaves, and with touch it may come only after the release.
@@ -78,6 +80,8 @@ export function useKeyPresses({ disabled, locked, deafStart, onKey }: KeyPresses
             send.current(press.key);
         }
     }, [cancel]);
+
+    useLayoutEffect(() => cancel, [board, cancel]);
 
     const ignores = disabled || locked;
     useEffect(() => {

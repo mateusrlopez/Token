@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import {
     boardOf,
@@ -9,12 +9,15 @@ import {
     finish,
     openGame,
     openHeld,
+    panel,
     pieces,
     reach,
     screenKey,
     send,
     tabTo,
     type,
+    test,
+    stopClock,
 } from './helpers';
 
 test.use({ reducedMotion: 'no-preference', viewport: { width: 375, height: 740 } });
@@ -423,9 +426,8 @@ test.describe('the reveal', () => {
     });
 
     test('the 500 ms of the end panel start when it appears', async ({ page }) => {
-        await page.clock.install({ time: 0 });
         await openHeld(page);
-        await page.clock.pauseAt(3_600_000);
+        await stopClock(page);
         await sendHeld(page, 'LIMAO');
         await page.clock.runFor(REVEAL);
         await finish(page);
@@ -665,8 +667,8 @@ test.describe('the page stays where it is', () => {
         expect(await scrollY()).toBe(start);
         await finish(page);
         await expect(title(page)).toBeFocused();
-        const panel = await boxOf(title(page).locator('..'));
-        expect(panel.bottom).toBeLessThanOrEqual(360);
+        const { bottom } = await boxOf(panel(page));
+        expect(bottom).toBeLessThanOrEqual(360);
     });
 
     for (const height of [568, 640]) {
