@@ -9,6 +9,21 @@
     font-size: 19px;
 }
 
+/* In the light theme the usual mix is the color of the page, so a border answers instead. */
+.key:not([data-mark]) {
+    --hovered: light-dark(var(--key), color-mix(in srgb, var(--key), var(--text) 8%));
+}
+
+@media (hover: hover) {
+    .key:not([data-mark]):enabled:hover:not(:active)::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 2px solid light-dark(var(--dot), transparent);
+        border-radius: inherit;
+    }
+}
+
 .key[data-mark='correct'] {
     --surface: var(--correct);
     --on-surface: var(--on-correct);

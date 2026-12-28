@@ -32,12 +32,7 @@ export function Keyboard({ marks, texts, loading, onKey }: KeyboardProps) {
             <div className={styles.row}>
                 <EnterKey text={texts.enter} {...propsOf('enter')} />
                 {letters('ZXCVBNM')}
-                {/* A disabled button may miss the pointer leaving, so its label starts again. */}
-                <BackspaceKey
-                    key={loading ? 'loading' : 'ready'}
-                    name={texts.backspace}
-                    {...propsOf('backspace')}
-                />
+                <BackspaceKey name={texts.backspace} {...propsOf('backspace')} />
             </div>
         </div>
     );

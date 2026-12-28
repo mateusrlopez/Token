@@ -40,23 +40,6 @@ describe('Keyboard', () => {
         }
         expect(onKey).not.toHaveBeenCalled();
     });
-
-    test('its label does not stay when it starts to load under the pointer', () => {
-        vi.useFakeTimers();
-        const at = (loading: boolean) => (
-            <Keyboard marks={{}} texts={texts} loading={loading} onKey={vi.fn()} />
-        );
-        const { rerender } = render(at(false));
-        fireEvent.pointerEnter(screen.getByRole('button', { name: 'Apagar letra' }));
-        wait(400);
-        expect(screen.queryByText('Apagar letra')).not.toBeNull();
-
-        rerender(at(true));
-        rerender(at(false));
-        wait(1000);
-        expect(screen.queryByText('Apagar letra')).toBeNull();
-        vi.useRealTimers();
-    });
 });
 
 test('the mode switch says which mode is selected, and calls with the one touched', () => {
@@ -149,5 +132,39 @@ describe('the label of an icon button', () => {
         fireEvent.keyDown(document.body, { key: 'Escape' });
         wait(1000);
         expect(shown()).toBe(false);
+    });
+});
+
+describe('two icon buttons', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        render(
+            <>
+                <IconButton name="Estatísticas" onClick={vi.fn()}>
+                    1
+                </IconButton>
+                <IconButton name="Como jogar" onClick={vi.fn()}>
+                    2
+                </IconButton>
+            </>
+        );
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const enter = (name: string) =>
+        fireEvent.pointerEnter(screen.getByRole('button', { name }), { pointerType: 'mouse' });
+    const labels = () =>
+        ['Estatísticas', 'Como jogar'].filter((name) => screen.queryByText(name) !== null);
+
+    test('show one label at a time, the latest to appear', () => {
+        enter('Estatísticas');
+        wait(400);
+        expect(labels()).toEqual(['Estatísticas']);
+
+        enter('Como jogar');
+        wait(399);
+        expect(labels()).toEqual(['Estatísticas']);
+        wait(1);
+        expect(labels()).toEqual(['Como jogar']);
     });
 });

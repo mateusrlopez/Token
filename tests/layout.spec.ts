@@ -3,13 +3,7 @@ import type { Page } from '@playwright/test';
 import { STATES, boxOf, boxesOf, open, pieces } from './helpers';
 
 const LETTERS = /^[A-Z]$/;
-const NAMES = [
-    'Idioma: PT, português',
-    'Usar tema escuro',
-    'Estatísticas',
-    'Como jogar',
-    'Apagar letra',
-];
+const ICON_BUTTONS = ['Idioma: PT, português', 'Usar tema escuro', 'Estatísticas', 'Como jogar'];
 
 const letterKeys = (page: Page) => page.getByRole('button', { name: LETTERS });
 const track = (page: Page) => page.getByRole('button', { name: 'Palavra do dia' }).locator('..');
@@ -235,7 +229,7 @@ test('letters with accents are inside the piece, on the baseline of the others',
 test.describe('labels of the game page', () => {
     test.use({ viewport: { width: 320, height: 568 }, colorScheme: 'light' });
 
-    for (const name of NAMES) {
+    for (const name of ICON_BUTTONS) {
         test(`${name}: whole, inside the page, and moves nothing`, async ({ page }) => {
             await open(page, './');
             const before = await boxesOf(page.locator('button, [data-state]'));
@@ -250,8 +244,7 @@ test.describe('labels of the game page', () => {
             expect(at.x).toBeGreaterThanOrEqual(0);
             expect(at.y).toBeGreaterThanOrEqual(0);
             expect(at.right).toBeCloseTo(from.right, 0);
-            const distance = name === 'Apagar letra' ? from.y - at.bottom : at.y - from.bottom;
-            expect(distance).toBeCloseTo(6, 0);
+            expect(at.y - from.bottom).toBeCloseTo(6, 0);
             expect(
                 await label.evaluate(({ scrollWidth, clientWidth }) => scrollWidth <= clientWidth)
             ).toBe(true);
@@ -275,13 +268,13 @@ test.describe('labels of the game page', () => {
             await page.keyboard.press('Tab');
             const focused = page.locator(':focus');
             const name = await focused.evaluate((element) => element.ariaLabel);
-            if (name) {
+            if (name && name !== 'Apagar letra') {
                 await expect(focused.getByText(name)).toBeVisible();
             }
             reached.push(name ?? (await focused.textContent()) ?? '');
         }
         expect(reached).toEqual([
-            ...NAMES.slice(0, 4),
+            ...ICON_BUTTONS,
             'Palavra do dia',
             'Jogo livre',
             ...Array.from('QWERTYUIOPASDFGHJKL'),
@@ -291,6 +284,105 @@ test.describe('labels of the game page', () => {
         ]);
     });
 });
+
+test('only one label shows at a time, the latest to appear', async ({ page }) => {
+    await open(page, './');
+    const labels = page.locator('header button > span');
+
+    await page.getByRole('button', { name: 'Como jogar' }).hover();
+    await expect(labels).toHaveText(['Como jogar']);
+    await page.keyboard.press('Tab');
+    await expect(labels).toHaveText(['Idioma: PT, português']);
+});
+
+test('Backspace shows no label, with the pointer or the keyboard', async ({ page }) => {
+    await open(page, './');
+    const backspace = page.getByRole('button', { name: 'Apagar letra', exact: true });
+
+    await backspace.hover();
+    // Longer than the 0.4 s after which an icon button shows its own.
+    await page.waitForTimeout(700);
+    await expect(page.getByText('Apagar letra')).toHaveCount(0);
+
+    await page.mouse.move(0, 0);
+    await backspace.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(backspace).toBeFocused();
+    await page.waitForTimeout(700);
+    await expect(page.getByText('Apagar letra')).toHaveCount(0);
+});
+
+for (const { width, height, piece, across, down, keyboard, modes, name, enter } of [
+    {
+        width: 375,
+        height: 740,
+        piece: 62,
+        across: 8,
+        down: 6,
+        keyboard: 359,
+        modes: 351,
+        name: 24,
+        enter: 13,
+    },
+    {
+        width: 1200,
+        height: 760,
+        piece: 70,
+        across: 10,
+        down: 10,
+        keyboard: 640,
+        modes: 368,
+        name: 30,
+        enter: 16,
+    },
+]) {
+    test(`the approved sizes at ${String(width)} x ${String(height)}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await open(page, './');
+        const button = (text: string) => page.getByRole('button', { name: text, exact: true });
+
+        const board = await boxesOf(pieces(page));
+        const [first, second, below] = [board[0], board[1], board[5]];
+        if (!first || !second || !below) {
+            throw new Error('No board');
+        }
+        for (const box of board) {
+            expect([box.width, box.height]).toEqual([piece, piece]);
+        }
+        expect(second.x - first.right).toBeCloseTo(across, 1);
+        expect(below.y - first.bottom).toBeCloseTo(down, 1);
+
+        const [q, p, a, z] = [
+            await boxOf(button('Q')),
+            await boxOf(button('P')),
+            await boxOf(button('A')),
+            await boxOf(button('Z')),
+        ];
+        expect(p.right - q.x).toBeCloseTo(keyboard, 1);
+        expect(a.y - q.bottom).toBeCloseTo(6, 1);
+        expect(z.y - a.bottom).toBeCloseTo(6, 1);
+        expect((await boxOf(button('W'))).x - q.right).toBeCloseTo(4, 1);
+        for (const key of ['Q', 'Enviar', 'Apagar letra']) {
+            await expect(button(key)).toHaveCSS('border-radius', '9px');
+        }
+
+        const track_ = await boxOf(track(page));
+        expect([track_.width, track_.height]).toEqual([modes, 44]);
+        await expect(button('Palavra do dia')).toHaveCSS('font-size', '15px');
+        await expect(page.getByRole('heading')).toHaveCSS('font-size', `${String(name)}px`);
+        await expect(button('Q')).toHaveCSS('font-size', '19px');
+        await expect(button('Enviar')).toHaveCSS('font-size', `${String(enter)}px`);
+
+        await button('Como jogar').hover();
+        await expect(page.getByText('Como jogar')).toHaveCSS('font-size', '13px');
+
+        await open(page, STATES);
+        for (const text of ['Jogar', 'Sair']) {
+            expect((await boxOf(button(text))).height, text).toBe(48);
+        }
+    });
+}
 
 test.describe('on a touch screen', () => {
     test.use({ hasTouch: true });

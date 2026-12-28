@@ -120,6 +120,8 @@ const CONTROLS: {
     mixed: string;
     /** How far from the control its focus outline is. */
     offset: number;
+    /** An unused key, which in the light theme answers to the pointer with a border. */
+    unusedKey?: true;
 }[] = [
     {
         name: 'unused key',
@@ -128,6 +130,7 @@ const CONTROLS: {
         text: 'text',
         mixed: 'text',
         offset: 0,
+        unusedKey: true,
     },
     {
         name: 'correct key',
@@ -160,6 +163,7 @@ const CONTROLS: {
         text: 'text',
         mixed: 'text',
         offset: 0,
+        unusedKey: true,
     },
     {
         name: 'Backspace',
@@ -168,6 +172,7 @@ const CONTROLS: {
         text: 'text',
         mixed: 'text',
         offset: 0,
+        unusedKey: true,
     },
     {
         name: 'icon button',
@@ -256,7 +261,7 @@ for (const theme of ['dark', 'light'] as const) {
             expectColor(dot.background, role('dot'), 'dot');
         });
 
-        for (const { name, find, surface, text, mixed, offset } of CONTROLS) {
+        for (const { name, find, surface, text, mixed, offset, unusedKey } of CONTROLS) {
             test(`${name}: at rest, hovered and pressed`, async ({ page }) => {
                 const control = find(page);
                 const rest = await styleOf(control);
@@ -267,15 +272,43 @@ for (const theme of ['dark', 'light'] as const) {
                     expectColor(rest.border, role('soft text'), 'border');
                 }
 
+                const bordered = unusedKey === true && theme === 'light';
+                /** The width of the border seen inside the key: none, or one in the dot color. */
+                const innerBorder = async () => {
+                    const { content, borderWidth, border } = await styleOf(control, '::after');
+                    if (content === 'none' || border[3] === 0) {
+                        return 0;
+                    }
+                    expectColor(border, role('dot'), 'inner border');
+                    return borderWidth;
+                };
+                const [size] = await boxesOf(control);
+                if (unusedKey) {
+                    expect(await innerBorder()).toBe(0);
+                }
+
                 await control.hover();
                 const hovered = await styleOf(control);
-                expectColor(hovered.background, mix(role(surface), role(mixed), 0.08), 'hovered');
+                const hoveredColor = bordered
+                    ? role(surface)
+                    : mix(role(surface), role(mixed), 0.08);
+                expectColor(hovered.background, hoveredColor, 'hovered');
+                if (unusedKey) {
+                    expect(await innerBorder()).toBe(bordered ? 2 : 0);
+                }
+                expect((await boxesOf(control))[0]).toMatchObject({
+                    width: size?.width,
+                    height: size?.height,
+                });
                 expectColor(hovered.text, role(text), 'text, hovered');
 
                 await page.mouse.down();
                 const pressed = await styleOf(control);
                 expectColor(pressed.background, mix(role(surface), role(mixed), 0.15), 'pressed');
                 expectColor(pressed.text, role(text), 'text, pressed');
+                if (unusedKey) {
+                    expect(await innerBorder()).toBe(0);
+                }
                 // Released elsewhere, so that it is not a click.
                 await page.mouse.move(0, 0);
                 await page.mouse.up();
@@ -399,9 +432,12 @@ test('the theme follows the system with the page open, and data-theme replaces i
     await open(page, './');
     const html = page.locator('html');
     const expectTheme = async (theme: Theme) => {
-        await expect(
-            button(page, theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro')
-        ).toBeVisible();
+        // The icon is of the theme it changes to: the rays of the sun, or the curve of the moon.
+        const change = button(page, theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro');
+        await expect(change.locator('path')).toHaveAttribute(
+            'd',
+            theme === 'dark' ? /M12 2\.5v2M12 19\.5v2/ : /^M20 14\.5A8\.5 8\.5/
+        );
         const { background } = await styleOf(html);
         expectColor(background, designColor('background', theme), theme);
     };
@@ -439,4 +475,29 @@ test('while loading, the keyboard is at half opacity and its keys are disabled',
     const { background } = await styleOf(first);
     await first.hover({ force: true });
     expect((await styleOf(first)).background).toEqual(background);
+});
+
+test.describe('on a phone', () => {
+    test.skip(({ browserName }) => browserName === 'firefox', 'Firefox cannot simulate a phone');
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('a touch leaves no control hovered', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await open(page, STATES);
+        expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
+
+        for (const { name, find } of CONTROLS) {
+            const control = find(page);
+            const { background } = await styleOf(control);
+            await control.tap();
+            // Without this, the test would pass on a browser that never hovers after a touch.
+            expect(await control.evaluate((element) => element.matches(':hover')), name).toBe(true);
+            if (name !== 'other mode') {
+                // It may still look pressed for a moment.
+                await expect
+                    .poll(async () => (await styleOf(control)).background, { message: name })
+                    .toEqual(background);
+            }
+        }
+    });
 });

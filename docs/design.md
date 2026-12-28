@@ -20,7 +20,7 @@ Letters are **round pieces** of a board game, on a plum table. Green is right, y
 4. No result depends on color alone (AC-UI-03): misplaced has a thin inner ring, on pieces and keys, and absent has less than 1.5:1 of contrast with the background, and the other two more than 2.5:1. An absent key and an unused key differ by at least 1.4:1, and the letter of the absent one is dimmed. Neither changes the shape or size
 5. Buttons measure at least 44 x 44 px, and main and secondary ones are 48 px high, counting the area that answers to touch: in the mode switch it is the whole height of the track, and the focus outline follows the visible pill. Letter keys are the exception: at least 26 x 48 px, because ten must fit in 320 px
 6. The page never moves by itself. Messages do not push the board
-7. Every icon button has a name for screen readers, also shown in a label
+7. Every icon button has a name for screen readers, also shown in a label. Backspace has a name only for screen readers
 8. Giving up asks for confirmation and says what will happen
 
 ## Colors
@@ -59,11 +59,13 @@ Defined once, by role. No component has a color of its own.
 | Key | Always the same shape and size. The keyboard is up to 640 px wide. Enter and Backspace are 1.7 times as wide as a letter, with 13 px text on a phone and 16 px on a computer. The result changes the colors, and misplaced adds a thin inner ring. An absent key is dimmed, and still usable |
 | Mode switch | Two options, up to 440 px wide on a phone or tablet and 368 px on a computer. During an unfinished free game, a flag beside it gives up |
 | Message | A pill over the whole mode switch for 2 seconds, with a border in the text color, the page background and an attention icon (a check when copying worked), so that it never looks like a selected mode. Touching it removes it at once. Never covers the board. A new one replaces the current one. Texts and durations are in Words |
-| Label | The name of an icon button or of Backspace: a pill like a message, with a 2 px border in the text color, the page background and 13 px text, so that it never looks like a selected mode, which it may cover. It is 6 px below the button (above it on the keyboard), aligned to its right edge. Appears after 0.4 s of pointer or keyboard focus, never on touch. Esc hides it until the next time. Moves nothing |
+| Label | The name of an icon button, and of nothing else: on Backspace it would cover the key L. A pill like a message, with a 2 px border in the text color, the page background and 13 px text, so that it never looks like a selected mode, which it may cover. It is 6 px below the button, aligned to its right edge. Appears after 0.4 s of pointer or keyboard focus, never on touch. Esc hides it until the next time. Only one shows at a time, the latest to appear. Moves nothing |
 | End panel | Takes the place of the keyboard, at the same height, so that the board stays in view |
 | Dialog | Phone: sheet from the bottom. Computer: 440 px box in the center. Closes with the button, Esc, or a click outside. Opens with the focus on the main button, or on "keep playing" when giving up. Focus returns to where it was |
 
 **Pressed, hover, disabled.** Pressed and hover change only the color: the control mixes 15% of the text color when pressed, 8% on hover, only on devices with a pointer that hovers. Misplaced keys mix the shade color instead, so that the letter stays readable. The main button and the selected mode mix the background color, because in the dark theme they already have the color of the text. While the word list has not loaded, the keyboard is at 50% opacity and does not answer.
+
+One exception: in the light theme, an unused key (letters, Enter and Backspace) under the pointer keeps its color and gets a 2 px inner border in the dot color, without changing its size, because 8% of the text color would make it the color of the page. Pressed, it mixes 15% like the others and has no border.
 
 **Focus at the end of a game** goes to the title of the end panel, not to a button, so an extra Enter does not start another game.
 
@@ -120,7 +122,7 @@ The language button shows the current language and opens a choice of two. The th
 | Theme, in the light one | Usar tema escuro | Use dark theme |
 | Statistics | Estatísticas | Statistics |
 | Help | Como jogar | How to play |
-| Backspace | Apagar letra | Delete letter |
+| Backspace, only for screen readers | Apagar letra | Delete letter |
 
 | Dialog or panel | Portuguese | English |
 |---|---|---|

@@ -2,7 +2,6 @@ import type { Mark } from '../game';
 import { Control } from './Control';
 import { Icon } from './Icon';
 import styles from './Key.module.css';
-import { Labeled } from './Labeled';
 
 interface KeyProps {
     disabled?: boolean;
@@ -31,10 +30,11 @@ export function EnterKey({ text, ...rest }: KeyProps & { text: string }) {
     );
 }
 
+/** Its name is only for screen readers: a label would cover the keys above. */
 export function BackspaceKey({ name, ...rest }: KeyProps & { name: string }) {
     return (
-        <Labeled {...rest} name={name} side="above" className={wide}>
+        <Control {...rest} className={wide} aria-label={name}>
             <Icon name="backspace" />
-        </Labeled>
+        </Control>
     );
 }

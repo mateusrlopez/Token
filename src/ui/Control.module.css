@@ -2,10 +2,12 @@
  * What every button shares. Each one sets, in its own file:
  * --surface, --on-surface: its colors at rest
  * --mix: the color mixed in when hovered or pressed
+ * --hovered: its color when hovered, only if it is not the usual mix
  * --outline-offset: where the focus outline goes
  */
 .control {
     --mix: var(--text);
+    --hovered: color-mix(in srgb, var(--surface), var(--mix) 8%);
     --outline-offset: 2px;
 
     position: relative;
@@ -32,7 +34,7 @@
 
 @media (hover: hover) {
     .control:enabled:hover {
-        background: color-mix(in srgb, var(--surface), var(--mix) 8%);
+        background: var(--hovered);
     }
 }
 
