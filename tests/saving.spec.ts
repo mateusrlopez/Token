@@ -1065,7 +1065,7 @@ test.describe('the notice has the approved sizes', () => {
         [768, 1024, [0, 834.6, 768, 189.4], [164, 440], [164, 440], [164, 956, 440, 48]],
         [1200, 760, [380, 272.5, 440, 215], [404, 392], [404, 392], [404, 415.5, 392, 48]],
     ] as const) {
-        test(`at ${String(width)} x ${String(height)}`, async ({ page }) => {
+        test(`at ${String(width)} x ${String(height)}`, async ({ page, browserName }) => {
             await page.setViewportSize({ width, height });
             await refuseAll(page);
             await openGame(page);
@@ -1087,20 +1087,47 @@ test.describe('the notice has the approved sizes', () => {
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(width);
 
-            // No word alone in the last line, nor two short ones.
-            const lastLine = await notice(page)
+            // Running text: the first line has no room for the next word. WebKit evens the lines a
+            // little, and may leave room for one, but not for two.
+            const { lines, room } = await notice(page)
                 .locator('p')
                 .evaluate((paragraph) => {
                     const text = paragraph.firstChild as Text;
-                    const tops = [...text.data.matchAll(/\S+/g)].map(({ index }) => {
-                        const word = document.createRange();
-                        word.setStart(text, index);
-                        word.setEnd(text, index + 1);
-                        return Math.round(word.getBoundingClientRect().top);
+                    const words = [...text.data.matchAll(/\S+/g)].map(({ index, 0: word }) => {
+                        const range = document.createRange();
+                        range.setStart(text, index);
+                        range.setEnd(text, index + word.length);
+                        const { top, left, right } = range.getBoundingClientRect();
+                        return { word, top: Math.round(top), left, right };
                     });
-                    return tops.filter((top) => top === tops.at(-1)).length;
+                    const tops = [...new Set(words.map(({ top }) => top))];
+                    const [first = [], second = []] = tops.map((line) =>
+                        words.filter(({ top }) => top === line)
+                    );
+                    const [one, two] = first;
+                    const last = first.at(-1);
+                    if (!one || !two || !last) {
+                        throw new Error('The text has not two lines');
+                    }
+                    const space = two.left - one.right;
+                    const { right } = paragraph.getBoundingClientRect();
+                    let end = last.right;
+                    const fits = second.map((next) => {
+                        end += space + next.right - next.left;
+                        return end <= right;
+                    });
+                    return {
+                        lines: tops.map((line) =>
+                            words
+                                .filter(({ top }) => top === line)
+                                .map(({ word }) => word)
+                                .join(' ')
+                        ),
+                        room: fits.filter(Boolean).length,
+                    };
                 });
-            expect(lastLine).toBeGreaterThan(2);
+            expect(room, lines.join(' / ')).toBeLessThanOrEqual(browserName === 'webkit' ? 1 : 0);
+            expect(lines.length).toBeLessThanOrEqual(3);
         });
     }
 

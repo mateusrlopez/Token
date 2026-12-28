@@ -62,8 +62,8 @@
 
 .text {
     margin: 8px 0 20px;
-    /* No word alone in the last line. "pretty" would leave only "a página." there. */
-    text-wrap: balance;
+    /* Running text, in the whole width: a short last line is accepted. WebKit evens it a little. */
+    text-wrap: pretty;
 }
 
 /* Only when the last thing the player used was the keyboard: see lastInput. */
