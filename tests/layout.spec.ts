@@ -379,7 +379,8 @@ for (const { width, height, piece, across, down, keyboard, modes, name, enter } 
 
         await open(page, STATES);
         for (const text of ['Jogar', 'Sair']) {
-            expect((await boxOf(button(text))).height, text).toBe(48);
+            // Firefox answers 48.0001 in some places of the page.
+            expect((await boxOf(button(text))).height, text).toBeCloseTo(48, 2);
         }
     });
 }
