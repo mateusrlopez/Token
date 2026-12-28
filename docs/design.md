@@ -2,7 +2,7 @@
 
 How the interface looks and behaves. What each screen must do is in the [requirements](requirements.md).
 
-**Approved:** 2026-12-27, after two independent reviews, with the [reference screens](design/reference-screens.html): playing, refused word, daily win and loss, change of date, free play, its win and loss, statistics and help, in both themes, both languages and four widths. New screens continue their look. Not drawn yet, and to be approved before the code of their slices: giving up, choice of language, loading and failure, notice of not saving, focus, shared text.
+**Approved:** 2026-12-27, after two independent reviews, with the [reference screens](design/reference-screens.html): playing, refused word, daily win and loss, change of date, free play, its win and loss, statistics and help, in both themes, both languages and four widths. New screens continue their look. Not drawn yet, and to be approved before the code of their slices: giving up, choice of language, failure to load, notice of not saving, shared text.
 
 ## Direction
 
@@ -14,13 +14,13 @@ Letters are **round pieces** of a board game, on a plum table. Green is right, y
 
 ## Quality rules
 
-1. Designed first for 375 px wide. From a visible area of 320 x 568 up, board and keyboard fit without scrolling, and there is never sideways scroll. Pieces never get smaller than 36 px: where there is no room (a phone on its side), the page scrolls down. Dialogs scroll inside. The bottom safe area of phones is respected
-2. Everything works with the physical keyboard. Focus is a 3 px outline in the text color, 2 px away from the control. On keys it touches the key, because they are 4 px apart
-3. Contrast of at least 4.5:1 for text, and 3:1 for bold letters from 19 px up (pieces and keys) and for the borders of buttons
+1. Designed first for 375 px wide. From a visible area of 320 x 568 up, board and keyboard fit without scrolling, and there is never sideways scroll. Pieces never get smaller than 36 px: where there is no room (a phone on its side), the page scrolls down. Dialogs scroll inside. The safe areas of phones are respected, at the bottom and at the sides
+2. Everything works with the physical keyboard. Focus is a 3 px outline in the text color, 2 px away from the control. On keys it touches the key, because they are 4 px apart. On icon buttons it is inside their 44 px, so that it is never cut and never touches the mode switch
+3. Contrast of at least 4.5:1 for text, and 3:1 for bold letters from 19 px up (pieces and keys) and for the borders of buttons, except on a disabled control
 4. No result depends on color alone (AC-UI-03): misplaced has a thin inner ring, on pieces and keys, and absent has less than 1.5:1 of contrast with the background, and the other two more than 2.5:1. An absent key and an unused key differ by at least 1.4:1, and the letter of the absent one is dimmed. Neither changes the shape or size
-5. Buttons measure at least 44 x 44 px, counting the area that answers to touch: in the mode switch it is the whole height of the track. Letter keys are the exception: at least 26 x 48 px, because ten must fit in 320 px
+5. Buttons measure at least 44 x 44 px, and main and secondary ones are 48 px high, counting the area that answers to touch: in the mode switch it is the whole height of the track, and the focus outline follows the visible pill. Letter keys are the exception: at least 26 x 48 px, because ten must fit in 320 px
 6. The page never moves by itself. Messages do not push the board
-7. Every icon button has a name for screen readers and a tooltip
+7. Every icon button has a name for screen readers, also shown in a label. Backspace has a name only for screen readers
 8. Giving up asks for confirmation and says what will happen
 
 ## Colors
@@ -39,6 +39,7 @@ Defined once, by role. No component has a color of its own.
 | piece / on piece | `#fbeaf6` / `#4a2150` | `#4a2150` / `#fbeaf6` | Letters typed and not sent, main button, selected mode |
 | correct / on correct | `#8be3bd` / `#2b1030` | `#0d7550` / `#ffffff` | Right place |
 | misplaced / on misplaced | `#c28500` / `#ffffff` | `#c28500` / `#ffffff` | Another place |
+| shade | `#000000` | `#000000` | Mixed into a misplaced key, hovered or pressed |
 | on absent | `#c7a6cb` | `#6a4770` | Letter of an absent piece |
 
 ## Type and shape
@@ -55,13 +56,16 @@ Defined once, by role. No component has a color of its own.
 | Component | Behavior |
 |---|---|
 | Piece | Empty: a dot. Typed: full, in the piece color. Correct: full, correct color. Misplaced: full, misplaced color, with a thin inner ring. Absent: full, dimmed. Always the same size |
-| Key | Always the same shape and size. The result changes the colors, and misplaced adds a thin inner ring. An absent key is dimmed, and still usable |
+| Key | Always the same shape and size. The keyboard is up to 640 px wide. Enter and Backspace are 1.7 times as wide as a letter, with 13 px text on a phone and 16 px on a computer. The result changes the colors, and misplaced adds a thin inner ring. An absent key is dimmed, and still usable |
 | Mode switch | Two options, up to 440 px wide on a phone or tablet and 368 px on a computer. During an unfinished free game, a flag beside it gives up |
 | Message | A pill over the whole mode switch for 2 seconds, with a border in the text color, the page background and an attention icon (a check when copying worked), so that it never looks like a selected mode. Touching it removes it at once. Never covers the board. A new one replaces the current one. Texts and durations are in Words |
+| Label | The name of an icon button, and of nothing else: on Backspace it would cover the key L. A pill like a message, with a 2 px border in the text color, the page background and 13 px text, so that it never looks like a selected mode, which it may cover. It is 6 px below the button, aligned to its right edge. Appears after 0.4 s of pointer or keyboard focus, never on touch. Esc hides it until the next time. Only one shows at a time, the latest to appear. Moves nothing |
 | End panel | Takes the place of the keyboard, at the same height, so that the board stays in view |
 | Dialog | Phone: sheet from the bottom. Computer: 440 px box in the center. Closes with the button, Esc, or a click outside. Opens with the focus on the main button, or on "keep playing" when giving up. Focus returns to where it was |
 
-**Pressed, hover, disabled.** Pressed and hover change only the color: the control mixes 15% of the text color when pressed, 8% on hover. Misplaced keys mix black instead, so that the letter stays readable. While the word list has not loaded, the keyboard is at 50% opacity and does not answer.
+**Pressed, hover, disabled.** Pressed and hover change only the color: the control mixes 15% of the text color when pressed, 8% on hover, only on devices with a pointer that hovers. Misplaced keys mix the shade color instead, so that the letter stays readable. The main button and the selected mode mix the background color, because in the dark theme they already have the color of the text. While the word list has not loaded, the keyboard is at 50% opacity and does not answer.
+
+One exception: in the light theme, an unused key (letters, Enter and Backspace) under the pointer keeps its color and gets a 2 px inner border in the dot color, without changing its size, because 8% of the text color would make it the color of the page. Pressed, it mixes 15% like the others and has no border.
 
 **Focus at the end of a game** goes to the title of the end panel, not to a button, so an extra Enter does not start another game.
 
@@ -94,6 +98,8 @@ There is one page. Everything else opens over it.
 | Give up | The flag is there from the start of a free game. What will happen, and two buttons: give up, keep playing |
 | Notice of not saving | A dialog with one button, once per visit, after the first-visit help closes |
 
+The icon of the page is the plum table with four places: a correct piece, a misplaced one, a typed one and an empty place.
+
 The language button shows the current language and opens a choice of two. The theme button shows the theme it changes to.
 
 ## Words
@@ -108,6 +114,15 @@ The language button shows the current language and opens a choice of two. The th
 | Letters missing | Faltam letras | Not enough letters | 2 s |
 | Not in the list | Essa palavra não está na lista | That word is not in the list | 2 s |
 | Copied | Resultado copiado | Result copied | 2 s |
+
+| Name of a button | Portuguese | English |
+|---|---|---|
+| Language, showing the current one | Idioma: PT, português | Language: EN, English |
+| Theme, in the dark one | Usar tema claro | Use light theme |
+| Theme, in the light one | Usar tema escuro | Use dark theme |
+| Statistics | Estatísticas | Statistics |
+| Help | Como jogar | How to play |
+| Backspace, only for screen readers | Apagar letra | Delete letter |
 
 | Dialog or panel | Portuguese | English |
 |---|---|---|

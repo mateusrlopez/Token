@@ -1,0 +1,21 @@
+/* The Latin files of Google Fonts, version 22. License: public/licenses/m-plus-rounded-1c.txt */
+@font-face {
+    font-family: 'M PLUS Rounded 1c';
+    font-weight: 500;
+    font-display: swap;
+    src: url('./fonts/m-plus-rounded-1c-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'M PLUS Rounded 1c';
+    font-weight: 700;
+    font-display: swap;
+    src: url('./fonts/m-plus-rounded-1c-latin-700.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'M PLUS Rounded 1c';
+    font-weight: 800;
+    font-display: swap;
+    src: url('./fonts/m-plus-rounded-1c-latin-800.woff2') format('woff2');
+}
