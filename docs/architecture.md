@@ -52,8 +52,8 @@ The entry of a game holds its identifier, its date (daily only) and, beside them
 
 | What | Limit |
 |---|---|
-| Accepted words, without counting accents | 8,940 (Portuguese) and 6,506 (English), measured |
-| List of one language, compressed (gzip) | up to 25,000 bytes, checked by `npm run check:unit`. Measured: 24,368 (Portuguese) and 17,907 (English). In Portuguese there is room for about 200 more words |
+| Accepted words, without counting accents | 8,896 (Portuguese) and 6,506 (English), measured |
+| List of one language, compressed (gzip) | up to 25,000 bytes, checked by `npm run check:unit`. Measured: 24,253 (Portuguese) and 17,907 (English). In Portuguese there is room for about 200 more words |
 | First load, compressed (gzip), with one language | up to 200 KB (200,000 bytes, checked by `npm run check:size`): React 69, fonts 67, list 25, and 39 for the code and styles of the game |
 | Saved data | under 20 KB in total, far below what browsers allow. Daily results take less than 1 KB a year for both languages |
 | Reveal of a guess | up to 2 seconds, and typing the next guess is accepted as soon as it ends |

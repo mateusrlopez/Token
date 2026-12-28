@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe.each<[Language, string, number, number]>([
-    ['pt', ptFile, 8945, 1033],
+    ['pt', ptFile, 8901, 1033],
     ['en', enFile, 6506, 990],
 ])('the list of %s', (language, file, size, answerCount) => {
     test('AC-GAME-08: every answer is accepted, and no two have one plain form', async () => {
@@ -80,7 +80,9 @@ describe('the form shown', () => {
         ['aneis', 'ANÉIS'],
         ['joias', 'JOIAS'],
         ['ureia', 'UREIA'],
-        ['noias', 'NOIAS'],
+        ['ancia', 'ANCIÃ'],
+        ['kombi', 'KOMBI'],
+        ['hobby', 'HOBBY'],
         ['super', 'SUPER'],
     ])('AC-PT-02, AC-PT-03: %s is shown as %s', async (guess, shown) => {
         serve();
@@ -98,6 +100,8 @@ describe('the form shown', () => {
         'lucas',
         'posts',
         'error',
+        'email',
+        'noias',
         'maßa',
         'ſabia',
         'sabi',
