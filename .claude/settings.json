@@ -1,0 +1,15 @@
+{
+    "permissions": {
+        "allow": ["Bash(gh pr create *)", "Bash(gh pr edit *)"],
+        "deny": [
+            "Bash(git push * master)",
+            "Bash(git push * master *)",
+            "Bash(git push *:master)",
+            "Bash(git push *:master *)",
+            "Bash(git push *refs/heads/master*)",
+            "Bash(git push *--tags*)",
+            "Bash(git push *refs/tags/*)",
+            "Bash(git tag *)"
+        ]
+    }
+}
