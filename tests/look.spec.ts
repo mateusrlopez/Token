@@ -261,6 +261,14 @@ for (const theme of ['dark', 'light'] as const) {
             expectColor(dot.background, role('dot'), 'dot');
         });
 
+        test('the end panel has the approved sizes of text', async ({ page }) => {
+            const won = region(page, 'End panel, won').getByText('Você acertou em 4 tentativas');
+            const lost = region(page, 'End panel, lost');
+            await expect(won).toHaveCSS('font-size', '26px');
+            await expect(lost.getByText('A palavra era')).toHaveCSS('font-size', '19px');
+            await expect(lost.getByText('LIMÃO')).toHaveCSS('font-size', '42px');
+        });
+
         test('the current row has an outline, and a message is not a selected mode', async ({
             page,
         }) => {
