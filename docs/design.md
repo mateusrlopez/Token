@@ -2,7 +2,7 @@
 
 How the interface looks and behaves. What each screen must do is in the [requirements](requirements.md).
 
-**Approved:** 2026-12-27, after two independent reviews, with the [reference screens](design/reference-screens.html): playing, refused word, daily win and loss, change of date, free play, its win and loss, statistics and help, in both themes, both languages and four widths. New screens continue their look. Not drawn yet, and to be approved before the code of their slices: giving up, choice of language, failure to load, notice of not saving, shared text.
+**Approved:** 2026-12-27, after two independent reviews, with the [reference screens](design/reference-screens.html): playing, refused word, daily win and loss, change of date, free play, its win and loss, statistics and help, in both themes, both languages and four widths. New screens continue their look. Not drawn yet, and to be approved before the code of their slices: giving up, choice of language, failure to load, notice of not saving, shared text, high contrast mode of the system.
 
 ## Direction
 

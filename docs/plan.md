@@ -35,7 +35,7 @@ Slices run in parallel whenever the rule in [AGENTS.md](../AGENTS.md) allows it.
 | # | Slice | Goal | Depends on | Modules | Criteria | Status |
 |---|---|---|---|---|---|---|
 | 13 | Hard cases | Two tabs, damaged or newer data, lists that do not load, repeated errors | 12 | `storage/`, `session/`, `ui/` | DATA-04 | todo |
-| 14 | Access and browsers | Screen reader, keyboard only, Safari engine, real phone | 13 | `ui/` | UI-01, UI-04 | todo |
+| 14 | Access and browsers | Screen reader, keyboard only, high contrast mode of the system, Safari engine, real phone | 13 | `ui/` | UI-01, UI-04, UI-06 | todo |
 | 15 | README | A visitor understands the project, sees it, and runs it, in one page | 14 | `README.md` | - | todo |
 
 Status: todo, doing, done (with the PR), dropped. Details are in the spec while the slice is open, and in its PR afterwards.
