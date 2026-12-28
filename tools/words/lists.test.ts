@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { englishWords, isRegularForm, linesOf, listFile, portugueseWords } from './lists.ts';
@@ -30,6 +32,9 @@ describe('regular forms', () => {
         ['reais', 'real'],
         ['fuzis', 'fuzil'],
         ['úteis', 'útil'],
+        ['anéis', 'anel'],
+        ['sóis', 'sol'],
+        ['meses', 'mês'],
         ['outra', 'outro'],
         ['novas', 'novo'],
     ])('%s is a form of %s', (form, base) => {
@@ -93,6 +98,22 @@ describe('the file of a list', () => {
     test('refuses two answers with one plain form, and names both', () => {
         expect(() => listFile(['sabia', 'sabiá'], ['sabia', 'sabiá'])).toThrow('sabia and sabiá');
         expect(() => listFile(['sabia'], ['sabia', 'sabia'])).toThrow('sabia and sabia');
+    });
+});
+
+describe('the committed lists come from the files kept by hand', () => {
+    const read = (file: string) =>
+        readFileSync(path.join(import.meta.dirname, file), 'utf8').toUpperCase();
+
+    test.each(['pt', 'en'])('the answers of %s, in the same order', (language) => {
+        const [, answers] = read(`../../src/words/${language}.txt`).split('\n\n');
+        expect(answers).toBe(read(`${language}-answers.txt`));
+    });
+
+    test('every Portuguese word added, and none removed', () => {
+        const words = new Set(linesOf(read('../../src/words/pt.txt')));
+        expect(linesOf(read('pt-added.txt')).filter((word) => !words.has(word))).toEqual([]);
+        expect(linesOf(read('pt-removed.txt')).filter((word) => words.has(word))).toEqual([]);
     });
 });
 

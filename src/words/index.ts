@@ -17,6 +17,10 @@ const FILES: Record<Language, string> = { pt, en };
 // Checked before the capitals, which would turn "ß" into "SS" and "ſ" into "S".
 const FIVE_LETTERS = /^(?:[A-Za-z][\u0300-\u036f]*){5}$/;
 
+function isFiveLetters(word: string): boolean {
+    return FIVE_LETTERS.test(word.normalize('NFD'));
+}
+
 /** Rejects when the list does not load. The next call requests it again. */
 export async function loadWords(language: Language): Promise<Words> {
     // Not import(), whose failure a browser may remember.
@@ -25,19 +29,22 @@ export async function loadWords(language: Language): Promise<Words> {
         throw new Error(`The words did not load: status ${String(response.status)}`);
     }
     // Written by tools/words: the other words, an empty line, and the answers.
-    const [others = [], answers = []] = (await response.text())
+    const parts = (await response.text())
         .trim()
         .split('\n\n')
         .map((part) => part.split('\n'));
+    const [others = [], answers = []] = parts;
+    // A host may answer a missing file with a page and status 200.
+    if (parts.length !== 2 || !parts.flat().every(isFiveLetters)) {
+        throw new Error('The words did not load: the answer is not a list');
+    }
 
     // The other words come last: when one has the plain form of an answer, it is more common.
     const forms = new Map([...answers, ...others].map((word) => [plainForm(word), word]));
 
     return {
         acceptedForm: (guess) =>
-            FIVE_LETTERS.test(guess.normalize('NFD'))
-                ? (forms.get(plainForm(guess)) ?? null)
-                : null,
+            isFiveLetters(guess) ? (forms.get(plainForm(guess)) ?? null) : null,
         answers,
     };
 }

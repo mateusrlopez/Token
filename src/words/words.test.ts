@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe.each<[Language, string, number, number]>([
-    ['pt', ptFile, 8924, 1033],
+    ['pt', ptFile, 8945, 1033],
     ['en', enFile, 6506, 990],
 ])('the list of %s', (language, file, size, answerCount) => {
     test('AC-GAME-08: every answer is accepted, and no two have one plain form', async () => {
@@ -77,6 +77,10 @@ describe('the form shown', () => {
         ['uteis', 'ÚTEIS'],
         ['pizza', 'PIZZA'],
         ['meses', 'MESES'],
+        ['aneis', 'ANÉIS'],
+        ['joias', 'JOIAS'],
+        ['ureia', 'UREIA'],
+        ['noias', 'NOIAS'],
         ['super', 'SUPER'],
     ])('AC-PT-02, AC-PT-03: %s is shown as %s', async (guess, shown) => {
         serve();
@@ -88,13 +92,22 @@ describe('the form shown', () => {
         expect((await loadWords('pt')).answers).toContain('SABIÁ');
     });
 
-    test.each(['https', 'paulo', 'lucas', 'posts', 'maßa', 'ſabia', 'sabi', 'sabias', 'sab a', ''])(
-        'AC-GAME-03: "%s" is refused in Portuguese',
-        async (guess) => {
-            serve();
-            expect((await loadWords('pt')).acceptedForm(guess)).toBeNull();
-        }
-    );
+    test.each([
+        'https',
+        'paulo',
+        'lucas',
+        'posts',
+        'error',
+        'maßa',
+        'ſabia',
+        'sabi',
+        'sabias',
+        'sab a',
+        '',
+    ])('AC-GAME-03: "%s" is refused in Portuguese', async (guess) => {
+        serve();
+        expect((await loadWords('pt')).acceptedForm(guess)).toBeNull();
+    });
 
     test('AC-GAME-03: English has its own words', async () => {
         serve();
@@ -109,6 +122,9 @@ describe('the form shown', () => {
 
 test.each([
     ['no answer', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['a page with status 200', () => Promise.resolve(new Response('<!doctype html>\n\n<p>Hi</p>'))],
+    ['an empty answer', () => Promise.resolve(new Response(''))],
+    ['a list without answers', () => Promise.resolve(new Response('SABIA\nÁUDIO\n'))],
     ['an answer 404', () => Promise.resolve(new Response('Not found', { status: 404 }))],
 ])('after %s, the list is requested again', async (_, failure) => {
     const fetched = serve(failure);

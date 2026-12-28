@@ -24,6 +24,10 @@ const REGULAR_FORMS: [ending: RegExp, base: string][] = [
     [/is$/, 'l'],
     [/is$/, 'il'],
     [/eis$/, 'il'],
+    // These also change the accent: anéis, sóis, meses.
+    [/éis$/, 'el'],
+    [/óis$/, 'ol'],
+    [/eses$/, 'ês'],
     [/as?$/, 'o'],
 ];
 
@@ -102,8 +106,9 @@ export function englishWords(files: ReadonlyMap<string, Uint8Array>): string[] {
 
 /**
  * The file the page loads, in capitals: the words that are not answers, an empty line, and the
- * answers in their order. This order and one word per line keep it small enough (gzip). Of the words with one plain form, only the first is kept, and it is not repeated when it
- * is an answer. Throws, naming it, when an answer cannot be used.
+ * answers in their order. This order and one word per line keep it small enough (gzip). Of the
+ * words with one plain form, only the first is kept, and it is not repeated when it is an answer.
+ * Throws, naming it, when an answer cannot be used.
  */
 export function listFile(words: string[], answers: string[]): string {
     const spellings = new Set(words);
