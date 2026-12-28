@@ -45,7 +45,7 @@ Defined once, by role. No component has a color of its own.
 ## Type and shape
 
 - **M PLUS Rounded 1c** (OFL license), weights 500, 700 and 800, Latin letters only, served with the game
-- Sizes: 24 px name (30 on a computer), 21 px dialog titles, 26 px win title in up to two lines, 19 px line above the answer of a loss, 25 px statistics numbers, 16 px text, 15 px mode switch, messages, countdown and help examples, 13 px smallest
+- Sizes: 24 px name (30 on a computer), 21 px dialog titles, 19 px line above the large text of the end panel, 42 px that large text (the number of guesses of a win, the answer of a loss), 25 px statistics numbers, 16 px text, 15 px mode switch, messages, countdown and help examples, 13 px smallest
 - **Phone** layout below 820 px wide, **computer** layout from there up, with the mode switch in the same row as the name
 - Pieces are circles, and switches and buttons are fully rounded. Every key has 9 px corners. A result never changes the shape or size of a key. Dialogs have 24 px corners
 - Pieces measure up to 62 px on a phone and 70 px on a computer, and shrink so that board and keyboard always fit. The gaps are 8 px sideways and 6 px down on a phone, and 10 px both ways on a computer
@@ -92,7 +92,7 @@ There is one page. Everything else opens over it.
 | Screen | What comes first |
 |---|---|
 | Game | Board and keyboard. On top: name, language, theme, statistics, help |
-| End | The outcome. Daily: time to the next word, "share" as the main button, statistics. Once the date has changed: "A palavra de hoje já chegou" ("Today's word is here") in the place of the time, "Jogar agora" ("Play now") as the main button, and share. Free play: "play again" as the main button, and share. On a loss or after giving up, the answer in large letters (42 px) is what stands out |
+| End | The outcome. Daily: time to the next word, "share" as the main button, statistics. Once the date has changed: "A palavra de hoje já chegou" ("Today's word is here") in the place of the time, "Jogar agora" ("Play now") as the main button, and share. Free play: "play again" as the main button, and share. What stands out is in large letters (42 px): on a win, the number of guesses, under "Você acertou em" ("You got it in"). On a loss or after giving up, the answer |
 | Statistics | Which mode and language, the four numbers, wins by number of guesses with the current game highlighted only if it is a finished win. Every bar is a 16 px pill. Zero is a pill of 26 px, and the others grow from there. With no games: zeros, and 0% of wins |
 | Help | One example word with its marks, then what three of its letters mean. Also: only words of the list count, repeated letters, and the two modes |
 | Give up | The flag is there from the start of a free game. What will happen, and two buttons: give up, keep playing |
