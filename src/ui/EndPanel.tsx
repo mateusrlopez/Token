@@ -2,9 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import { Button } from './Button';
 import styles from './EndPanel.module.css';
-
-/** A second touch on Enter would land on the button. */
-const DEAF_FOR = 500;
+import { useDeafStart } from './useDeafStart';
 
 interface EndPanelProps {
     /** One text for a win. For a loss, the line above the answer and the answer. */
@@ -18,13 +16,9 @@ interface EndPanelProps {
 export function EndPanel({ title, arriving, playAgain, onPlayAgain }: EndPanelProps) {
     const panel = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
-    const answersFrom = useRef(Infinity);
+    const answers = useDeafStart(true);
     /** Whether the pointer went down on the button when it already answered. */
     const pressed = useRef(false);
-
-    useEffect(() => {
-        answersFrom.current = performance.now() + DEAF_FOR;
-    }, []);
 
     useEffect(() => {
         if (arriving) {
@@ -33,7 +27,6 @@ export function EndPanel({ title, arriving, playAgain, onPlayAgain }: EndPanelPr
         }
     }, [arriving]);
 
-    const answers = () => performance.now() >= answersFrom.current;
     const onClick = (event: MouseEvent) => {
         // A click without a pointer has no detail: it comes from the keyboard.
         const byPointer = event.detail > 0;

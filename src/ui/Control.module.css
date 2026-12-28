@@ -38,7 +38,9 @@
     }
 }
 
-.control:enabled:active {
+/* A key says itself when it is pressed: see useKeyPresses. */
+.control:enabled:active:not([data-pressed]),
+.control:enabled[data-pressed='true'] {
     background: color-mix(in srgb, var(--surface), var(--mix) 15%);
 }
 

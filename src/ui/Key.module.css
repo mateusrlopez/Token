@@ -10,13 +10,23 @@
     touch-action: none;
 }
 
+/*
+ * Half of each gap around the key answers for it: 6 px between rows and 4 px between keys. Browsers
+ * give a touch in a gap to the nearest key only when that finger is alone.
+ */
+.key::before {
+    content: '';
+    position: absolute;
+    inset: -3px -2px;
+}
+
 /* In the light theme the usual mix is the color of the page, so a border answers instead. */
 .key:not([data-mark]) {
     --hovered: light-dark(var(--key), color-mix(in srgb, var(--key), var(--text) 8%));
 }
 
 @media (hover: hover) {
-    .key:not([data-mark]):enabled:hover:not(:active)::after {
+    .key:not([data-mark]):enabled:hover:not([data-pressed='true'])::after {
         content: '';
         position: absolute;
         inset: 0;

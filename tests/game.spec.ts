@@ -6,6 +6,7 @@ import {
     boxOf,
     boxesOf,
     expectBoard,
+    nextAnswer,
     open,
     openGame,
     pieces,
@@ -276,11 +277,30 @@ test.describe('typing', () => {
         for (const button of ['right', 'middle'] as const) {
             for (const name of ['M', 'Enviar', 'Apagar letra']) {
                 await screenKey(page, name).click({ button });
+                // At once: a message leaves by itself, and one effect may undo another.
+                expect(await boardOf(page), `${button}, ${name}`).toEqual([
+                    'LI...',
+                    ...Array.from({ length: 5 }, () => '.....'),
+                ]);
+                expect(await screenKey(page, MISSING).count(), `${button}, ${name}`).toBe(0);
             }
         }
         await noControlFocused(page);
-        await expectBoard(page, 'LI');
-        await expect(screenKey(page, MISSING)).toHaveCount(0);
+    });
+
+    test('the menu of the mouse cancels the press', async ({ page }) => {
+        await openGame(page);
+        await screenKey(page, 'L').hover();
+        await page.evaluate(() => {
+            window.addEventListener('contextmenu', () => (document.title = 'menu'));
+        });
+        await page.mouse.down();
+        await page.mouse.down({ button: 'right' });
+        await expect(page).toHaveTitle('menu');
+        await page.mouse.up({ button: 'right' });
+        await page.mouse.up();
+        await screenKey(page, 'I').click();
+        await expectBoard(page, 'I');
     });
 
     test('a key looks pressed while the mouse is down on it', async ({ page }) => {
@@ -294,6 +314,90 @@ test.describe('typing', () => {
         await page.mouse.up();
         await expect.poll(color).toBe(hovered);
         await expectBoard(page, 'L');
+
+        // Cancelled, it stops looking pressed, and does not start again when the mouse returns.
+        await page.mouse.down();
+        await expect(key).toHaveAttribute('data-pressed', 'true');
+        await screenKey(page, 'J').hover();
+        await expect(key).toHaveAttribute('data-pressed', 'false');
+        await key.hover();
+        await expect.poll(color).toBe(hovered);
+        await page.mouse.up();
+        await expectBoard(page, 'L');
+    });
+
+    test('a click in a gap types the key of that half', async ({ page }) => {
+        await openGame(page);
+        const g = await boxOf(screenKey(page, 'G'));
+        const [x, y] = [g.x + g.width / 2, g.y + g.height / 2];
+        for (const [where, px, py] of [
+            ['on the left', g.x - 1, y],
+            ['on the right', g.right + 1, y],
+            ['above', x, g.y - 2],
+            ['below', x, g.bottom + 2],
+            ['at a corner', g.right + 1, g.bottom + 2],
+        ] as const) {
+            await page.mouse.click(px, py);
+            await expect.poll(() => boardOf(page), where).toContain('G....');
+            await page.keyboard.press('Backspace');
+            await expectBoard(page);
+        }
+        await page.mouse.click(g.right + 3, y);
+        await expectBoard(page, 'H');
+        await page.keyboard.press('Backspace');
+
+        // Beside the A and the L there is no key.
+        const a = await boxOf(screenKey(page, 'A'));
+        const l = await boxOf(screenKey(page, 'L'));
+        await page.mouse.click(a.x - 6, y);
+        await page.mouse.click(l.right + 6, y);
+        await screenKey(page, 'M').click();
+        await expectBoard(page, 'M');
+    });
+
+    for (const width of [320, 375, 1200]) {
+        test(`no point between the keys is dead at ${String(width)} px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 760 });
+            await openGame(page);
+            const dead = await page.locator('[data-loading]').evaluate((keyboard) => {
+                const points: string[] = [];
+                const rows = Array.from(keyboard.children, (row) => {
+                    const keys = Array.from(row.children, (key) => key.getBoundingClientRect());
+                    const [first, last] = [keys[0], keys.at(-1)];
+                    if (!first || !last) {
+                        throw new Error('A row has no keys');
+                    }
+                    return { first, last };
+                });
+                for (const { first, last } of rows) {
+                    for (let y = first.top - 2.5; y < first.bottom + 3; y += 1) {
+                        for (let x = first.left; x < last.right; x += 0.5) {
+                            if (!document.elementFromPoint(x, y)?.closest('button')) {
+                                points.push(`${String(x)}, ${String(y)}`);
+                            }
+                        }
+                    }
+                }
+                return points;
+            });
+            expect(dead).toEqual([]);
+        });
+    }
+
+    test('a mouse released up to 10 px away types the key where it began', async ({ page }) => {
+        await openGame(page);
+        const { right, y, height } = await boxOf(screenKey(page, 'G'));
+        const release = async (away: number) => {
+            await page.mouse.move(right - 3, y + height / 2);
+            await page.mouse.down();
+            await page.mouse.move(right + away, y + height / 2);
+            await page.mouse.up();
+        };
+        await release(9);
+        await expectBoard(page, 'G');
+        await release(12);
+        await screenKey(page, 'I').click();
+        await expectBoard(page, 'GI');
     });
 
     test('a mouse that leaves the key before the release types nothing', async ({ page }) => {
@@ -425,6 +529,18 @@ test.describe('messages', () => {
         await send(page, 'PO');
         await expectBoard(page, 'LIMPO');
         await expect(screenKey(page, NOT_IN_LIST)).toHaveCount(0);
+    });
+
+    test('typing does not remove one before its 2 s', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'LI');
+        await page.clock.runFor(1000);
+        await type(page, 'M');
+        await expectBoard(page, 'LIM');
+        await page.clock.runFor(999);
+        await expect(screenKey(page, MISSING)).toHaveCount(1);
+        await page.clock.runFor(1);
+        await expect(screenKey(page, MISSING)).toHaveCount(0);
     });
 
     test('stay 2 s, and a repeated one starts over, but not while Enter is held', async ({
@@ -638,6 +754,57 @@ test.describe('the end panel', () => {
     });
 });
 
+test.describe('after "Jogar de novo"', () => {
+    test('another answer is drawn', async ({ page }) => {
+        await openGame(page, 'LIMÃO');
+        await send(page, 'LIMAO');
+        await nextAnswer(page, 'SABIÁ');
+        await page.waitForTimeout(500);
+        await again(page).click();
+        await expectBoard(page);
+        await send(page, 'LIMAO');
+        await expect(title(page)).toHaveCount(0);
+        await send(page, 'SABIA');
+        await expectBoard(page, 'LIMÃO', 'SABIÁ');
+        await expect(title(page)).toHaveText('Você acertou em 2 tentativas');
+    });
+
+    test('the keys of the screen are deaf for 500 ms, and the keyboard is not', async ({
+        page,
+    }) => {
+        await openWithClock(page);
+        await send(page, 'LIMAO');
+        await page.clock.runFor(500);
+        const { x, y, width, height } = await boxOf(again(page));
+        await page.mouse.dblclick(x + width / 2, y + height / 2);
+        await expect(screenKey(page, 'V')).toBeEnabled();
+        await expectBoard(page);
+
+        // The physical keyboard, also on a key reached with Tab.
+        await type(page, 'M');
+        await tabTo(page, 'E');
+        await page.keyboard.press('Enter');
+        await expectBoard(page, 'ME');
+
+        await page.clock.runFor(499);
+        await screenKey(page, 'L').hover();
+        await page.mouse.down();
+        await expect(screenKey(page, 'L')).toHaveAttribute('data-pressed', 'false');
+        await page.clock.runFor(100);
+        await page.mouse.up();
+        await screenKey(page, 'O').click();
+        await expectBoard(page, 'MEO');
+    });
+
+    test('but not when the page opens', async ({ page }) => {
+        await page.clock.install({ time: 0 });
+        await page.clock.pauseAt(1000);
+        await openGame(page);
+        await screenKey(page, 'L').click();
+        await expectBoard(page, 'L');
+    });
+});
+
 test.describe('on a touch screen', () => {
     test.use({ hasTouch: true, viewport: { width: 375, height: 740 } });
 
@@ -786,6 +953,159 @@ test.describe('fingers, as a touch screen sends them', () => {
         await up();
         await expectBoard(page, 'MILHO');
         await expect(page.locator('[data-current]')).toHaveCount(0);
+    });
+
+    test('a tap between two keys types the key that the browser gives it to', async ({ page }) => {
+        await openGame(page);
+        await page.evaluate(() => {
+            window.addEventListener(
+                'pointerdown',
+                ({ target }) => {
+                    const key = target instanceof Element && target.closest('button');
+                    document.title = key ? key.textContent : 'no key';
+                },
+                true
+            );
+        });
+        const { down, up } = await fingersOf(page);
+        const l = await boxOf(screenKey(page, 'L'));
+        const g = await boxOf(screenKey(page, 'G'));
+        const v = await boxOf(screenKey(page, 'V'));
+        let typed = '';
+        for (const [where, x, y] of [
+            ['beside', l.x - 1, l.y + 20],
+            ['above', l.x + 10, l.y - 2],
+            ['below, between rows', g.x + 10, g.bottom + 2],
+            ['above the last row', v.x + 10, v.y - 2],
+            ['at the end of the row', l.right + 3, l.y + 20],
+        ] as const) {
+            await down([0, x, y]);
+            const key = await page.title();
+            expect(key, where).toMatch(/^[A-Z]$/);
+            const { x: left, right, y: top, bottom } = await boxOf(screenKey(page, key));
+            // Without this, the test would pass where the browser moves no touch.
+            expect(x < left || x > right || y < top || y > bottom, where).toBe(true);
+            await up();
+            typed += key;
+            await expectBoard(page, typed);
+        }
+    });
+
+    test('two fingers, both between keys, lose no letter', async ({ page }) => {
+        await openGame(page);
+        const { down, up } = await fingersOf(page);
+        const l = await boxOf(screenKey(page, 'L'));
+        const g = await boxOf(screenKey(page, 'G'));
+        // In the half of the gap that belongs to each.
+        const beside: Finger = [0, l.x - 1, l.y + 20];
+        const below: Finger = [1, g.x + 10, g.bottom + 2];
+        const above: Finger = [1, g.x + 10, g.y - 2];
+        await down(beside);
+        await down(beside, below);
+        await up(beside);
+        await up(below);
+        await expectBoard(page, 'LG');
+        // The other order of release, and both at the same instant.
+        await down(beside);
+        await down(beside, above);
+        await up(above);
+        await up(beside);
+        await expectBoard(page, 'LGLG');
+        await page.keyboard.press('Backspace');
+        await page.keyboard.press('Backspace');
+        await down(beside, below);
+        await up();
+        await expectBoard(page, 'LGLG');
+    });
+
+    test('a finger may end up to 10 px away from the key, even over another', async ({ page }) => {
+        await openGame(page);
+        const { on, down, move, up } = await fingersOf(page);
+        let typed = '';
+        for (const name of ['G', 'L']) {
+            const start = await on(0, name);
+            const { right } = await boxOf(screenKey(page, name));
+            const end = (away: number): Finger => [0, right + away, start[2]];
+            await down(start);
+            await move(end(9));
+            await up();
+            typed += name;
+            await expectBoard(page, typed);
+
+            await down(start);
+            await move(end(12));
+            await up();
+            await down(start);
+            await move(end(12));
+            await move(start);
+            await up();
+            // Something that does type, so that a late letter would show.
+            await type(page, 'X');
+            typed += 'X';
+            await expectBoard(page, typed);
+        }
+    });
+
+    test('a key looks pressed while releasing it will act', async ({ page }) => {
+        await openGame(page);
+        const { on, down, move, up, cancel } = await fingersOf(page);
+        const [g, back] = [await on(0, 'G'), await on(1, 'Apagar letra')];
+        const color = (name: string) =>
+            screenKey(page, name).evaluate((element) => getComputedStyle(element).backgroundColor);
+        const rest = await color('G');
+        const pressed = async (name: string, expected: boolean) => {
+            await expect.poll(async () => (await color(name)) !== rest).toBe(expected);
+        };
+
+        await down(g);
+        await pressed('G', true);
+        // Another finger finishes it.
+        await down(g, back);
+        await pressed('G', false);
+        await pressed('Apagar letra', true);
+        await up();
+        await pressed('Apagar letra', false);
+
+        await down(g);
+        await move([0, g[1], g[2] - 100]);
+        await pressed('G', false);
+        await move(g);
+        await page.waitForTimeout(100);
+        await pressed('G', false);
+        await up();
+
+        await down(g);
+        await pressed('G', true);
+        await cancel();
+        await pressed('G', false);
+    });
+
+    test('a double tap on "Jogar de novo" types nothing', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'LIMAO');
+        await page.clock.runFor(500);
+        const { on, down, up } = await fingersOf(page);
+        const place = await on(0, 'Jogar de novo');
+        await down(place);
+        await up();
+        await expectBoard(page);
+        const under = await page.evaluate(
+            ([x = 0, y = 0]) => document.elementFromPoint(x, y)?.textContent ?? '',
+            place.slice(1)
+        );
+        expect(under).toMatch(/^[A-Z]$/);
+
+        // The second tap, and one that starts too early and ends later.
+        await down(place);
+        await expect(screenKey(page, under)).toHaveAttribute('data-pressed', 'false');
+        await up();
+        await page.clock.runFor(499);
+        await down(place);
+        await page.clock.runFor(100);
+        await up();
+        await down(place);
+        await up();
+        await expectBoard(page, under);
     });
 
     test('sliding on the keyboard does not scroll at 740 x 360', async ({ page }) => {

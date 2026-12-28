@@ -79,17 +79,9 @@ export function usePhysicalKeyboard(playing: boolean, onKey: (key: string) => vo
                 onKey(letter);
             }
         };
-        // Firefox clicks the focused control when space is released, whatever happened before.
-        const onKeyUp = (event: KeyboardEvent) => {
-            if (event.key === ' ' && focusedControl()) {
-                event.preventDefault();
-            }
-        };
         window.addEventListener('keydown', onKeyDown);
-        window.addEventListener('keyup', onKeyUp);
         return () => {
             window.removeEventListener('keydown', onKeyDown);
-            window.removeEventListener('keyup', onKeyUp);
         };
     }, [playing, onKey]);
 }

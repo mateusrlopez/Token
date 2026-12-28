@@ -1,29 +1,53 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
+import { useDeafStart } from './useDeafStart';
 
 /** How long Backspace is held before it deletes, and then between two letters. */
 const HOLD = 500;
 const REPEAT = 100;
 
+/** How far from the key, in px, a finger that rolls may go. */
+const TOLERANCE = 10;
+
+interface Point {
+    clientX: number;
+    clientY: number;
+}
+
 interface Press {
     key: string;
     element: Element;
     pointerId: number;
+    start: Point;
     /** Backspace held, already deleting: its release deletes no more. */
     repeating: boolean;
     timer?: ReturnType<typeof setTimeout>;
 }
 
-function isOver(element: Element, { clientX, clientY }: { clientX: number; clientY: number }) {
+/**
+ * A press that did not move never left, wherever it is: browsers may give a touch to a key that is
+ * only near it.
+ */
+function hasLeft({ element, start }: Press, { clientX, clientY }: Point) {
+    if (clientX === start.clientX && clientY === start.clientY) {
+        return false;
+    }
     const { left, right, top, bottom } = element.getBoundingClientRect();
-    return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+    const across = Math.max(left - clientX, 0, clientX - right);
+    const down = Math.max(top - clientY, 0, clientY - bottom);
+    return Math.hypot(across, down) > TOLERANCE;
 }
 
 /**
  * When a key of the screen acts: docs/design.md, Key. Not on `click`, which browsers do not send
- * for two fingers at once. Returns the handlers of each key.
+ * for two fingers at once. `deafStart`: touches and clicks are ignored at first. Returns the
+ * properties of each key.
  */
-export function useKeyPresses(disabled: boolean, onKey: (key: string) => void) {
+export function useKeyPresses(disabled: boolean, deafStart: boolean, onKey: (key: string) => void) {
+    const answers = useDeafStart(deafStart);
+    // The key that will act when released. `:active` does not tell: it stays after the pointer
+    // leaves, and with touch it may come only after the release.
+    const [pressed, setPressed] = useState<string | null>(null);
     // Only one: a second touch finishes the first.
     const current = useRef<Press | null>(null);
     const pointerType = useRef('');
@@ -36,6 +60,7 @@ export function useKeyPresses(disabled: boolean, onKey: (key: string) => void) {
     const cancel = useCallback(() => {
         clearTimeout(current.current?.timer);
         current.current = null;
+        setPressed(null);
     }, []);
 
     const finish = useCallback(() => {
@@ -53,7 +78,7 @@ export function useKeyPresses(disabled: boolean, onKey: (key: string) => void) {
         const isCurrent = (event: globalThis.PointerEvent) =>
             event.pointerId === current.current?.pointerId;
         const onMove = (event: globalThis.PointerEvent) => {
-            if (current.current && isCurrent(event) && !isOver(current.current.element, event)) {
+            if (current.current && isCurrent(event) && hasLeft(current.current, event)) {
                 cancel();
             }
         };
@@ -85,9 +110,10 @@ export function useKeyPresses(disabled: boolean, onKey: (key: string) => void) {
 
     return (key: string) => ({
         disabled,
+        pressed: pressed === key,
         onPointerDown: (event: PointerEvent) => {
             pointerType.current = event.pointerType;
-            if (disabled || event.button !== 0) {
+            if (disabled || event.button !== 0 || !answers()) {
                 return;
             }
             finish();
@@ -95,9 +121,11 @@ export function useKeyPresses(disabled: boolean, onKey: (key: string) => void) {
                 key,
                 element: event.currentTarget,
                 pointerId: event.pointerId,
+                start: { clientX: event.clientX, clientY: event.clientY },
                 repeating: false,
             };
             current.current = press;
+            setPressed(key);
             if (key === 'backspace') {
                 const repeat = () => {
                     press.repeating = true;

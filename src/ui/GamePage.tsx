@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { TEXTS } from '../i18n';
 import { useGame } from '../session';
 import type { GameSession } from '../session';
@@ -39,6 +39,8 @@ export function GamePage() {
     const theme = useTheme();
     const game = useGame();
     const { status, guesses, answer, refusal, press, dismissRefusal, playAgain } = game;
+    // The first keyboard of the page takes the place of nothing.
+    const [replayed, setReplayed] = useState(false);
     usePhysicalKeyboard(status === 'playing', press);
 
     useEffect(() => {
@@ -94,6 +96,7 @@ export function GamePage() {
                         marks={game.keyMarks}
                         texts={texts.keys}
                         loading={status === 'loading'}
+                        deafStart={replayed}
                         onKey={press}
                     />
                 ) : (
@@ -105,7 +108,10 @@ export function GamePage() {
                         }
                         arriving
                         playAgain={texts.end.playAgain}
-                        onPlayAgain={playAgain}
+                        onPlayAgain={() => {
+                            setReplayed(true);
+                            playAgain();
+                        }}
                     />
                 )
             }

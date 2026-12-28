@@ -132,6 +132,26 @@ export function StatesPage() {
                             <LetterKey letter="E" mark="absent" onClick={doNothing} />
                         </div>
                     </Item>
+                    <Item caption="Unused, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="P" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Correct, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="R" mark="correct" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Misplaced, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="S" mark="misplaced" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Absent, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="D" mark="absent" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
                     <Item caption="Enter">
                         <div className={styles.wideKey}>
                             <EnterKey text={TEXTS.enter} onClick={doNothing} />

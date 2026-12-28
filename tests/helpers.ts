@@ -54,20 +54,28 @@ const ANSWERS =
         .split('\n\n')[1]
         ?.split('\n') ?? [];
 
-/** Opens a game with this answer: a constant in place of Math.random, which React calls too. */
-export async function openGame(page: Page, answer = 'LIMÃO') {
+/** What Math.random has to give for this answer. */
+function randomFor(answer: string): number {
     const position = ANSWERS.indexOf(answer);
     if (position === -1) {
         throw new Error(`${answer} is not an answer`);
     }
-    await page.addInitScript(
-        (constant) => {
-            Math.random = () => constant;
-        },
-        (position + 0.5) / ANSWERS.length
-    );
+    return (position + 0.5) / ANSWERS.length;
+}
+
+const fixRandom = (constant: number) => {
+    Math.random = () => constant;
+};
+
+/** Opens a game with this answer: a constant in place of Math.random, which React calls too. */
+export async function openGame(page: Page, answer = 'LIMÃO') {
+    await page.addInitScript(fixRandom, randomFor(answer));
     await open(page, './');
 }
+
+/** Chooses the answer of the next game. */
+export const nextAnswer = (page: Page, answer: string) =>
+    page.evaluate(fixRandom, randomFor(answer));
 
 /** The letters on the board, one text for each row, with "." in the empty places. */
 export async function boardOf(page: Page): Promise<string[]> {

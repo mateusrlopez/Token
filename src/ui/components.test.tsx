@@ -93,6 +93,27 @@ describe('Keyboard', () => {
             }
         );
 
+        test.each([
+            [10, 0, ['A']],
+            [11, 0, []],
+            [0, 10, ['A']],
+            // 11.3 px away from the corner.
+            [8, 8, []],
+        ])('released %i px across and %i px down from it', (clientX, clientY, expected) => {
+            // Without layout, every key is a point at 0, 0.
+            down('A');
+            fireEvent.pointerUp(document.body, { pointerId: 1, clientX, clientY });
+            expect(sent()).toEqual(expected);
+        });
+
+        test('a press that does not move acts, however far the browser found its key', () => {
+            const at = { pointerId: 1, clientX: 40, clientY: 40 };
+            fireEvent.pointerDown(key('A'), { ...at, button: 0, pointerType: 'touch' });
+            fireEvent.pointerMove(document.body, at);
+            fireEvent.pointerUp(document.body, at);
+            expect(sent()).toEqual(['A']);
+        });
+
         test('Backspace held deletes after 500 ms, then every 100 ms', () => {
             down('Apagar letra');
             wait(499);
@@ -108,6 +129,21 @@ describe('Keyboard', () => {
             up();
             wait(2000);
             expect(onKey).toHaveBeenCalledTimes(5);
+        });
+
+        // Playwright gets no menu from a long touch, so these events are made here.
+        test('a long touch opens no menu, and keeps the press', () => {
+            down('A');
+            expect(fireEvent.contextMenu(key('A'))).toBe(false);
+            up();
+            expect(sent()).toEqual(['A']);
+        });
+
+        test('the menu of the mouse opens, and cancels the press', () => {
+            fireEvent.pointerDown(key('A'), { pointerId: 1, button: 0, pointerType: 'mouse' });
+            expect(fireEvent.contextMenu(key('A'))).toBe(true);
+            up();
+            expect(sent()).toEqual([]);
         });
 
         test('a letter held does not repeat', () => {
