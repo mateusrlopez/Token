@@ -10,6 +10,7 @@
         "dev": "vite",
         "format": "prettier . --write",
         "check": "npm run check:format && npm run check:code && npm run check:boundaries && npm run check:unit && npm run build && npm run check:page && npm run check:size",
+        "words": "node tools/words/build.ts",
         "check:format": "prettier . --check",
         "check:code": "eslint . --max-warnings 0 && tsc --build",
         "check:boundaries": "eslint src tools --config eslint.boundaries.config.js --no-error-on-unmatched-pattern",
