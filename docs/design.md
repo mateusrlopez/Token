@@ -45,7 +45,7 @@ Defined once, by role. No component has a color of its own.
 ## Type and shape
 
 - **M PLUS Rounded 1c** (OFL license), weights 500, 700 and 800, Latin letters only, served with the game
-- Sizes: 24 px name (30 on a computer), 21 px dialog titles, 19 px line above the large text of the end panel, 42 px that large text (the number of guesses of a win, the answer of a loss), 25 px statistics numbers, 16 px text, 15 px mode switch, messages, countdown and help examples, 13 px smallest
+- Sizes: 24 px name (30 on a computer), 21 px dialog titles, 19 px line above the large text of the end panel, 42 px that large text (the number of guesses of a win, the answer of a loss), 25 px statistics numbers, 16 px text, 15 px mode switch, messages, countdown and help examples, 13 px smallest. Below 375 px wide, the text and the examples of Help are 14.5 px, and its pieces 36 px instead of 44
 - **Phone** layout below 820 px wide, **computer** layout from there up, with the mode switch in the same row as the name
 - Pieces are circles, and switches and buttons are fully rounded. Every key has 9 px corners. A result never changes the shape or size of a key. Dialogs have 24 px corners
 - Pieces measure up to 62 px on a phone and 70 px on a computer, and shrink so that board and keyboard always fit. The gaps are 8 px sideways and 6 px down on a phone, and 10 px both ways on a computer
@@ -81,7 +81,7 @@ Only as an answer to the player. Durations are starting points, to be tuned on t
 | Win | After the reveal, the row hops in a wave from left to right, 32% of the height of a piece, with a slight bounce at the end. A 3 px ring in the background color keeps each piece apart from the row above. In the first row, on a small screen, a piece may cover the edge of the mode switch for an instant | 320 ms each, one every 70 ms: 600 ms |
 | Dialog opens | Rises on a phone, fades in on a computer | 200 ms |
 
-**Order after an accepted guess:** the pieces turn, already with accents, then the keys change color, then the wave of a win, then the end panel. Until the wave ends, or the reveal when there is no wave, keys on both keyboards are ignored, looking as usual, and a press begun then does not count later. A press on the screen not finished when the reveal starts is cancelled. The outline of the next row appears only when the game is ready for letters again.
+**Order after an accepted guess:** the pieces turn, each one getting its color and its accent halfway, then the keys change color, then the wave of a win, then the end panel. Until the wave ends, or the reveal when there is no wave, keys on both keyboards are ignored, looking as usual, and a press begun then does not count later. A press on the screen not finished when the reveal starts is cancelled. The outline of the next row appears only when the game is ready for letters again.
 
 With reduced motion: no movement. Results and dialogs simply appear, at once.
 
