@@ -24,8 +24,7 @@ Words come out in capitals, with composed accents (NFC).
 ## Building the lists
 
 - Sources: `fserb/pt-br`, commit `93ba2a6` (`lexico`, `conjugações`, `icf`), and `scowl-2020.12.07.tar.gz` from SourceForge (`english`, `american`, `british` `-words`, up to 70, in ISO-8859-1). Kept outside the repository, and refused if their SHA-256 changes
-- Regular forms added in Portuguese: words of `icf` whose base is in `lexico`. Plurals: `-s`; `-es` after r, s, z; `-ns` from m; `-ões`, `-ães` from `-ão`; `-is` from l. Feminines: `-a` from `-o`, and their plurals. About 350
-- By hand, in Portuguese: add the words that belong among the 500 most common of `icf` still refused (`meses`). Remove, from the whole list, what is only a name (`lucas`) or a foreign word in its foreign spelling (`blues`). What is also a Portuguese word or verb form stays (`dance`, from `dançar`), and so does what is adapted (`hotel`). In doubt, it stays
+- Regular forms, and two files kept by hand in Portuguese, added and removed: the rules are in the ADR
 - Most common form: the lowest score in `icf`, then alphabetical order
 - English words lose their accents
 - The page loads plain text, up to 25,000 bytes (gzip) per language, answers included. Portuguese fits only if they are not repeated among the accepted words
@@ -42,8 +41,8 @@ A file kept by hand for each language, 950 to 1,050 words, following the ADR. An
 | Case | Result |
 |---|---|
 | `sabia`, `SÁBIA` | `SABIA`, also when `SABIÁ` is an answer |
-| `audio`, `uteis` | `ÁUDIO`, `ÚTEIS` |
-| `https`, `paulo`, `lucas`, `blues`, `email` | `null` |
+| `audio`, `uteis`, `pizza` | `ÁUDIO`, `ÚTEIS`, `PIZZA` |
+| `https`, `paulo`, `lucas`, `posts` | `null` |
 | `maßa`, five letters only before capitals | `null`, and never in a list |
 | An answer missing from the sources and additions, or two with one plain form | The tool fails and names it |
 | A load fails, then `loadWords` is called again | Rejects, then requests the file again (`fetch`: browsers may remember a failed `import()`) |
@@ -51,7 +50,7 @@ A file kept by hand for each language, 950 to 1,050 words, following the ADR. An
 ## Changes in the documents
 
 - Architecture, Limits: the sizes measured
-- ADR 0003: versions, the rules above, and the numbers
+- ADR 0003: versions of the sources, and the numbers
 
 ## How to verify
 
