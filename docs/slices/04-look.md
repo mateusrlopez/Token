@@ -1,6 +1,6 @@
 # Slice 04: look
 
-**Goal:** opening the game shows its page frame, with an empty board and the keyboard, in the approved look. A second page, only for development, shows every state of every component.
+**Goal:** opening the game shows its page frame, with an empty board and the keyboard, in the approved look. A second page, only for development, shows every component in each state it can receive.
 
 **Criteria:** AC-UI-02, AC-UI-03, for what exists here. Later slices keep them true for their screens
 
@@ -23,12 +23,12 @@ They keep no game state and know no rule. Texts arrive from outside, because `i1
 
 ## Decisions already made
 
-- The theme follows the system, also when it changes with the page open. `data-theme="dark"` or `"light"` on `<html>` replaces it, for slice 07
-- Until slice 05, the controls of the game page do nothing, and the keyboard looks ready. Texts are in Portuguese, and `lang` is `pt-BR`
+- The theme follows the system, also when it changes with the page open. `data-theme="dark"` or `"light"` on `<html>` replaces it, for slice 07. The theme button is there, and its icon and name follow the theme in use: only its action waits
+- Until slice 05, the controls of the game page do nothing, the daily word is selected, and the keyboard looks ready. Texts are in Portuguese, Enter is `Enviar`, and `lang` is `pt-BR`
 - Font: the three weights of the Latin files of Google Fonts, committed, with their license in `public/licenses/`. 67 KB, no new dependency
 - `states.html` is never in `dist/`. Page tests open it on a development server, port 4320. One theme at a time, with a button to switch. Every component except the page frame
-- Hover, pressed and focus are real, never drawn by a class
-- The mode switch is two buttons, both reached with Tab
+- Hover, pressed, focus and labels appear by using the component, never by a class
+- The mode switch is two buttons with `aria-pressed`, both reached with Tab
 
 ## Risky cases
 
@@ -37,20 +37,20 @@ They keep no game state and know no rule. Texts arrive from outside, because `i1
 | 320 x 568 | Everything fits without scrolling. Pieces of at least 36 px, letter keys of at least 26 x 48 |
 | 740 x 360, a phone on its side | Pieces of 36 px. The page scrolls down, never sideways |
 | 819 and 820 px wide | Phone layout, then computer layout |
-| Bottom safe area (`viewport-fit=cover`) | The keyboard stays above it. Tested only in Chromium |
+| Safe areas, bottom and sides (`viewport-fit=cover`) | Nothing is under them. Tested only in Chromium |
 | `Á`, `Ç` in a piece | Not cut, on the same baseline as `A` and `C` |
 | Font not loaded | No piece, key or button changes size |
-| Label at 320 px, on every button | Whole, inside the page |
+| Labels of the game page at 320 px | Whole, inside the page |
 | Keyboard loading | 50% opacity, and its keys are `disabled` |
 
 ## Changes in the documents
 
-- Architecture: the states page, `data-theme`, and the size of the fonts. `AGENTS.md`: port 4320. Plan: the status
+- Architecture: the states page, `data-theme`. `AGENTS.md`: port 4320. Plan: the status
 
 ## How to verify
 
 - `npm run check`, and green CI. In every browser: the cases above, and axe in both themes, on both pages
-- Tests measure every key, compare the colors of `design.md` with the page, check the contrasts of its rules 3 and 4 at rest, and refuse a literal color in the CSS of `src/ui/` outside the file of the themes
+- Tests measure every key, compare the colors of `design.md` with the page, check the contrasts of its rules 3 and 4 at rest and the colors hovered and pressed, and refuse a literal color in `src/ui/`, CSS or TSX, outside the file of the themes
 - Captures in the PR, in both themes: the game page in 4 widths, the states page, and one control of each kind hovered, pressed and focused
 - Break on purpose, and a check fails: remove the ring of misplaced, widen the keys beyond 320 px, write a color in a component
 
