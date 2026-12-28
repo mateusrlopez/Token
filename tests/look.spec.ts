@@ -257,7 +257,7 @@ for (const theme of ['dark', 'light'] as const) {
         });
 
         for (const { name, find, surface, text, mixed, offset } of CONTROLS) {
-            test(`${name}: at rest, hovered, pressed and focused`, async ({ page }) => {
+            test(`${name}: at rest, hovered and pressed`, async ({ page }) => {
                 const control = find(page);
                 const rest = await styleOf(control);
                 expectColor(rest.background, role(surface), 'at rest');
@@ -279,13 +279,18 @@ for (const theme of ['dark', 'light'] as const) {
                 // Released elsewhere, so that it is not a click.
                 await page.mouse.move(0, 0);
                 await page.mouse.up();
+            });
 
-                // Away and back with the keyboard, as a player gets there.
+            // Apart from the mouse: in WebKit, after a click on the text of any button, the first
+            // Shift+Tab stays on it.
+            test(`${name}: focused with the keyboard`, async ({ page }) => {
+                const control = find(page);
                 await control.focus();
                 await page.keyboard.press('Shift+Tab');
                 await expect(control).not.toBeFocused();
                 await page.keyboard.press('Tab');
                 await expect(control).toBeFocused();
+
                 const outline = await control.evaluate((element) => {
                     const { outlineColor, outlineOffset, outlineStyle, outlineWidth } =
                         getComputedStyle(element);
