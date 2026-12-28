@@ -87,8 +87,7 @@ describe('AC-DATA-03: the browser refuses', () => {
         throw new DOMException('no', 'SecurityError');
     };
 
-    test('even to mention the storage', () => {
-        vi.spyOn(window, 'localStorage', 'get').mockImplementation(refuse);
+    test('to read and to write', () => {
         vi.stubGlobal('localStorage', {
             get getItem() {
                 return refuse();

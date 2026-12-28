@@ -77,6 +77,40 @@ export async function openGame(page: Page, answer = 'LIMÃO') {
 export const nextAnswer = (page: Page, answer: string) =>
     page.evaluate(fixRandom, randomFor(answer));
 
+/** Opens a game where every animation waits at its start until `reach` or `finish`. */
+export async function openHeld(page: Page, answer?: string) {
+    await page.addInitScript(() => {
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        const { animate } = Element.prototype;
+        Element.prototype.animate = function (...options) {
+            const animation = animate.apply(this, options);
+            animation.pause();
+            return animation;
+        };
+    });
+    await openGame(page, answer);
+}
+
+/** Takes the animations held to this time, in ms from their start. The past ones finish. */
+export const reach = (page: Page, time: number) =>
+    page.evaluate((now) => {
+        for (const animation of document.getAnimations()) {
+            if (Math.round(Number(animation.effect?.getComputedTiming().endTime)) <= now) {
+                animation.finish();
+            } else {
+                animation.currentTime = now;
+            }
+        }
+    }, time);
+
+export const finish = (page: Page) => reach(page, Infinity);
+
+/** Erases what the game saved, so that the next page opened starts another. */
+export const forgetGame = (page: Page) =>
+    page.evaluate(() => {
+        localStorage.clear();
+    });
+
 /** The letters on the board, one text for each row, with "." in the empty places. */
 export async function boardOf(page: Page): Promise<string[]> {
     const letters = await pieces(page).evaluateAll((all) => all.map((one) => one.textContent));

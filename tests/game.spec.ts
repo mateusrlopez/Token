@@ -7,6 +7,7 @@ import {
     boxesOf,
     expectBoard,
     fingersOf,
+    forgetGame,
     nextAnswer,
     open,
     openGame,
@@ -139,6 +140,7 @@ test('AC-PT-03: a winning guess has the form of the answer, another the most com
     await expectBoard(page, 'SABIÁ');
     await expect(title(page)).toHaveText('Você acertou em 1 tentativa');
 
+    await forgetGame(page);
     const other = await context.newPage();
     await openGame(other, 'LIMÃO');
     await send(other, 'SABIA');
@@ -688,6 +690,8 @@ for (const [width, height] of [
         await page.setViewportSize({ width, height });
         for (const words of [['LIMAO'], LOSS]) {
             await openGame(page);
+            await forgetGame(page);
+            await page.reload({ waitUntil: 'networkidle' });
             const still = page.locator('header, header button, [data-state]');
             const positions = async () =>
                 (await boxesOf(still)).map(({ x, y, right, bottom }) => [x, y, right, bottom]);
