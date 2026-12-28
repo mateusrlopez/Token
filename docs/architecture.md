@@ -85,4 +85,4 @@ Whole-game tests run in Chromium, Firefox and WebKit (the engine of Safari), in 
 
 ## Tools
 
-Vite builds, npm installs, ESLint and Prettier check, typescript-eslint and eslint-plugin-react-hooks included, and GitHub Actions runs everything on each pull request. TypeScript stays on version 6.0 while typescript-eslint does not accept 7 (checked on 2026-12-27). The tools named in this document are approved dependencies. Any other needs the user.
+Vite builds, npm installs, ESLint and Prettier check, typescript-eslint and eslint-plugin-react-hooks included, and GitHub Actions runs everything on each pull request. TypeScript stays on version 6.0 while typescript-eslint does not accept 7 (checked on 2026-12-27). The tools named in this document are approved dependencies, with these support packages, used only in development (approved on 2026-12-27): `@vitejs/plugin-react`, `jsdom`, `@testing-library/dom`, `@types/react`, `@types/react-dom`, `@types/node`, `@eslint/js` and `globals`. Any other needs the user.
