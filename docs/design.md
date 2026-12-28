@@ -55,19 +55,19 @@ Defined once, by role. No component has a color of its own.
 
 | Component | Behavior |
 |---|---|
-| Piece | Empty: a dot. Typed: full, in the piece color. Correct: full, correct color. Misplaced: full, misplaced color, with a thin inner ring. Absent: full, dimmed. Always the same size |
+| Piece | Empty: a dot. In the current row, the empty places also have a 2 px outline around the dot, 55% of the dot color over the background. Typed: full, in the piece color. Correct: full, correct color. Misplaced: full, misplaced color, with a thin inner ring. Absent: full, dimmed. Always the same size |
 | Key | Always the same shape and size. The keyboard is up to 640 px wide. Enter and Backspace are 1.7 times as wide as a letter, with 13 px text on a phone and 16 px on a computer. The result changes the colors, and misplaced adds a thin inner ring. An absent key is dimmed, and still usable |
 | Mode switch | Two options, up to 440 px wide on a phone or tablet and 368 px on a computer. During an unfinished free game, a flag beside it gives up |
-| Message | A pill over the whole mode switch for 2 seconds, with a border in the text color, the page background and an attention icon (a check when copying worked), so that it never looks like a selected mode. Touching it removes it at once. Never covers the board. A new one replaces the current one. Texts and durations are in Words |
+| Message | A pill over the whole mode switch for 2 seconds, with a border in the text color, the page background and an attention icon (a check when copying worked), so that it never looks like a selected mode. Touching it removes it at once. Never covers the board, with one exception: where the page scrolls (a phone on its side) and the mode switch is out of view, it stays at the top of the visible area, over the board. A new one replaces the current one. Texts and durations are in Words |
 | Label | The name of an icon button, and of nothing else: on Backspace it would cover the key L. A pill like a message, with a 2 px border in the text color, the page background and 13 px text, so that it never looks like a selected mode, which it may cover. It is 6 px below the button, aligned to its right edge. Appears after 0.4 s of pointer or keyboard focus, never on touch. Esc hides it until the next time. Only one shows at a time, the latest to appear. Moves nothing |
 | End panel | Takes the place of the keyboard, at the same height, so that the board stays in view |
 | Dialog | Phone: sheet from the bottom. Computer: 440 px box in the center. Closes with the button, Esc, or a click outside. Opens with the focus on the main button, or on "keep playing" when giving up. Focus returns to where it was |
 
-**Pressed, hover, disabled.** Pressed and hover change only the color: the control mixes 15% of the text color when pressed, 8% on hover, only on devices with a pointer that hovers. Misplaced keys mix the shade color instead, so that the letter stays readable. The main button and the selected mode mix the background color, because in the dark theme they already have the color of the text. While the word list has not loaded, the keyboard is at 50% opacity and does not answer.
+**Pressed, hover, disabled.** Pressed and hover change only the color: the control mixes 15% of the text color when pressed, 8% on hover, only on devices with a pointer that hovers. Misplaced keys mix the shade color instead, so that the letter stays readable. The main button and the selected mode mix the background color, because in the dark theme they already have the color of the text. While the word list has not loaded, the keyboard is at 50% opacity and does not answer, and the current row has no outline: the outline means that the game is ready for letters.
 
 One exception: in the light theme, an unused key (letters, Enter and Backspace) under the pointer keeps its color and gets a 2 px inner border in the dot color, without changing its size, because 8% of the text color would make it the color of the page. Pressed, it mixes 15% like the others and has no border.
 
-**Focus at the end of a game** goes to the title of the end panel, not to a button, so an extra Enter does not start another game.
+**Focus at the end of a game** goes to the title of the end panel, not to a button, so an extra Enter does not start another game. The title shows no focus outline, because it is not a control.
 
 ## Motion
 
