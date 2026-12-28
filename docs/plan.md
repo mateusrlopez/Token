@@ -13,9 +13,9 @@ One slice at a time. Criteria are listed in the slice that completes them.
 | # | Slice | Goal | Depends on | Modules | Criteria | Status |
 |---|---|---|---|---|---|---|
 | 01 | Base | The old app is gone. An empty React page builds, and one command and CI run every check, including module boundaries and size | - | configuration, `src/` root | - | done (#3) |
-| 02 | Rules | A whole game can be played by calling functions, tested | 01 | `game/` | GAME-01, GAME-04 to 07, PT-01 | todo |
+| 02 | Rules | A whole game can be played by calling functions, tested. The boundary check limits `words` and `tools/words` to the plain form | 01 | `game/` | GAME-01, GAME-04 to 07, PT-01 | todo |
 | 03 | Words | Both lists are built from their sources, and the answers were reviewed | 02 | `tools/words/`, `words/` | GAME-03, GAME-08, PT-02, PT-03 | todo |
-| 04 | Look | Themes, font, pieces, keys and page frame, seen on one page with every state | 01 | `ui/` | UI-02, UI-03 | todo |
+| 04 | Look | Themes, font, pieces, keys and page frame, seen on one page with every state. The real icon of the page, approved with its mockups | 01 | `ui/` | UI-02, UI-03 | todo |
 | 05 | First game | Free play from the first letter to "play again", in Portuguese, with both keyboards. Nothing is saved yet | 02, 03, 04 | `session/`, `ui/`, `i18n/` | GAME-02, INPUT-01 to 06 | todo |
 | 06 | Motion | Typing, reveal, refusal and win move as designed | 05 | `ui/` | UI-05 | todo |
 
@@ -25,7 +25,7 @@ One slice at a time. Criteria are listed in the slice that completes them.
 |---|---|---|---|---|---|---|
 | 07 | Saving | Game and theme survive a reload, and the game works when saving is refused | 05 | `storage/`, `session/`, `ui/` | DATA-01 to 03, PREF-03, PREF-04 | todo |
 | 08 | Daily word | Daily word and free play, each with its own game, and the change of date | 07 | `daily/`, `session/`, `ui/` | MODE-01 to 06, MODE-08 to 10 | todo |
-| 09 | Languages | English and the choice of language | 08 | `i18n/`, `session/`, `ui/` | PREF-01, PREF-02 | todo |
+| 09 | Languages | English and the choice of language. `lang` of the page follows the language | 08 | `i18n/`, `session/`, `ui/` | PREF-01, PREF-02 | todo |
 | 10 | Statistics | Numbers, streaks and bars for each slot | 09 | `stats/`, `storage/`, `session/`, `ui/` | STAT-01, STAT-02 | todo |
 | 11 | Help and giving up | Help opens on the first visit, and a free game can be abandoned | 10 | `session/`, `ui/` | HELP-01, MODE-07 | todo |
 | 12 | Sharing | The result is copied without giving the word away | 11 | `ui/`, `session/` | SHARE-01, SHARE-02 | todo |

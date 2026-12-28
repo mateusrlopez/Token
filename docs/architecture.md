@@ -22,7 +22,13 @@ At runtime the only libraries are React and React DOM. State, translation and st
 | `src/ui/` | Screens, dialogs, theme, motion, sharing | `session`, `i18n`, `game` types |
 | `tools/words/` | Builds the word lists from their sources. Runs by hand, never in the browser | nothing in `src/` except the plain form |
 
-Arrows go one way only. `npm run check:boundaries` fails when a module uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds the "May use" column, so both change together. The files at the root of `src/` may use only `ui`, a folder that is not in the table is refused, and test files are exempt. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too.
+Arrows go one way only. `npm run check:boundaries` fails when a module uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds the "May use" column, so both change together. The files at the root of `src/` may use only `ui`, a folder that is not in the table is refused, and test files are exempt, so no other file may import them. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too.
+
+What the check does not see is left to review:
+
+- Until slice 02 creates the plain form, `words` and `tools/words` may use all of `game`. That slice limits them to it
+- Scripts inside `index.html`
+- The use of the browser or of the clock in the pure modules (`game`, `stats`, `daily`)
 
 ## Flows
 

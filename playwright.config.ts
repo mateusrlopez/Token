@@ -3,9 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 const url = 'http://localhost:4319/any/path/';
 
 // Playwright does not support WebKit on every system, so outside CI it runs only when asked for.
-const withWebKit = Boolean(process.env.CI ?? process.env.WEBKIT);
+const withWebKit = Boolean(process.env.CI) || Boolean(process.env.WEBKIT);
 
-const page = 'page.spec.ts';
+// Every file in tests/ runs in every browser, except the size of the first load, which runs once.
+const size = 'size.spec.ts';
 
 export default defineConfig({
     testDir: 'tests',
@@ -14,12 +15,12 @@ export default defineConfig({
     reporter: 'list',
     use: { baseURL: url },
     projects: [
-        { name: 'chromium', testMatch: page, use: devices['Desktop Chrome'] },
-        { name: 'firefox', testMatch: page, use: devices['Desktop Firefox'] },
+        { name: 'browser-chromium', testIgnore: size, use: devices['Desktop Chrome'] },
+        { name: 'browser-firefox', testIgnore: size, use: devices['Desktop Firefox'] },
         ...(withWebKit
-            ? [{ name: 'webkit', testMatch: page, use: devices['Desktop Safari'] }]
+            ? [{ name: 'browser-webkit', testIgnore: size, use: devices['Desktop Safari'] }]
             : []),
-        { name: 'size', testMatch: 'size.spec.ts', use: devices['Desktop Chrome'] },
+        { name: 'size', testMatch: size, use: devices['Desktop Chrome'] },
     ],
     webServer: {
         // Builds first, so that a check that runs alone never tests an old build.

@@ -13,7 +13,7 @@ function problems(file: string, code: string) {
         .verify(
             code,
             {
-                files: ['**/*.ts'],
+                files: ['**/*.{ts,tsx}'],
                 languageOptions: { parser: tseslint.parser },
                 plugins: { token: { rules: { boundaries: moduleBoundaries } } },
                 rules: { 'token/boundaries': 'error' },
@@ -133,6 +133,40 @@ describe('React', () => {
             expect(problems(file, `import { a } from '${name}'`), name).toEqual([]);
         }
     });
+
+    const withoutImport = [
+        `export const a = <b>x</b>`,
+        `export const a = <></>`,
+        `export const a = <b><i>x</i></b>`,
+        `export type A = React.ReactNode`,
+        `export type A = ReactDOM.Container`,
+    ];
+
+    test.each(['src/game/a.tsx', 'src/stats/a.tsx', 'src/daily/a.tsx'])(
+        '%s refuses it without an import',
+        (file) => {
+            for (const code of withoutImport) {
+                expect(problems(file, code), code).toEqual(['react']);
+            }
+        }
+    );
+
+    test('src/ui takes it without an import', () => {
+        for (const code of withoutImport) {
+            expect(problems('src/ui/a.tsx', code), code).toEqual([]);
+        }
+    });
+});
+
+test.each([
+    `import { a } from './x.test'`,
+    `import { a } from './x.test.ts'`,
+    `import { a } from './x.test.tsx'`,
+    `import type { A } from './x.test'`,
+    `export * from './x.test'`,
+    `const a = import('../ui/x.test')`,
+])('a file that is not a test may not import a test file: %s', (code) => {
+    expect(problems('src/game/a.ts', code)).toEqual(['testFile']);
 });
 
 describe('localStorage', () => {

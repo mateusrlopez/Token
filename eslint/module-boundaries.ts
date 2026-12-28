@@ -26,6 +26,11 @@ const MAY_USE: Record<string, Record<string, Use>> = {
 
 const WITHOUT_REACT = new Set(['src/game', 'src/stats', 'src/daily']);
 const REACT = /^react(-[^/]+)?(\/|$)/;
+/** Names the types of React declare everywhere, so no import is needed to use them. */
+const REACT_GLOBALS = new Set(['React', 'ReactDOM', 'ReactDOMServer']);
+
+/** A test file, with or without its extension. */
+const TEST_FILE = /\.test(\.[^./]+)?$/;
 
 /** The module of a path: a folder of `src/` or `tools/`, or `src/` for the files at its root. */
 function moduleOf(root: string, file: string): string {
@@ -78,6 +83,7 @@ export const moduleBoundaries: Rule.RuleModule = {
             forbidden: '{{from}} may not use {{to}} (docs/architecture.md, Modules).',
             onlyTypes: '{{from}} may use only types of {{to}}: write "import type".',
             react: '{{from}} may not use React (docs/architecture.md, Modules).',
+            testFile: 'Only a test may import a test file, which is exempt from the boundaries.',
             unknownModule: '{{from}} is not a module of docs/architecture.md.',
             unreadable: 'This import cannot be checked: write its path as plain text.',
             localStorage: 'Only src/storage may use localStorage (docs/architecture.md, Modules).',
@@ -109,6 +115,11 @@ export const moduleBoundaries: Rule.RuleModule = {
                 if (WITHOUT_REACT.has(from) && REACT.test(text)) {
                     context.report({ node, messageId: 'react', data: { from } });
                 }
+                return;
+            }
+
+            if (TEST_FILE.test(target)) {
+                context.report({ node, messageId: 'testFile' });
                 return;
             }
 
@@ -169,8 +180,17 @@ export const moduleBoundaries: Rule.RuleModule = {
             ) {
                 context.report({ node, messageId: 'unreadable' });
             },
+            // The build turns JSX into an import of React.
+            ':not(JSXElement, JSXFragment) > :matches(JSXElement, JSXFragment)'(node: Rule.Node) {
+                if (WITHOUT_REACT.has(from)) {
+                    context.report({ node, messageId: 'react', data: { from } });
+                }
+            },
             Identifier(node) {
                 checkLocalStorage(node, node.name);
+                if (WITHOUT_REACT.has(from) && REACT_GLOBALS.has(node.name)) {
+                    context.report({ node, messageId: 'react', data: { from } });
+                }
             },
             Literal(node) {
                 checkLocalStorage(node, node.value);

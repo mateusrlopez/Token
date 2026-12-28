@@ -15,8 +15,8 @@
         "check:boundaries": "eslint src tools --config eslint.boundaries.config.js --no-error-on-unmatched-pattern",
         "check:unit": "vitest run",
         "build": "vite build",
-        "check:page": "playwright test page.spec.ts",
-        "check:size": "playwright test size.spec.ts"
+        "check:page": "playwright test --project=\"browser-*\"",
+        "check:size": "playwright test --project=size"
     },
     "dependencies": {
         "react": "^19.3.1",

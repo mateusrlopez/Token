@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig(({ command }) => {
     if (command === 'build') {
@@ -18,6 +18,10 @@ export default defineConfig(({ command }) => {
         test: {
             environment: 'jsdom',
             include: ['**/*.test.{ts,tsx}'],
+            // tests/ belongs to Playwright, and .agents/ is not part of the project.
+            exclude: [...configDefaults.exclude, 'tests/**', '.agents/**'],
+            // Testing Library cleans up between tests only when afterEach is global.
+            globals: true,
         },
     };
 });
