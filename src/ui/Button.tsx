@@ -1,15 +1,15 @@
+import type { ComponentProps } from 'react';
 import styles from './Button.module.css';
 import { Control } from './Control';
 
-interface ButtonProps {
+interface ButtonProps extends Pick<ComponentProps<'button'>, 'onClick' | 'onPointerDown'> {
     kind: 'main' | 'secondary';
     text: string;
-    onClick: () => void;
 }
 
-export function Button({ kind, text, onClick }: ButtonProps) {
+export function Button({ kind, text, ...rest }: ButtonProps) {
     return (
-        <Control className={styles.button} data-kind={kind} onClick={onClick}>
+        <Control {...rest} className={styles.button} data-kind={kind}>
             {text}
         </Control>
     );

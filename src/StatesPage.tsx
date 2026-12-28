@@ -5,11 +5,13 @@ import {
     BackspaceKey,
     Board,
     Button,
+    EndPanel,
     EnterKey,
     Icon,
     IconButton,
     Keyboard,
     LetterKey,
+    Message,
     ModeSwitch,
     Piece,
     useTheme,
@@ -20,10 +22,12 @@ const doNothing = () => undefined;
 const TEXTS = { enter: 'Enviar', backspace: 'Apagar letra' };
 
 const EMPTY: PieceContent = { state: 'empty' };
+const CURRENT: PieceContent = { state: 'empty', current: true };
 const typed = (letter: string): PieceContent => ({ state: 'typed', letter });
 
 const PIECES: [string, PieceContent][] = [
     ['Empty', EMPTY],
+    ['Empty, current row', CURRENT],
     ['Typed', typed('T')],
     ['Correct', { state: 'correct', letter: 'O' }],
     ['Misplaced', { state: 'misplaced', letter: 'K' }],
@@ -38,7 +42,7 @@ const ROWS: PieceContent[][] = [
         { state: 'misplaced', letter: 'I' },
         { state: 'correct', letter: 'O' },
     ],
-    [typed('M'), typed('I'), typed('L'), EMPTY, EMPTY],
+    [typed('M'), typed('I'), typed('L'), CURRENT, CURRENT],
     ...Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => EMPTY)),
 ];
 
@@ -128,6 +132,26 @@ export function StatesPage() {
                             <LetterKey letter="E" mark="absent" onClick={doNothing} />
                         </div>
                     </Item>
+                    <Item caption="Unused, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="P" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Correct, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="R" mark="correct" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Misplaced, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="S" mark="misplaced" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Absent, pressed">
+                        <div className={styles.key}>
+                            <LetterKey letter="D" mark="absent" pressed onClick={doNothing} />
+                        </div>
+                    </Item>
                     <Item caption="Enter">
                         <div className={styles.wideKey}>
                             <EnterKey text={TEXTS.enter} onClick={doNothing} />
@@ -175,6 +199,31 @@ export function StatesPage() {
                     <Button kind="main" text="Jogar" onClick={doNothing} />
                     <Button kind="secondary" text="Sair" onClick={doNothing} />
                 </div>
+            </Section>
+
+            <Section title="Messages">
+                <div className={styles.messages}>
+                    <Message text="Faltam letras" onClose={doNothing} />
+                    <Message text="Essa palavra não está na lista" onClose={doNothing} />
+                </div>
+            </Section>
+
+            <Section title="End panel, won">
+                <EndPanel
+                    title="Você acertou em 4 tentativas"
+                    arriving={false}
+                    playAgain="Jogar de novo"
+                    onPlayAgain={doNothing}
+                />
+            </Section>
+
+            <Section title="End panel, lost">
+                <EndPanel
+                    title={{ line: 'A palavra era', answer: 'LIMÃO' }}
+                    arriving={false}
+                    playAgain="Jogar de novo"
+                    onPlayAgain={doNothing}
+                />
             </Section>
 
             <Section title="Mode switch">

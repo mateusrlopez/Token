@@ -4,11 +4,13 @@ import './global.css';
 
 export { Board } from './Board';
 export { Button } from './Button';
+export { EndPanel } from './EndPanel';
 export { GamePage } from './GamePage';
 export { Icon } from './Icon';
 export { IconButton } from './IconButton';
 export { BackspaceKey, EnterKey, LetterKey } from './Key';
 export { Keyboard } from './Keyboard';
+export { Message } from './Message';
 export { ModeSwitch } from './ModeSwitch';
 export { Piece } from './Piece';
 export type { PieceContent } from './Piece';

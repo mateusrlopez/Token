@@ -106,10 +106,14 @@ async function styleOf(locator: Locator, pseudo?: string) {
 
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const piece = (page: Page, state: string) =>
-    region(page, 'Pieces').locator(`[data-state="${state}"]`);
+    region(page, 'Pieces').locator(`[data-state="${state}"]:not([data-current])`);
 const key = (page: Page, letter: string) =>
     region(page, 'Keys').getByRole('button', { name: letter, exact: true });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** A key of a whole keyboard, which knows when it is pressed. */
+const liveKey = (page: Page, name: string) =>
+    region(page, 'Keyboard').getByRole('button', { name, exact: true });
 
 /** Every kind of control: its colors, and what is mixed in when hovered or pressed. */
 const CONTROLS: {
@@ -125,7 +129,7 @@ const CONTROLS: {
 }[] = [
     {
         name: 'unused key',
-        find: (page) => key(page, 'A'),
+        find: (page) => liveKey(page, 'Q'),
         surface: 'key',
         text: 'text',
         mixed: 'text',
@@ -134,7 +138,7 @@ const CONTROLS: {
     },
     {
         name: 'correct key',
-        find: (page) => key(page, 'O'),
+        find: (page) => liveKey(page, 'O'),
         surface: 'correct',
         text: 'on correct',
         mixed: 'text',
@@ -142,7 +146,7 @@ const CONTROLS: {
     },
     {
         name: 'misplaced key',
-        find: (page) => key(page, 'K'),
+        find: (page) => liveKey(page, 'I'),
         surface: 'misplaced',
         text: 'on misplaced',
         mixed: 'shade',
@@ -150,7 +154,7 @@ const CONTROLS: {
     },
     {
         name: 'absent key',
-        find: (page) => key(page, 'E'),
+        find: (page) => liveKey(page, 'U'),
         surface: 'sunken',
         text: 'on absent',
         mixed: 'text',
@@ -158,7 +162,7 @@ const CONTROLS: {
     },
     {
         name: 'Enter',
-        find: (page) => key(page, 'Enviar'),
+        find: (page) => liveKey(page, 'Enviar'),
         surface: 'key',
         text: 'text',
         mixed: 'text',
@@ -167,7 +171,7 @@ const CONTROLS: {
     },
     {
         name: 'Backspace',
-        find: (page) => key(page, 'Apagar letra'),
+        find: (page) => liveKey(page, 'Apagar letra'),
         surface: 'key',
         text: 'text',
         mixed: 'text',
@@ -259,6 +263,55 @@ for (const theme of ['dark', 'light'] as const) {
             }
             const dot = await styleOf(piece(page, 'empty'), '::after');
             expectColor(dot.background, role('dot'), 'dot');
+        });
+
+        test('a pressed key has its color without a pointer', async ({ page }) => {
+            for (const [letter, surface, mixed] of [
+                ['P', 'key', 'text'],
+                ['R', 'correct', 'text'],
+                ['S', 'misplaced', 'shade'],
+                ['D', 'sunken', 'text'],
+            ] as const) {
+                const { background } = await styleOf(key(page, letter));
+                expectColor(background, mix(role(surface), role(mixed), 0.15), letter);
+            }
+        });
+
+        test('"Jogar de novo" is a main button', async ({ page }) => {
+            for (const name of ['End panel, won', 'End panel, lost']) {
+                const style = await styleOf(region(page, name).getByRole('button'));
+                expectColor(style.background, role('piece'), name);
+                expectColor(style.text, role('on piece'), name);
+                expect(style.borderWidth).toBe(0);
+            }
+        });
+
+        test('the end panel has the approved sizes of text', async ({ page }) => {
+            const won = region(page, 'End panel, won').getByText('Você acertou em 4 tentativas');
+            const lost = region(page, 'End panel, lost');
+            await expect(won).toHaveCSS('font-size', '26px');
+            await expect(lost.getByText('A palavra era')).toHaveCSS('font-size', '19px');
+            await expect(lost.getByText('LIMÃO')).toHaveCSS('font-size', '42px');
+        });
+
+        test('the current row has an outline, and a message is not a selected mode', async ({
+            page,
+        }) => {
+            const current = region(page, 'Board').locator('[data-current]');
+            await expect(current).toHaveCount(2);
+            const place = await styleOf(current.first());
+            expect(place.borderWidth).toBe(2);
+            expectColor(place.border, mix(role('background'), role('dot'), 0.55), 'outline');
+            const other = region(page, 'Board').locator('[data-state="empty"]').last();
+            expect((await styleOf(other)).borderWidth).toBe(0);
+
+            for (const text of ['Faltam letras', 'Essa palavra não está na lista']) {
+                const message = await styleOf(button(page, text));
+                expectColor(message.background, role('background'), text);
+                expectColor(message.text, role('text'), text);
+                expectColor(message.border, role('text'), text);
+                expect(message.borderWidth).toBe(2);
+            }
         });
 
         for (const { name, find, surface, text, mixed, offset, unusedKey } of CONTROLS) {
