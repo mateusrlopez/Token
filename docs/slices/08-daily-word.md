@@ -8,17 +8,18 @@
 
 **Read:** [architecture](../architecture.md): Flows, Saved data. [Design](../design.md): Components (End panel, Mode switch), Motion, Screens, Words
 
-**Mockup:** [daily.html](08-daily-word/daily.html), playable, as selected when it opens. Its clock and its words are simulated
+**Mockup:** [daily.html](08-daily-word/daily.html), playable, as selected when it opens
 
 ## Decisions already made
 
-- `token.game.daily.pt`: `{ version: 1, id, date, game }`, with `date` as `2027-01-05`, the date in Brasília. `token.choices` gains `mode`, `daily` or `free`, written when the player switches. Its version stays 1. An invalid `mode` counts as absent and keeps the theme, as the script in `index.html` does
-- A game is read, or started and saved, when its slot is first shown. Letters typed stay in memory, one set for each slot
+- `token.game.daily.pt`: `{ version: 1, id, date, game }`, with `date` as `2027-01-05`, the date in Brasília. `token.choices` gains `mode`, `daily` or `free`, written when the player switches. Its version stays 1. An invalid `mode` or `theme` counts as absent and keeps the other
+- A game is read, or started and saved, when its slot is first shown. Typed letters stay in memory, by slot
 - The date of a board is compared with the current one when the slot is shown, each second while it is on the screen, when the page becomes visible, and before each key. Any other date counts as changed, an earlier one included
-- A changed date replaces a board without accepted guesses, at any moment, and any board when the slot is first shown after loading. Otherwise the game stays, and once finished its panel offers the new word
+- A changed date replaces a board without accepted guesses, and any board when the slot is first shown after loading. Otherwise the game stays, and once finished its panel offers the new word
 - "Jogar agora" starts the word of the date in which it is pressed
-- Switching ends the motion going on, removes the message and moves nothing: the slot appears still, as a saved game does. A finished one scrolls the page to its panel, without moving the focus
-- The panel of the daily word has no "Compartilhar" nor "Estatísticas" yet, and keeps their room empty
+- The win of free play also gets the 3 px of the design
+- Switching ends the motion going on and removes the message. The slot appears still, as a saved game does. A finished one scrolls the page to its panel, whose button answers at once, without moving the focus
+- The daily panel keeps the room of "Compartilhar" and "Estatísticas" empty
 
 ## Risky cases
 
@@ -29,11 +30,13 @@
 | Switching during a reveal or the wave of a win, and back | Everything still, with the guess and, if it ended, the panel. The focus does not go to the title |
 | Switching while the words load | The mode changes, and its game opens when they arrive |
 | Switching to a game going on, after "play again" was used before | The keys answer at once: the 500 ms are only for a new game started by a button |
-| Key of the screen held by a finger, Backspace included, while another finger switches | Cancelled. Nothing reaches either board |
+| Key of the screen held, Backspace included, while the physical keyboard switches (Tab, Enter), or while the date replaces the board | The press is cancelled. Nothing reaches either board. A second finger does not switch, because browsers send no click for it: as today with the other buttons |
+| Both games with the same number of guesses, and more letters typed in one | After switching, no letter hops |
+| Both games finished, page on its side | After switching, the page scrolls to the panel of the other |
 | Double touch on "Jogar agora" | One new game, with no letter typed |
 | Device in Tokyo, Los Angeles or UTC, at 23:59:59 and 00:00:00 in Brasília | The same date, word and time left as in Brasília |
 | 2026-12-31, 2027-01-01, and the day after the last answer | Position: the last one, the first, the first again |
-| Counter reaches zero with the finished game on the screen | The text and "Jogar agora", with no movement and no change of focus. The button ignores touches for 500 ms. It never shows a negative time nor 24:00:00 for the old game |
+| Counter reaches zero with the finished game on the screen | The text and "Jogar agora", with no movement and no change of focus. The button ignores touches for 500 ms. The time is rounded up to the second, and is never negative nor 24:00:00 for the old game |
 | Date changes with three guesses | Nothing changes. After the last guess, the panel already offers the new word. The game is saved with its own date |
 | Date changes during the reveal of the first guess | The guess was accepted: the game stays |
 | Date changes with letters typed and no guess | The new word, with an empty board and no message. The same when the device slept and the first thing that happens is a key: that key is lost |
@@ -42,20 +45,22 @@
 | Finished yesterday, reload today | The word of today |
 | Finished today, reload today | The same board and panel, with the time left. No way to play again |
 | "Jogar agora" pressed two days later | The word of that day |
-| Clock of the device goes back a day, with a finished game | The word of that date is offered |
-| Saved daily game with a date that does not exist, no date, or damaged | A new game for today. Free play and theme are kept |
+| Clock of the device goes back a day, with a finished game | The word of that date is offered. If the clock returns to the date of the finished game, the time left is back, and a press on the button at that instant starts nothing |
+| Saved daily game with a date that does not exist, no date, given up (AC-MODE-08), or damaged | A new game for today. Free play and theme are kept |
 | Saved game of today whose answer is not the one of the list | It goes on with its own answer |
-| Free play when the draw would give the daily word of the current date | Another answer. Every other one can still come |
+| Free play when the draw would give the daily word of the current date | Another answer. All the others have the same chance |
+| Theme changed, mode switched, theme changed, reload | Both choices are kept |
 | Saving refused | Both modes work in memory, each with its game. One notice for both |
+| Writing the mode fails when the player switches to a finished game | The notice. After it closes, the focus returns to the switch if it was there, and not to the title |
 
 ## Changes in the documents
 
-- Architecture: Saved data, Session, Opening. Plan: the status
+- Architecture: Saved data, Session, Opening, and the clock in When something fails. Plan: the status
 
 ## How to verify
 
 - `npm run check`, `npm run check:webkit` and green CI
-- The cases above, with the clock of the page set by the test. Tests of free play choose the mode, and none is weakened
+- The cases above. Every page test sets the clock, and those of free play choose the mode. Adapting the exact content of `token.choices` in them does not weaken them
 - Captures in the PR, both themes, at 320 x 568, 375 x 740, 740 x 360, 768 x 1024 and 1200 x 760: a daily win and loss with the time left, and the new word offered. A win in free play at 375 x 740
 - Break on purpose, and a check fails: the zone of the device in place of Brasília, the remainder of a negative number, comparing dates only when loading, the title taking the focus after switching, the draw that does not skip the daily word
 
