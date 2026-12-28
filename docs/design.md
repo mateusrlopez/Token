@@ -76,7 +76,7 @@ Only as an answer to the player. Durations are starting points, to be tuned on t
 | When | What | Duration |
 |---|---|---|
 | Typing a letter | The piece hops slightly | 100 ms |
-| Accepted guess | The five pieces turn, one by one, showing the result. Keys change at the end | 5 x 250 ms |
+| Accepted guess | The five pieces turn, from left to right, each one starting before the previous ends, and show the result halfway. Keys change at the end | 450 ms each, one every 200 ms: 1250 ms |
 | Refused guess | The row shakes sideways | 300 ms |
 | Win | The row hops in a wave, after the reveal | 600 ms |
 | Dialog opens | Rises on a phone, fades in on a computer | 200 ms |
