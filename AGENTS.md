@@ -41,7 +41,7 @@ In doubt, take the higher class. Never build what is out of scope.
 
 ## Screens
 
-No screen is built or changed in layout before the user approves its mockups, drawn from `docs/design.md` in every width, theme and state. The PR has captures of the running app, with no real data, attached with `gh pr edit NN --attach './win-375-dark.png#Win at 375 x 740, dark'`. Up to 50 files for each command, and the text after `#` describes the image.
+No screen is built or changed in layout before the user approves its mockups, drawn from `docs/design.md` in every width, theme and state. The mockup of a component shows the whole page where it appears, with everything it may cover or touch, and really answers to the mouse, the keyboard and touch when the component does. The PR has captures of the running app, with no real data, attached with `gh pr edit NN --attach './win-375-dark.png#Win at 375 x 740, dark'`. Up to 50 files for each command, and the text after `#` describes the image.
 
 ## Commands
 
