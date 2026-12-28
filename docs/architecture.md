@@ -1,0 +1,88 @@
+# Architecture
+
+**Status:** approved on 2026-12-27, after two independent reviews. How the system in the [requirements](requirements.md) is built. The reasons are in the [ADRs](adr/).
+
+## Overview
+
+A static page. There is no server: everything runs in the browser, and the build produces files that any static host can serve, from any path. The only requests are for the game's own files. Fonts are part of the build, so no third party learns who plays.
+
+At runtime the only libraries are React and React DOM. State, translation and storage are small enough to be the project's own code.
+
+## Modules
+
+| Module | Responsibility | May use |
+|---|---|---|
+| `src/game/` | Rules of one game: plain form, marks, attempts, win, loss, giving up. Pure functions, no browser and no React | nothing |
+| `src/stats/` | Statistics and streaks from finished games. Pure | `game` types |
+| `src/daily/` | Current date in Brasília, time left, answer of a date. Pure: receives the time | nothing |
+| `src/words/` | The lists of each language, loaded on demand: is it accepted, its accented form, its answers | `game` (plain form) |
+| `src/storage/` | Reads, checks and writes saved data. The only place that touches `localStorage` | types of `game` and `stats` |
+| `src/i18n/` | Texts in both languages and the choice of language | nothing |
+| `src/session/` | Joins the modules above for the current slot, and offers it to the screens as React hooks | all above |
+| `src/ui/` | Screens, dialogs, theme, motion, sharing | `session`, `i18n`, `game` types |
+| `tools/words/` | Builds the word lists from their sources. Runs by hand, never in the browser | nothing in `src/` except the plain form |
+
+Arrows go one way only. A check in the build fails when a module uses one it may not.
+
+## Flows
+
+**A guess.** `ui` sends letters to `session`. On Enter, `session` asks `words` for the accepted form, `game` returns the new state with its marks, `session` saves it, and `ui` reveals it. The result is decided and saved before the animation starts, so closing the page during it loses nothing. Switching mode or language, or opening a dialog, ends the animation at once.
+
+**Opening.** Choose the language, load its list, read the slot, compare the date (daily only, and only the first time the slot is shown since the page loaded), then show the board. A daily board without guesses is also compared when the date changes and when the page becomes visible (AC-MODE-09). The page frame appears before the list arrives.
+
+**Daily word.** The answers of each language have a fixed, shuffled order. The number of days since a fixed first date, in the `America/Sao_Paulo` zone, picks the position, and starts over at the end of the list. The first date is 2027-01-01, and the remainder is never negative, so earlier dates also have a word. Changing the list or its order changes which word belongs to each date, so new answers are only added at the end. That protects the dates until the list first starts over, almost three years with 1,000 answers. An answer that has to leave is replaced by another in the same position.
+
+**Free play.** A random position among the answers, skipping the daily word of the current date.
+
+## Saved data
+
+For each slot, one entry with the current game and another with the statistics. One more for the choices (language, theme, last mode, help already seen). Each has a version number. Older versions are converted, never erased. An entry of a newer version, left by a newer build in another tab, is never overwritten: the game works without saving, with the notice.
+
+A game stores an identifier of its own, its answer, its accepted guesses in the form shown, its date (daily only) and whether it was given up. Marks are calculated again when read, never stored. A finished game is counted once: the statistics of free play keep the totals, both streaks and the identifier of the last game counted. Those of the daily word keep the result of every date played, one character per date since the first, and everything shown is worked out from it and the current date. So the order in which games end does not matter, and no date counts twice.
+
+**Two tabs:** when another tab saves the same slot, this one shows the saved game. The exception is an unfinished daily game: its tab ignores saves of another date, finishes it, counts it, and does not overwrite the game of the newer date. Before each write, and when the page becomes visible again, the saved data is read again: only what changed is replaced, and a game already finished or replaced in another tab is not brought back. Language, theme and mode chosen in one tab reach the others when they load.
+
+## Limits
+
+| What | Limit |
+|---|---|
+| Accepted words, both languages | about 9,000 (Portuguese) and 6,500 (English) |
+| List of one language, compressed (gzip) | up to 25 KB. Measured without accents: 21 KB and 17 KB |
+| First load, compressed (gzip), with one language | up to 200 KB: React 69, fonts 67, list 25, and 39 for the code and styles of the game |
+| Saved data | under 20 KB in total, far below what browsers allow. Daily results take less than 1 KB a year for both languages |
+| Reveal of a guess | up to 2 seconds, and typing the next guess is accepted as soon as it ends |
+
+## Styles
+
+CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, and no component has a color of its own.
+
+## When something fails
+
+| What fails | What the player sees |
+|---|---|
+| The word list does not load | A message with "try again". The board does not accept letters. The language can still be changed, and a new language is saved as the choice only after its list loads |
+| Storage is refused or full | The game works, with one notice that progress will not be kept |
+| Saved data is damaged | That entry starts again, and the others are untouched |
+| Saved data is of a newer version | It is left as it is, and the game works with one notice that progress will not be kept |
+| The answer of a saved game left the lists | It is still accepted as a guess in that game |
+| Copying the result | The text appears, to be copied by hand |
+| An unexpected error in a screen | A message with a button to reload. Saved data is kept. If it happens again after the reload, a second button starts the current game again and keeps the statistics |
+| The clock of the device goes back | The daily word of that date is shown. Dates already counted are not counted again |
+
+## Word lists
+
+Sources and licenses are in [ADR 0003](adr/0003-word-lists.md). The generated lists are committed, so building the game needs no download. Their license notices go with the build.
+
+## Tests
+
+| Level | Tool | Covers |
+|---|---|---|
+| Rules | Vitest | `game`, `stats`, `daily`, `words`, `storage`. Most of the tests are here |
+| Components | Testing Library, on Vitest | Dialogs, keyboard, messages, both languages |
+| Whole game | Playwright, with axe | Main paths: a win, a loss, reload, switching slots, Enter after clicking a key, 320 px without sideways scroll, accessibility in both themes |
+
+Whole-game tests run in Chromium, Firefox and WebKit (the engine of Safari), in phone and computer sizes. Playwright does not officially support Arch Linux, the author's system, so WebKit has to pass on GitHub and is optional on that machine. Tests set the date and the random choice themselves, and never depend on the real clock.
+
+## Tools
+
+Vite builds, npm installs, ESLint and Prettier check, typescript-eslint and eslint-plugin-react-hooks included, and GitHub Actions runs everything on each pull request. TypeScript stays on version 6.0 while typescript-eslint does not accept 7 (checked on 2026-12-27). The tools named in this document are approved dependencies. Any other needs the user.

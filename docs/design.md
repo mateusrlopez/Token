@@ -1,0 +1,121 @@
+# Design
+
+How the interface looks and behaves. What each screen must do is in the [requirements](requirements.md).
+
+**Approved:** 2026-12-27, after two independent reviews, with the [reference screens](design/reference-screens.html): playing, refused word, daily win and loss, change of date, free play, its win and loss, statistics and help, in both themes, both languages and four widths. New screens continue their look. Not drawn yet, and to be approved before the code of their slices: giving up, choice of language, loading and failure, notice of not saving, focus, shared text.
+
+## Direction
+
+Letters are **round pieces** of a board game, on a plum table. Green is right, yellow with a thin inner ring is misplaced, dimmed is absent. All pieces have the same shape and size. When in doubt, choose what looks like a piece being placed, and keep everything around the board quiet.
+
+- Two themes, dark and light, with the same shapes. The dark one is the reference for the identity
+- All components are the project's own. No component library, no chart library
+- Icons are drawn as inline SVG with a 2 px line and round ends
+
+## Quality rules
+
+1. Designed first for 375 px wide. From a visible area of 320 x 568 up, board and keyboard fit without scrolling, and there is never sideways scroll. Pieces never get smaller than 36 px: where there is no room (a phone on its side), the page scrolls down. Dialogs scroll inside. The bottom safe area of phones is respected
+2. Everything works with the physical keyboard. Focus is a 3 px outline in the text color, 2 px away from the control. On keys it touches the key, because they are 4 px apart
+3. Contrast of at least 4.5:1 for text, and 3:1 for bold letters from 19 px up (pieces and keys) and for the borders of buttons
+4. No result depends on color alone (AC-UI-03): misplaced has a thin inner ring, on pieces and keys, and absent has less than 1.5:1 of contrast with the background, and the other two more than 2.5:1. An absent key and an unused key differ by at least 1.4:1, and the letter of the absent one is dimmed. Neither changes the shape or size
+5. Buttons measure at least 44 x 44 px, counting the area that answers to touch: in the mode switch it is the whole height of the track. Letter keys are the exception: at least 26 x 48 px, because ten must fit in 320 px
+6. The page never moves by itself. Messages do not push the board
+7. Every icon button has a name for screen readers and a tooltip
+8. Giving up asks for confirmation and says what will happen
+
+## Colors
+
+Defined once, by role. No component has a color of its own.
+
+| Role | Dark | Light | Use |
+|---|---|---|---|
+| background | `#4a2150` | `#f2e6f4` | Page and dialogs |
+| sunken | `#381540` | `#e1cde4` | Mode switch track, absent pieces and keys |
+| text | `#fbeaf6` | `#3a1742` | Text and icons |
+| soft text | `#d9bddc` | `#6a4770` | Secondary text, border of secondary buttons |
+| key | `#6d4274` | `#fffaff` | Unused keys |
+| dot | `#a077a7` | `#9a759f` | Empty places, bars. At least 3:1 with the background |
+| veil | `#240b2a` at 80% | `#3a1742` at 60% | Behind a dialog |
+| piece / on piece | `#fbeaf6` / `#4a2150` | `#4a2150` / `#fbeaf6` | Letters typed and not sent, main button, selected mode |
+| correct / on correct | `#8be3bd` / `#2b1030` | `#0d7550` / `#ffffff` | Right place |
+| misplaced / on misplaced | `#c28500` / `#ffffff` | `#c28500` / `#ffffff` | Another place |
+| on absent | `#c7a6cb` | `#6a4770` | Letter of an absent piece |
+
+## Type and shape
+
+- **M PLUS Rounded 1c** (OFL license), weights 500, 700 and 800, Latin letters only, served with the game
+- Sizes: 24 px name (30 on a computer), 21 px dialog titles, 26 px win title in up to two lines, 19 px line above the answer of a loss, 25 px statistics numbers, 16 px text, 15 px mode switch, messages, countdown and help examples, 13 px smallest
+- **Phone** layout below 820 px wide, **computer** layout from there up, with the mode switch in the same row as the name
+- Pieces are circles, and switches and buttons are fully rounded. Every key has 9 px corners. A result never changes the shape or size of a key. Dialogs have 24 px corners
+- Pieces measure up to 62 px on a phone and 70 px on a computer, and shrink so that board and keyboard always fit. The gaps are 8 px sideways and 6 px down on a phone, and 10 px both ways on a computer
+- Only the pieces stand out. No shadows, gradients or decoration
+
+## Components
+
+| Component | Behavior |
+|---|---|
+| Piece | Empty: a dot. Typed: full, in the piece color. Correct: full, correct color. Misplaced: full, misplaced color, with a thin inner ring. Absent: full, dimmed. Always the same size |
+| Key | Always the same shape and size. The result changes the colors, and misplaced adds a thin inner ring. An absent key is dimmed, and still usable |
+| Mode switch | Two options, up to 440 px wide on a phone or tablet and 368 px on a computer. During an unfinished free game, a flag beside it gives up |
+| Message | A pill over the whole mode switch for 2 seconds, with a border in the text color, the page background and an attention icon (a check when copying worked), so that it never looks like a selected mode. Touching it removes it at once. Never covers the board. A new one replaces the current one. Texts and durations are in Words |
+| End panel | Takes the place of the keyboard, at the same height, so that the board stays in view |
+| Dialog | Phone: sheet from the bottom. Computer: 440 px box in the center. Closes with the button, Esc, or a click outside. Opens with the focus on the main button, or on "keep playing" when giving up. Focus returns to where it was |
+
+**Pressed, hover, disabled.** Pressed and hover change only the color: the control mixes 15% of the text color when pressed, 8% on hover. Misplaced keys mix black instead, so that the letter stays readable. While the word list has not loaded, the keyboard is at 50% opacity and does not answer.
+
+**Focus at the end of a game** goes to the title of the end panel, not to a button, so an extra Enter does not start another game.
+
+## Motion
+
+Only as an answer to the player. Durations are starting points, to be tuned on the running game.
+
+| When | What | Duration |
+|---|---|---|
+| Typing a letter | The piece hops slightly | 100 ms |
+| Accepted guess | The five pieces turn, one by one, showing the result. Keys change at the end | 5 x 250 ms |
+| Refused guess | The row shakes sideways | 300 ms |
+| Win | The row hops in a wave, after the reveal | 600 ms |
+| Dialog opens | Rises on a phone, fades in on a computer | 200 ms |
+
+**Order after an accepted guess:** the pieces turn, already with accents, then the keys change color, then the wave of a win, then the end panel. Keys pressed during the reveal are ignored.
+
+With reduced motion: no movement. Results and dialogs simply appear.
+
+## Screens
+
+There is one page. Everything else opens over it.
+
+| Screen | What comes first |
+|---|---|
+| Game | Board and keyboard. On top: name, language, theme, statistics, help |
+| End | The outcome. Daily: time to the next word, "share" as the main button, statistics. Once the date has changed: "A palavra de hoje já chegou" ("Today's word is here") in the place of the time, "Jogar agora" ("Play now") as the main button, and share. Free play: "play again" as the main button, and share. On a loss or after giving up, the answer in large letters (42 px) is what stands out |
+| Statistics | Which mode and language, the four numbers, wins by number of guesses with the current game highlighted only if it is a finished win. Every bar is a 16 px pill. Zero is a pill of 26 px, and the others grow from there. With no games: zeros, and 0% of wins |
+| Help | One example word with its marks, then what three of its letters mean. Also: only words of the list count, repeated letters, and the two modes |
+| Give up | The flag is there from the start of a free game. What will happen, and two buttons: give up, keep playing |
+| Notice of not saving | A dialog with one button, once per visit, after the first-visit help closes |
+
+The language button shows the current language and opens a choice of two. The theme button shows the theme it changes to.
+
+## Words
+
+- Portuguese: jogo, tentativa, palavra do dia, jogo livre, sequência. English: game, guess, daily word, free play, streak
+- Sentence case, short, direct, no blame. A message says what is wrong: "Essa palavra não está na lista"
+- The number of attempts agrees with its noun: "Você acertou em 1 tentativa", "You got it in 1 guess"
+- Shared text: `🟢` correct, `🟡` misplaced, `⚫` absent, one line per guess, after a line with the name, mode, language, date and result
+
+| Message | Portuguese | English | Stays |
+|---|---|---|---|
+| Letters missing | Faltam letras | Not enough letters | 2 s |
+| Not in the list | Essa palavra não está na lista | That word is not in the list | 2 s |
+| Copied | Resultado copiado | Result copied | 2 s |
+
+| Dialog or panel | Portuguese | English |
+|---|---|---|
+| Not saving | Seu progresso não será salvo neste navegador. Você pode jogar normalmente. / Entendi | Your progress will not be saved in this browser. You can still play. / Got it |
+| Give up, with guesses | Desistir desta partida? Ela conta como derrota. / Desistir / Continuar jogando | Give up this game? It counts as a loss. / Give up / Keep playing |
+| Give up, no guesses | Desistir desta partida? Ela não entra nas estatísticas. / Desistir / Continuar jogando | Give up this game? It will not count in your statistics. / Give up / Keep playing |
+| List did not load | Não foi possível carregar as palavras. Verifique sua conexão. / Tentar de novo | The words could not be loaded. Check your connection. / Try again |
+| Unexpected error | Algo deu errado. Seu progresso está salvo. / Recarregar | Something went wrong. Your progress is saved. / Reload |
+| Unexpected error, not saving | Algo deu errado. / Recarregar | Something went wrong. / Reload |
+| Error again after reloading | O erro continua. Você pode recomeçar esta partida sem perder as estatísticas. / Recomeçar partida / Recarregar | The error is still there. You can restart this game and keep your statistics. / Restart game / Reload |
+| Copy failed | Não foi possível copiar. Selecione o texto abaixo. | The result could not be copied. Select the text below. |
