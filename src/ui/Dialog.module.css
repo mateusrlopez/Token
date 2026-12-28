@@ -11,7 +11,8 @@
     margin: 0;
     padding: env(safe-area-inset-top, 0px) 0 0;
     border: 0;
-    overflow: hidden;
+    /* Not hidden: to give the focus, browsers would scroll it, which cancels the rise. */
+    overflow: clip;
     background: var(--veil);
     color: var(--text);
     -webkit-tap-highlight-color: transparent;
@@ -28,6 +29,12 @@
 
 :root[data-with-scrollbar]:has(.dialog[open]) {
     scrollbar-gutter: stable;
+    /* It shows only in the place of the scrollbar, where no element reaches. */
+    background: var(--veiled);
+}
+
+:root[data-with-scrollbar]:has(.dialog[open]) body {
+    background: var(--background);
 }
 
 .sheet {
@@ -55,6 +62,9 @@
 
 .text {
     margin: 8px 0 20px;
+    /* No word alone in the last line. Firefox does not know "pretty". */
+    text-wrap: balance;
+    text-wrap: pretty;
 }
 
 /* Only when the last thing the player used was the keyboard: see lastInput. */

@@ -210,10 +210,12 @@ export function StatesPage() {
                 </div>
             </Section>
 
+            {/* Covered, or this page would scroll to them. */}
             <Section title="End panel, won">
                 <EndPanel
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     arriving={false}
+                    covered
                     playAgain="Jogar de novo"
                     onPlayAgain={doNothing}
                 />
@@ -224,6 +226,7 @@ export function StatesPage() {
                     title={{ line: 'A palavra era', large: 'LIMÃO' }}
                     word
                     arriving={false}
+                    covered
                     playAgain="Jogar de novo"
                     onPlayAgain={doNothing}
                 />

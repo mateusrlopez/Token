@@ -19,7 +19,7 @@ Letters are **round pieces** of a board game, on a plum table. Green is right, y
 3. Contrast of at least 4.5:1 for text, and 3:1 for bold letters from 19 px up (pieces and keys) and for the borders of buttons, except on a disabled control
 4. No result depends on color alone (AC-UI-03): misplaced has a thin inner ring, on pieces and keys, and absent has less than 1.5:1 of contrast with the background, and the other two more than 2.5:1. An absent key and an unused key differ by at least 1.4:1, and the letter of the absent one is dimmed. Neither changes the shape or size
 5. Buttons measure at least 44 x 44 px, and main and secondary ones are 48 px high, counting the area that answers to touch: in the mode switch it is the whole height of the track, and the focus outline follows the visible pill. Letter keys are the exception: at least 26 x 48 px, because ten must fit in 320 px
-6. The page never moves by itself. Messages do not push the board. One exception: when a game ends and the end panel is not whole in the visible area, the page scrolls just enough to show it
+6. The page never moves by itself. Messages do not push the board. One exception: when a game ends, or a finished game is opened again, and the end panel is not whole in the visible area, the page scrolls just enough to show it, at once. Under a dialog it waits until the dialog closes. A game opened again does not move the focus
 7. Every icon button has a name for screen readers, also shown in a label. Backspace has a name only for screen readers
 8. Giving up asks for confirmation and says what will happen
 

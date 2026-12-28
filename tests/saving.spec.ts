@@ -5,6 +5,7 @@ import {
     axeViolations,
     boardOf,
     boxOf,
+    boxesOf,
     expectBoard,
     fingersOf,
     finish,
@@ -37,6 +38,41 @@ const reload = (page: Page) => page.reload({ waitUntil: 'networkidle' });
 const background = (page: Page) =>
     page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 const scrollOf = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+/** The end panel is whole in the visible area, as when it touches its lower edge. */
+const expectPanelWhole = async (page: Page) => {
+    const { y, bottom } = await boxOf(title(page).locator('..'));
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
+};
+const sheet = (page: Page) => notice(page).locator('> div');
+const focusedTag = (page: Page) => page.evaluate(() => document.activeElement?.tagName);
+
+/** The colors on the screen at these places, from 0 to 255. */
+async function colorsAt(page: Page, ...places: [x: number, y: number][]) {
+    const image = (await page.screenshot({ scale: 'css' })).toString('base64');
+    return page.evaluate(
+        async ([data, wanted]) => {
+            const picture = new Image();
+            picture.src = `data:image/png;base64,${data}`;
+            await picture.decode();
+            const context = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+            context?.drawImage(picture, 0, 0);
+            return wanted.map(([x, y]) => [...(context?.getImageData(x, y, 1, 1).data ?? [])]);
+        },
+        [image, places] as const
+    );
+}
+
+function expectNear(found: number[] | undefined, expected: readonly number[], tolerance = 2) {
+    expect(found?.length).toBeGreaterThanOrEqual(expected.length);
+    for (const [index, value] of expected.entries()) {
+        expect(Math.abs((found?.[index] ?? NaN) - value)).toBeLessThanOrEqual(tolerance);
+    }
+}
+
+/** The veil of docs/design.md over the page, in each theme. */
+const VEILED = { dark: [44, 15, 50], light: [132, 106, 138] } as const;
+
 const outline = (page: Page) =>
     close(page).evaluate((button) => getComputedStyle(button).outlineStyle);
 const marks = (page: Page) =>
@@ -119,7 +155,7 @@ test.describe('AC-DATA-02: a reload', () => {
         test(`after ${end}: the same end, still, and "Jogar de novo" is saved too`, async ({
             page,
         }) => {
-            // Where the page scrolls to show the panel, if it arrives.
+            // Where the page scrolls to show the panel.
             await page.setViewportSize({ width: 740, height: 360 });
             await openGame(page);
             await send(page, ...words);
@@ -134,8 +170,19 @@ test.describe('AC-DATA-02: a reload', () => {
             await reload(page);
             await expect(title(page)).toHaveText(text);
             expect(await boardOf(page)).toEqual(board);
-            expect(await scrollOf(page)).toBe(0);
-            expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+            await expectPanelWhole(page);
+            const scrolled = await scrollOf(page);
+            expect(scrolled).toBeGreaterThan(0);
+            expect(await focusedTag(page)).toBe('BODY');
+
+            // Also from the top, where a browser would take a page loaded again.
+            await page.evaluate(() => {
+                window.scrollTo(0, 0);
+            });
+            await reload(page);
+            await expect(title(page)).toHaveText(text);
+            await page.waitForTimeout(100);
+            expect(await scrollOf(page)).toBe(scrolled);
 
             // With no wait: the clock of the page has not moved.
             await nextAnswer(page, 'SABIÁ');
@@ -148,6 +195,47 @@ test.describe('AC-DATA-02: a reload', () => {
             expect((await savedGame(page)).game.answer).toBe('SABIÁ');
         });
     }
+
+    test('after a win, where the panel is whole, nothing moves', async ({ page }) => {
+        await openGame(page);
+        await send(page, 'LIMAO');
+        await reload(page);
+        await expect(title(page)).toHaveText('Você acertou em 1 tentativa');
+        await expectPanelWhole(page);
+        expect(await scrollOf(page)).toBe(0);
+        expect(await focusedTag(page)).toBe('BODY');
+    });
+
+    test('after a win, with the notice: the page shows the panel when it closes', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 740, height: 360 });
+        await openGame(page);
+        await send(page, 'LIMAO');
+        await page.addInitScript((refused) => {
+            // eslint-disable-next-line @typescript-eslint/unbound-method
+            const { getItem } = Storage.prototype;
+            Storage.prototype.getItem = function (name) {
+                if (name === refused) {
+                    throw new DOMException('No', 'SecurityError');
+                }
+                return getItem.call(this, name);
+            };
+        }, CHOICES);
+        // As in a new visit: the browser goes back to where a page loaded again was.
+        await page.evaluate(() => {
+            window.scrollTo(0, 0);
+        });
+        await reload(page);
+        await expect(title(page)).toHaveCount(1);
+        await expect(notice(page)).toBeVisible();
+        expect(await scrollOf(page)).toBe(0);
+        await page.waitForTimeout(500);
+        await page.keyboard.press('Escape');
+        await expect(notice(page)).toHaveCount(0);
+        await expectPanelWhole(page);
+        expect(await focusedTag(page)).toBe('BODY');
+    });
 
     test('right after "Jogar de novo" keeps the new game', async ({ page }) => {
         await openGame(page);
@@ -266,6 +354,40 @@ test.describe('with motion', () => {
         await finish(page);
         await expect(notice(page)).toBeVisible();
     });
+
+    for (const [width, height] of [
+        [375, 740],
+        [740, 360],
+    ] as const) {
+        test(`it rises from below at ${String(width)} x ${String(height)}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await openGame(page);
+            await refuseWriting(page);
+            await page.addStyleTag({
+                content: '*, *::before { animation-play-state: paused !important }',
+            });
+            await theme(page).click();
+            await expect(notice(page)).toBeAttached();
+            const box = await boxOf(sheet(page));
+            // How much of it is still below the page: the curve of the mockup, ease-out.
+            for (const [time, below] of [
+                [0, 1],
+                [50, 0.62],
+                [100, 0.31],
+                [150, 0.09],
+                [199.9, 0],
+            ] as const) {
+                const top = await sheet(page).evaluate((element, now) => {
+                    for (const animation of document.getAnimations()) {
+                        animation.currentTime = now;
+                    }
+                    return element.getBoundingClientRect().top;
+                }, time);
+                const rest = height - box.height;
+                expect(Math.abs((top - rest) / box.height - below)).toBeLessThan(0.03);
+            }
+        });
+    }
 
     for (const [width, height, movements] of [
         [375, 740, [{ transform: 'translateY(100%)' }, { opacity: '0' }]],
@@ -558,6 +680,49 @@ test.describe('AC-INPUT-05: with the notice open', () => {
         await expectBoard(page, 'MILHO');
     });
 
+    test('Enter held since the guess does not close it', async ({ page }) => {
+        await openWithClock(page);
+        await type(page, 'MILHO');
+        await page.keyboard.down('Enter');
+        await expect(notice(page)).toBeVisible();
+        await page.clock.runFor(1000);
+        for (let repeat = 0; repeat < 3; repeat++) {
+            await page.keyboard.down('Enter');
+        }
+        await expect(notice(page)).toBeVisible();
+        await page.keyboard.up('Enter');
+        await page.keyboard.press('Enter');
+        await expect(notice(page)).toHaveCount(0);
+    });
+
+    test('the gesture that goes back closes it only after 500 ms', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'MILHO');
+        // What the browser does with that gesture: it asks, and then closes.
+        const goBack = () =>
+            notice(page).evaluate((one) => {
+                (one as HTMLDialogElement).requestClose();
+            });
+        await goBack();
+        await page.clock.runFor(499);
+        await goBack();
+        await expect(notice(page)).toBeVisible();
+        await page.clock.runFor(1);
+        await goBack();
+        await expect(notice(page)).toHaveCount(0);
+    });
+
+    test('closed by the browser itself, the game goes on', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'MILHO');
+        await notice(page).evaluate((one) => {
+            (one as HTMLDialogElement).close();
+        });
+        await expect(page.locator('dialog')).toHaveCount(0);
+        await send(page, 'AUDIO');
+        await expectBoard(page, 'MILHO', 'ÁUDIO');
+    });
+
     test('Tab, also at once, stays in it and shows the outline', async ({ page }) => {
         await openWithClock(page);
         await type(page, 'MILHO');
@@ -660,6 +825,18 @@ test.describe('closing the notice', () => {
             await expect(notice(page)).toHaveCount(0);
         });
     }
+
+    test('with the keyboard, the first click after 500 ms works', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'MILHO');
+        await page.clock.runFor(500);
+        await page.keyboard.press('Escape');
+        await page.clock.runFor(500);
+        await theme(page).click();
+        expect(await background(page)).toBe(DARK);
+        await screenKey(page, 'Q').click();
+        await expectBoard(page, 'MILHO', 'Q');
+    });
 
     test('Enter held submits nothing', async ({ page }) => {
         await openWithClock(page);
@@ -783,6 +960,84 @@ test.describe('fingers, as a touch screen sends them', () => {
         });
     }
 
+    // Where "Entendi" will be, over the keys.
+    const PLACE: [number, number, number] = [0, 187, 696];
+
+    test.describe('already there when it opens', () => {
+        test.use({ reducedMotion: 'no-preference' });
+
+        for (const [word, after] of [
+            ['MILHO', 20],
+            ['MILHO', 200],
+            ['LIMAO', 200],
+        ] as const) {
+            test(`after ${word}, and lifted ${String(after)} ms later: it stays`, async ({
+                page,
+            }) => {
+                await openHeld(page);
+                await refuseWriting(page);
+                await type(page, word);
+                await finish(page);
+                await page.keyboard.press('Enter');
+                if (word === 'LIMAO') {
+                    await finish(page);
+                    await expect(page.locator('[data-waving]')).toHaveCount(1);
+                }
+                const { down, up } = await fingersOf(page);
+                await down(PLACE);
+                await finish(page);
+                await expect(notice(page)).toBeVisible();
+                await page.waitForTimeout(after);
+                await up();
+                await page.waitForTimeout(500);
+                await expect(notice(page)).toBeVisible();
+                await expect(close(page)).toBeFocused();
+
+                // A new touch, now that it answers.
+                await down(PLACE);
+                await up();
+                await expect(notice(page)).toHaveCount(0);
+            });
+        }
+    });
+
+    test('already there when it closes: nothing under it answers', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'MILHO');
+        await page.clock.runFor(500);
+        const { on, down, up } = await fingersOf(page);
+        const finger = await on(0, 'Usar tema escuro');
+        await down(finger);
+        await page.keyboard.press('Escape');
+        await expect(notice(page)).toHaveCount(0);
+        await up();
+        await page.waitForTimeout(100);
+        expect(await background(page)).toBe(LIGHT);
+        await page.clock.runFor(500);
+        await down(finger);
+        await up();
+        await expect.poll(() => background(page)).toBe(DARK);
+    });
+
+    test('a second finger, after 500 ms, types with the first still there', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'MILHO');
+        await page.clock.runFor(500);
+        const { on, down, up } = await fingersOf(page);
+        const finger = await on(0, 'Usar tema escuro');
+        await down(finger);
+        await page.keyboard.press('Escape');
+        await expect(notice(page)).toHaveCount(0);
+        await page.clock.runFor(500);
+        const key = await on(1, 'Q');
+        await down(finger, key);
+        await up(key);
+        await expectBoard(page, 'MILHO', 'Q');
+        await up();
+        await page.waitForTimeout(100);
+        expect(await background(page)).toBe(LIGHT);
+    });
+
     test('sliding on the notice, or on the veil, scrolls nothing', async ({ page }) => {
         await page.setViewportSize({ width: 740, height: 360 });
         await openWithClock(page);
@@ -831,6 +1086,21 @@ test.describe('the notice has the approved sizes', () => {
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(width);
+
+            // No word alone in the last line.
+            const lastLine = await notice(page)
+                .locator('p')
+                .evaluate((paragraph) => {
+                    const text = paragraph.firstChild as Text;
+                    const tops = [...text.data.matchAll(/\S+/g)].map(({ index }) => {
+                        const word = document.createRange();
+                        word.setStart(text, index);
+                        word.setEnd(text, index + 1);
+                        return Math.round(word.getBoundingClientRect().top);
+                    });
+                    return tops.filter((top) => top === tops.at(-1)).length;
+                });
+            expect(lastLine).toBeGreaterThan(1);
         });
     }
 
@@ -843,12 +1113,61 @@ test.describe('the notice has the approved sizes', () => {
         await page.mouse.move(100, 60);
         await page.mouse.wheel(0, 300);
         await expect.poll(async () => (await boxOf(close(page))).bottom).toBeLessThanOrEqual(180);
+        await page.mouse.wheel(0, -300);
+        const heading = notice(page).getByRole('heading');
+        await expect.poll(async () => (await boxOf(heading)).y).toBeGreaterThanOrEqual(0);
     });
 });
 
 for (const colorScheme of ['dark', 'light'] as const) {
-    test.describe(`axe, ${colorScheme}`, () => {
+    test.describe(`colors and axe, ${colorScheme}`, () => {
         test.use({ colorScheme });
+
+        test('the color of the veil, and of the page when it closes', async ({ page }) => {
+            await refuseAll(page);
+            await openGame(page);
+            await expect(notice(page)).toBeVisible();
+            expectNear((await colorsAt(page, [2, 2]))[0], VEILED[colorScheme]);
+            await page.waitForTimeout(500);
+            await page.keyboard.press('Escape');
+            const atRest = colorScheme === 'dark' ? [74, 33, 80] : [242, 230, 244];
+            expectNear((await colorsAt(page, [2, 2]))[0], atRest);
+        });
+
+        test('the strip of a scrollbar is under the veil, and the page does not move', async ({
+            playwright,
+            browserName,
+            baseURL,
+        }) => {
+            // Firefox draws no scrollbar without a window, and WebKit none that takes room.
+            test.skip(browserName !== 'chromium', 'Only Chromium can show one here');
+            const browser = await playwright.chromium.launch({
+                ignoreDefaultArgs: ['--hide-scrollbars'],
+            });
+            const page = await browser.newPage({
+                viewport: { width: 740, height: 360 },
+                colorScheme,
+                reducedMotion: 'reduce',
+                ...(baseURL ? { baseURL } : {}),
+            });
+            await openWithClock(page);
+            const width = () => page.evaluate(() => document.documentElement.clientWidth);
+            const places = async () => (await boxesOf(pieces(page))).map(({ x }) => x);
+            const before = await places();
+            expect(await width()).toBeLessThan(740);
+            await send(page, 'MILHO');
+            await expect(notice(page)).toBeVisible();
+            expect(await places()).toEqual(before);
+            for (const color of await colorsAt(page, [2, 2], [738, 5], [738, 350])) {
+                expectNear(color, VEILED[colorScheme]);
+            }
+            await page.clock.runFor(500);
+            await page.keyboard.press('Escape');
+            expect(await width()).toBeLessThan(740);
+            expect(await places()).toEqual(before);
+            expect(await background(page)).toBe(colorScheme === 'dark' ? DARK : LIGHT);
+            await browser.close();
+        });
 
         test('the notice', async ({ page }) => {
             await refuseAll(page);
