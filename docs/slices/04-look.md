@@ -8,7 +8,7 @@
 
 **Read:** [design](../design.md), except Motion. [Architecture](../architecture.md): Modules, Limits, Styles
 
-**Mockups:** [look.html](04-look/look.html) (every state, and the page in 4 widths), [icon.svg](04-look/icon.svg)
+**Mockups:** [look.html](04-look/look.html) (every state, and the page in 4 widths), [icon.svg](04-look/icon.svg), [label.html](04-look/label.html) (option 1)
 
 ## Components
 
@@ -18,6 +18,7 @@
 | Board | Six rows of five pieces |
 | Key, Keyboard | Mark of each letter, texts of Enter and Backspace, whether it is loading, what to call with a letter, `enter` or `backspace` |
 | Mode switch, icon button, main and secondary button | Text or name, whether it is selected, what to call |
+| Label | The name of its button |
 | Page frame | Name, icon buttons, mode switch, board, and the area of the keyboard |
 
 They keep no game state and know no rule. Texts arrive from outside, because `i18n` starts in slice 05.
@@ -30,7 +31,7 @@ They keep no game state and know no rule. Texts arrive from outside, because `i1
 - `states.html` is never in `dist/`. Page tests open it on a development server, port 4320. It shows one theme at a time, with a button to switch, and every component except the page frame
 - The icon is `icon.svg` as approved
 - Hover, pressed and focus are real, never drawn by a class
-- Icon buttons have their name also as `title`. The mode switch is two buttons, both reached with Tab
+- The mode switch is two buttons, both reached with Tab
 
 ## Risky cases
 
@@ -42,6 +43,7 @@ They keep no game state and know no rule. Texts arrive from outside, because `i1
 | Phone with a bottom safe area (`viewport-fit=cover`) | The keyboard stays above it. Tested only in Chromium |
 | `Á`, `Ç` in a piece | Not cut, on the same baseline as `A` and `C` |
 | Font not loaded | The letters appear in another font, and no piece, key or button changes size |
+| Label at 320 px, on every button | Whole, inside the page |
 | Keyboard loading | 50% opacity, and its keys are `disabled` |
 
 ## Changes in the documents
