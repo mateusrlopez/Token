@@ -233,10 +233,12 @@ test.describe('the reveal', () => {
             const half = place * 200 + 225;
             await reach(page, half - 1);
             expect(await statesOf(page, 0)).toBe('maamc'.slice(0, place).padEnd(5, 't'));
+            expect((await boardOf(page))[0]).toBe(place === 0 ? 'AUDIO' : 'ÁUDIO');
             await reach(page, half);
             await expect
                 .poll(() => statesOf(page, 0))
                 .toBe('maamc'.slice(0, place + 1).padEnd(5, 't'));
+            expect((await boardOf(page))[0]).toBe('ÁUDIO');
             // Edge-on, so the change is not seen.
             const { height } = await boxOf(pieces(page).nth(place));
             expect(height).toBeLessThan(3);
