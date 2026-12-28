@@ -34,6 +34,10 @@ What the check does not see is left to review:
 
 **A guess.** `ui` sends letters to `session`. On Enter, `session` asks `words` for the accepted form, `game` returns the new state, the marks are worked out from it, `session` saves it, and `ui` reveals it. The result is decided and saved before the animation starts, so closing the page during it loses nothing. Switching mode or language, or opening a dialog, ends the animation at once.
 
+**Session.** `useGame` gives the screens one object: the status (`loading` until the words arrive), the accepted guesses with their marks, the letters typed, the best mark of each key, the answer once the game ends, and why the last guess was refused. It is changed only by `press` (a capital letter, `enter` or `backspace`, from either keyboard), `playAgain` and `dismissRefusal`. What a press does is a pure function, `state.ts`. How long a message stays is up to `ui`.
+
+**Input.** One listener on the window, `usePhysicalKeyboard`, receives the physical keyboard. It also makes the click of a control reached with Tab, because browsers repeat theirs while Enter is held. No click or touch gives a control the focus, so a control has it only when it came from the keyboard, and only then Enter and space are for it (AC-INPUT-06). `:focus-visible` does not tell: Chromium turns it on after a click followed by Backspace. During a game a letter takes the focus away, even a sixth one. The keys of the screen act on pointer events, in `useKeyPresses`, because browsers send no `click` for two fingers at once. A `click` counts there only without a pointer (`detail` 0).
+
 **Opening.** Choose the language, load its list, read the slot, compare the date (daily only, and only the first time the slot is shown since the page loaded), then show the board. A daily board without guesses is also compared when the date changes and when the page becomes visible (AC-MODE-09). The page frame appears before the list arrives.
 
 **Daily word.** The answers of each language have a fixed, shuffled order. The number of days since a fixed first date, in the `America/Sao_Paulo` zone, picks the position, and starts over at the end of the list. The first date is 2027-01-01, and the remainder is never negative, so earlier dates also have a word. Changing the list or its order changes which word belongs to each date, so new answers are only added at the end. That protects the dates until the list first starts over, almost three years with 1,000 answers. An answer that has to leave is replaced by another in the same position.
@@ -95,7 +99,7 @@ The page loads `src/words/pt.txt` or `en.txt` with `fetch`, because browsers may
 | Components | Testing Library, on Vitest | Dialogs, keyboard, messages, both languages |
 | Whole game | Playwright, with axe | Main paths: a win, a loss, reload, switching slots, Enter after clicking a key, 320 px without sideways scroll, accessibility in both themes |
 
-Whole-game tests run in Chromium, Firefox and WebKit (the engine of Safari), in phone and computer sizes. Playwright does not officially support Arch Linux, the author's system, so WebKit has to pass on GitHub and is optional on that machine. Tests set the date and the random choice themselves, and never depend on the real clock.
+Whole-game tests run in Chromium, Firefox and WebKit (the engine of Safari), in phone and computer sizes. Playwright does not officially support Arch Linux, the author's system, so WebKit has to pass on GitHub and is optional on that machine. Tests set the date and the random choice themselves, and never depend on the real clock. The random choice is `Math.random`, replaced by a constant, because React calls it too: the build has no other door for tests. Two fingers, sliding, and a held or cancelled touch are tested with real touches, which Playwright gives only in Chromium. An event made by a script does not count as proof of them.
 
 ## Tools
 
