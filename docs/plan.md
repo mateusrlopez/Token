@@ -23,7 +23,7 @@ Slices run in parallel whenever the rule in [AGENTS.md](../AGENTS.md) allows it.
 
 | # | Slice | Goal | Depends on | Modules | Criteria | Status |
 |---|---|---|---|---|---|---|
-| 07 | Saving | Game and theme survive a reload, and the game works when saving is refused | 05 | `storage/`, `session/`, `ui/` | DATA-01, DATA-03, PREF-03, INPUT-05, INPUT-06 | todo |
+| 07 | Saving | Game and theme survive a reload, and the game works when saving is refused | 05 | `storage/`, `session/`, `ui/` | DATA-01, DATA-03, PREF-03, INPUT-05, INPUT-06 | done (#13) |
 | 08 | Daily word | Daily word and free play, each with its own game, and the change of date | 07 | `daily/`, `session/`, `ui/` | MODE-01 to 06, MODE-08 to 10 | todo |
 | 09 | Languages | English and the choice of language. `lang` of the page follows the language | 08 | `i18n/`, `session/`, `ui/` | PREF-01, PREF-02, PREF-04, DATA-02 | todo |
 | 10 | Statistics | Numbers, streaks and bars for each slot | 09 | `stats/`, `storage/`, `session/`, `ui/` | STAT-01, STAT-02 | todo |

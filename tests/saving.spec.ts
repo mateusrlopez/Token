@@ -445,6 +445,24 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await expect(notice(page)).toHaveCount(0);
     });
 
+    test('only the theme, or only "Jogar de novo": a reload brings back what was saved', async ({
+        page,
+    }) => {
+        await openGame(page);
+        await send(page, 'LIMAO');
+        await refuseWriting(page);
+        await theme(page).click();
+        await expect(notice(page)).toBeVisible();
+        await page.waitForTimeout(500);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(500);
+        await again(page).click();
+        await expectBoard(page);
+        await reload(page);
+        await expectBoard(page, 'LIMÃO');
+        expect(await background(page)).toBe(LIGHT);
+    });
+
     test('it still tries at each change, and works again without a second notice', async ({
         page,
     }) => {
