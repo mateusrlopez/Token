@@ -18,6 +18,7 @@ html,body{margin:0;background:var(--background,#fff);color:var(--foreground,#171
 .c{width:var(--p);height:var(--p);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--p)*.54);font-weight:800;line-height:1}
 .c.e::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot)}
 .c.t{background:var(--piece);color:var(--onpiece)}.c.ok{background:var(--ok);color:var(--onok)}.c.mis{background:var(--mis);color:var(--onmis);position:relative}.c.mis::after{content:"";position:absolute;inset:7%;border-radius:50%;border:max(1.5px,calc(var(--p)*.035)) solid currentColor}.c.no{background:var(--absent);color:var(--onabsent)}
+.rw.cur .c.e{border:2px solid color-mix(in srgb,var(--bg),var(--dot) 55%)}
 .rw.bad{transform:translateX(5px)}
 .kb{display:grid;gap:6px;width:100%;max-width:640px;justify-self:center}.kr{display:flex;gap:4px}.kr.m{padding:0 5%}
 .k{flex:1 1 0;min-width:0;height:48px;border-radius:9px;background:var(--key);display:grid;place-items:center;font-size:19px;font-weight:800;position:relative}.k.w{flex-grow:1.7;font-size:13px}
@@ -45,7 +46,7 @@ const I={bar:'<path d="M5 20v-7M12 20V4M19 20v-10"/>',q:'<circle cx="12" cy="12"
 const ic=n=>`<svg viewBox="0 0 24 24">${I[n]}</svg>`,cc=(l,s)=>`<div class="c ${s}">${l}</div>`;
 function screen(sc,th,lg){const t=L[lg],lost=sc=='lost'||sc=='dlost',fr=sc=='lost'||sc=='free'||sc=='fwin',nw=sc=='newday',done=sc=='end'||nw||sc=='fwin'||sc=='stats'||lost,n=lost?6:done?4:sc=='help'?0:3,G=(lost?t.L:t.g).slice(0,n),typed=sc=='bad'?t.bw:sc=='game'||sc=='free'?t.ans.slice(0,3):'';
  const ks={},R={no:1,mis:2,ok:3};G.forEach(g=>score(g,t.ans).forEach((s,i)=>{const l=pl(g)[i];if(!ks[l]||R[s]>R[ks[l]])ks[l]=s}));
- const rows=[...Array(6)].map((_,r)=>`<div class="rw ${sc=='bad'&&r==n?'bad':''}">${[0,1,2,3,4].map(i=>r<n?cc(G[r][i],score(G[r],t.ans)[i]):r==n&&typed[i]?cc(typed[i],'t'):cc('','e')).join('')}</div>`).join('');
+ const rows=[...Array(6)].map((_,r)=>`<div class="rw ${sc=='bad'&&r==n?'bad':''} ${r==n&&!done?'cur':''}">${[0,1,2,3,4].map(i=>r<n?cc(G[r][i],score(G[r],t.ans)[i]):r==n&&typed[i]?cc(typed[i],'t'):cc('','e')).join('')}</div>`).join('');
  const k=l=>`<div class="k ${ks[l]||''}">${l}</div>`,kr=(s,c='')=>`<div class="kr ${c}">${[...s].map(k).join('')}</div>`;
  const kb=`<div class="kb">${kr('QWERTYUIOP')}${kr('ASDFGHJKL','m')}<div class="kr"><div class="k w">${t.send}</div>${[...'ZXCVBNM'].map(k).join('')}<div class="k w">${ic('bk')}</div></div></div>`;
  const end=`<div class="end">${lost?`<h2><div class="was">${t.lost}</div><div class="ans">${t.an}</div>${fr?'':`<p>${nw?t.nd:t.next}</p>`}</h2>`:`<div><h2><div class="was">${t.win[0]}</div><div class="ans num">${t.win[1]}</div></h2>${fr?'':`<p>${nw?t.nd:t.next}</p>`}</div>`}<div class="bt"><div class="b">${nw?t.nb:fr?t.again:t.share}</div><div class="b q">${fr||nw?t.share:t.st}</div></div></div>`;

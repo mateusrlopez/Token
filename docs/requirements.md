@@ -91,6 +91,7 @@ Players are people who visit the portfolio, on a phone or a computer, and want t
 - **AC-UI-03** No mark depends on color alone, on the board or on the keyboard.
 - **AC-UI-04** Everything works with the keyboard, with visible focus. Screen readers announce each guess in one sentence, after the reveal, with every letter and its mark, messages and the end of the game.
 - **AC-UI-05** With reduced motion set on the device, results appear without movement.
+- **AC-UI-06** In the high contrast mode of the system (forced colors), each result, the selected mode and the focus can still be told apart.
 
 ## Out of scope
 

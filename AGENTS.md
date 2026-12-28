@@ -20,9 +20,11 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 
 **Parallel slices:** slices run in parallel whenever everything they depend on is merged and they share no module (approved on 2026-12-28). Shared files get only small additions. After each merge, the other open branches take in `master` and pass CI again before they merge.
 
-**GitHub:** an implementer may push the branch of its slice and open its pull request. The coordinator may do the same with a `docs/` branch that changes only documents (approved on 2026-12-27). Nobody pushes to `master`, forces a push, or creates tags.
+**GitHub:** an implementer may push the branch of its slice and open its pull request. The coordinator may do the same with a `docs/` branch that changes only documents (approved on 2026-12-27). Nobody pushes to `master`, forces a push, or creates tags. Reviewers push nothing and comment nothing there.
 
-**After the merge:** the coordinator removes the worktrees of the slice and deletes its branch, on the machine and on GitHub, after confirming that GitHub shows the pull request as merged and that the branch has no commit out of `master` (asked by the user on 2026-12-28). The same for a `docs/` branch.
+**What enforces it** (approved on 2026-12-28): GitHub accepts in `master` only a pull request with a green `check`, for everyone. `.claude/settings.json` stops Claude Code before that. Another tool gets the same rules in its own file, such as `.codex/rules/`, when it is first used. The difference between the roles is only in this document.
+
+**After the merge:** GitHub deletes the branch of the pull request. The coordinator removes the worktrees of the slice and its branches on the machine, after confirming that GitHub shows the pull request as merged and that the branch has no commit out of `master` (asked by the user on 2026-12-28). The same for a `docs/` branch.
 
 ## Decisions
 
@@ -39,7 +41,7 @@ In doubt, take the higher class. Never build what is out of scope.
 
 ## Screens
 
-No screen is built or changed in layout before the user approves its mockups, drawn from `docs/design.md` in every width, theme and state. The PR has captures of the running app.
+No screen is built or changed in layout before the user approves its mockups, drawn from `docs/design.md` in every width, theme and state. The mockup of a component shows the whole page where it appears, with everything it may cover or touch, and really answers to the mouse, the keyboard and touch when the component does. The PR has captures of the running app, with no real data, attached with `gh pr edit NN --attach './win-375-dark.png#Win at 375 x 740, dark'`. Up to 50 files for each command, and the text after `#` describes the image.
 
 ## Commands
 
@@ -58,8 +60,9 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 | `npm run build` | Builds into `dist/` |
 | `npm run check:page` | Playwright and axe, on a new build served under a subpath |
 | `npm run check:size` | Size of the first load, on a new build |
+| `npm run check:webkit` | The page tests in WebKit, the engine of Safari, on a new build, inside the Docker image of Playwright. Needs Docker on Linux, because it uses the `node_modules` of the machine, and is not part of `check`. One file: `npm run check:webkit -- tests/motion.spec.ts` |
 
-WebKit runs in CI. To run it locally: `npx playwright install webkit`, then `WEBKIT=1 npm run check:page`. `check:page` and `check:size` use ports 4319 (the build) and 4320 (the development server, for the page with every state, `states.html`), so only one of them runs at a time on a machine. Stop `npm run dev` before them: Vite accepts one development server for each copy of the project.
+WebKit runs in CI. Run `check:webkit` before the first push of a slice that changes a page, and in its review. Where WebKit starts without Docker, `npx playwright install webkit` and then `WEBKIT=1 npm run check:page` do the same. `check:page` and `check:size` use ports 4319 (the build) and 4320 (the development server, for the page with every state, `states.html`), so only one of them runs at a time on a machine. Stop `npm run dev` before them: Vite accepts one development server for each copy of the project.
 
 ## Conventions
 
