@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { expect } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { AxeResults } from 'axe-core';
 
@@ -9,6 +9,23 @@ const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 
 /** The page with every state, on the development server: the build does not have it. */
 export const STATES = 'http://localhost:4320/states.html';
+
+/** An instant, by the clock on a wall in Brasília: `2027-01-05T12:00:00`. */
+export const inBrasilia = (clock: string) => Date.parse(`${clock}-03:00`);
+
+/** When every test begins, unless it says another time: the fifth daily word. */
+export const NOW = inBrasilia('2027-01-05T12:00:00');
+
+/** Every test has its own date, which goes on from `NOW` as the real time does. */
+export const test = base.extend({
+    context: async ({ context }, use) => {
+        await context.clock.install({ time: NOW });
+        await use(context);
+    },
+});
+
+/** Stops the clock of the page, an hour later. From then on it moves only with `runFor`. */
+export const stopClock = (page: Page) => page.clock.pauseAt(NOW + 3_600_000);
 
 /** Opens a page and waits for its fonts. */
 export async function open(page: Page, url: string) {
@@ -29,6 +46,9 @@ export async function axeViolations(page: Page) {
     });
 }
 
+/** The end panel, which takes the place of the keyboard. */
+export const panel = (page: Page) => page.locator('[data-tight]');
+
 export const pieces = (page: Page) => page.locator('[data-state]');
 
 export async function boxOf(locator: Locator) {
@@ -48,38 +68,66 @@ export const boxesOf = (locator: Locator) =>
         })
     );
 
-const ANSWERS =
+/** The answers in Portuguese, in the order of the dates. */
+export const ANSWERS =
     readFileSync(path.join(import.meta.dirname, '../src/words/pt.txt'), 'utf8')
         .trim()
         .split('\n\n')[1]
         ?.split('\n') ?? [];
 
-/** What Math.random has to give for this answer. */
-function randomFor(answer: string): number {
-    const position = ANSWERS.indexOf(answer);
+/** What Math.random has to give for this free answer: the daily word is skipped. */
+function randomFor(answer: string, dailyWord = ANSWERS[4]): number {
+    const position = ANSWERS.filter((one) => one !== dailyWord).indexOf(answer);
     if (position === -1) {
-        throw new Error(`${answer} is not an answer`);
+        throw new Error(`${answer} is not drawn`);
     }
-    return (position + 0.5) / ANSWERS.length;
+    return (position + 0.5) / (ANSWERS.length - 1);
 }
 
 const fixRandom = (constant: number) => {
     Math.random = () => constant;
 };
 
-/** Opens a game with this answer: a constant in place of Math.random, which React calls too. */
+/**
+ * Opens free play with this answer: a constant in place of Math.random, which React calls too.
+ * The mode is the last one used, unless the test has already saved a choice.
+ */
 export async function openGame(page: Page, answer = 'LIMÃO') {
     await page.addInitScript(fixRandom, randomFor(answer));
+    await page.addInitScript(() => {
+        try {
+            if (localStorage.getItem('token.choices') === null) {
+                localStorage.setItem('token.choices', '{"version":1,"mode":"free"}');
+            }
+        } catch {
+            // Refused by the test: the daily word opens.
+        }
+    });
     await open(page, './');
 }
 
-/** Chooses the answer of the next game. */
-export const nextAnswer = (page: Page, answer: string) =>
-    page.evaluate(fixRandom, randomFor(answer));
+/** The date of an answer: the first one is of 2027-01-01. */
+export function dateOf(answer: string): string {
+    const position = ANSWERS.indexOf(answer);
+    if (position === -1) {
+        throw new Error(`${answer} is not an answer`);
+    }
+    return new Date(Date.UTC(2027, 0, 1 + position)).toISOString().slice(0, 10);
+}
 
-/** Opens a game where every animation waits at its start until `reach` or `finish`. */
-export async function openHeld(page: Page, answer?: string) {
-    await page.addInitScript(() => {
+/** Opens the page at this instant: the daily word, unless the test has saved another mode. */
+export async function openDaily(page: Page, clock = `${dateOf('LIMÃO')}T12:00:00`) {
+    await page.clock.install({ time: inBrasilia(clock) });
+    await open(page, './');
+}
+
+/** Chooses the answer of the next free game. The daily word is that of `NOW`, or the one given. */
+export const nextAnswer = (page: Page, answer: string, dailyWord?: string) =>
+    page.evaluate(fixRandom, randomFor(answer, dailyWord));
+
+/** From the next page on, every animation waits at its start until `reach` or `finish`. */
+export const holdAnimations = (page: Page) =>
+    page.addInitScript(() => {
         // eslint-disable-next-line @typescript-eslint/unbound-method
         const { animate } = Element.prototype;
         Element.prototype.animate = function (...options) {
@@ -88,6 +136,10 @@ export async function openHeld(page: Page, answer?: string) {
             return animation;
         };
     });
+
+/** Opens a free game with its animations held. */
+export async function openHeld(page: Page, answer?: string) {
+    await holdAnimations(page);
     await openGame(page, answer);
 }
 
@@ -148,11 +200,14 @@ export async function send(page: Page, ...words: string[]) {
 export const screenKey = (page: Page, name: string) =>
     page.getByRole('button', { name, exact: true });
 
-/** Reaches a control as a player does. */
-export async function tabTo(page: Page, name: string) {
+/**
+ * Reaches a control as a player does. `Shift+Tab` for one before the pointer: at the end of the
+ * page Tab leaves it, which cancels a press going on.
+ */
+export async function tabTo(page: Page, name: string, key: 'Tab' | 'Shift+Tab' = 'Tab') {
     const control = screenKey(page, name);
     for (let press = 0; press < 40; press++) {
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(key);
         if (await control.evaluate((element) => element === document.activeElement)) {
             return;
         }

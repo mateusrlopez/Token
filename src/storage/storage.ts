@@ -3,20 +3,25 @@ import type { Game } from '../game';
 /** The version of every entry. */
 const VERSION = 1;
 
-const GAME = 'token.game.free.pt';
+const GAMES = { daily: 'token.game.daily.pt', free: 'token.game.free.pt' };
 /** The script of index.html reads it too, and has to accept the same themes. */
 const CHOICES = 'token.choices';
 
 export type Theme = 'dark' | 'light';
 
+export type Mode = keyof typeof GAMES;
+
 /** What the player chose. Without a theme, it follows the system. */
 export interface Choices {
     readonly theme?: Theme;
+    readonly mode?: Mode;
 }
 
 export interface SavedGame {
     /** Tells this game apart from every other. */
     readonly id: string;
+    /** The date of a daily game, in Brasília: `2027-01-05`. A free game has none. */
+    readonly date?: string;
     readonly game: Game;
 }
 
@@ -34,15 +39,24 @@ const isObject = (value: unknown): value is Fields => typeof value === 'object' 
 const isWord = (value: unknown): value is string =>
     typeof value === 'string' && value === value.normalize('NFC').toUpperCase();
 
-function choicesOf({ theme }: Fields): Choices | null {
-    if (theme === undefined) {
-        return {};
+/** A choice that is not valid counts as absent, and the others are kept. */
+const choicesOf = ({ theme, mode }: Fields): Choices => ({
+    ...(theme === 'dark' || theme === 'light' ? { theme } : {}),
+    ...(mode === 'daily' || mode === 'free' ? { mode } : {}),
+});
+
+/** Whether it is a date that exists, such as `2027-01-05`. */
+function isDate(value: unknown): value is string {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
     }
-    return theme === 'dark' || theme === 'light' ? { theme } : null;
+    // Some browsers take February 30 for March 2.
+    const time = Date.parse(value);
+    return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
 }
 
 /** Whether the game can be played is up to `session`. */
-function gameOf({ id, game }: Fields): SavedGame | null {
+function gameOf(mode: Mode, { id, date, game }: Fields): SavedGame | null {
     if (typeof id !== 'string' || id === '' || !isObject(game)) {
         return null;
     }
@@ -55,7 +69,11 @@ function gameOf({ id, game }: Fields): SavedGame | null {
     ) {
         return null;
     }
-    return { id, game: { answer, guesses, gaveUp } };
+    const saved = { id, game: { answer, guesses, gaveUp } };
+    if (mode === 'free') {
+        return saved;
+    }
+    return isDate(date) ? { ...saved, date } : null;
 }
 
 function parse(text: string): unknown {
@@ -89,7 +107,8 @@ function write(name: string, saved: object): boolean {
     }
 }
 
-export const readGame = () => read(GAME, gameOf);
-export const writeGame = ({ id, game }: SavedGame) => write(GAME, { id, game });
+export const readGame = (mode: Mode) => read(GAMES[mode], (fields) => gameOf(mode, fields));
+export const writeGame = (mode: Mode, { id, date, game }: SavedGame) =>
+    write(GAMES[mode], { id, date, game });
 export const readChoices = () => read(CHOICES, choicesOf);
-export const writeChoices = ({ theme }: Choices) => write(CHOICES, { theme });
+export const writeChoices = ({ theme, mode }: Choices) => write(CHOICES, { theme, mode });

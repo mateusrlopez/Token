@@ -231,18 +231,18 @@ test('a message closes when touched, and Tab does not reach it', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test.each([true, false])('the title of the end panel takes the focus: %s', (arriving) => {
+test.each(['end', 'opening', 'switch'] as const)('the title of the end panel: %s', (reason) => {
     Element.prototype.scrollIntoView = vi.fn();
     render(
         <EndPanel
             title={{ line: 'A palavra era', large: 'LIMÃO' }}
-            arriving={arriving}
-            playAgain="Jogar de novo"
-            onPlayAgain={vi.fn()}
+            reason={reason}
+            button="Jogar de novo"
+            onButton={vi.fn()}
         />
     );
     const title = screen.getByRole('heading', { name: 'A palavra era LIMÃO' });
-    expect(document.activeElement === title).toBe(arriving);
+    expect(document.activeElement === title).toBe(reason === 'end');
 });
 
 describe('the label of an icon button', () => {

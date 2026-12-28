@@ -60,3 +60,22 @@ test('a saved game with one guess appears still when the words arrive', () => {
     rerender(game('one', 1));
     expect(result.current.busy).toBe(false);
 });
+
+test('letters of another game do not hop, with as many guesses', () => {
+    const animate = vi.fn(() => ({ cancel: () => undefined }));
+    const row = document.createElement('div');
+    row.append(...Array.from({ length: 5 }, () => document.createElement('div')));
+    for (const piece of row.children) {
+        Object.assign(piece, { animate, getAnimations: () => [] });
+    }
+    const element = document.createElement('div');
+    element.append(row);
+    Object.assign(element, { getAnimations: () => [] });
+    const { rerender } = renderHook((now: Game) => useBoardMotion(now, { current: element }), {
+        initialProps: { ...game('one', 0), typed: 'M' },
+    });
+    rerender({ ...game('other', 0), typed: 'LIM' });
+    expect(animate).not.toHaveBeenCalled();
+    rerender({ ...game('other', 0), typed: 'LIMA' });
+    expect(animate).toHaveBeenCalledTimes(1);
+});

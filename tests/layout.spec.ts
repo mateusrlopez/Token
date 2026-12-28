@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { STATES, boxOf, boxesOf, open, pieces } from './helpers';
+import { STATES, boxOf, boxesOf, open, openDaily, panel, send, pieces, test } from './helpers';
 
 const LETTERS = /^[A-Z]$/;
 const ICON_BUTTONS = ['Idioma: PT, português', 'Usar tema escuro', 'Estatísticas', 'Como jogar'];
@@ -171,6 +171,19 @@ test.describe('safe areas', () => {
             }
         });
     }
+
+    test('the end panel has 10 px under it, besides them', async ({ page }) => {
+        await page.setViewportSize({ width: 740, height: 360 });
+        const session = await page.context().newCDPSession(page);
+        await session.send('Emulation.setSafeAreaInsetsOverride', {
+            insets: { bottom: 21, left: 47, right: 47 },
+        });
+        await openDaily(page);
+        await send(page, 'LIMAO');
+        await expect(page.locator('main h2')).toBeFocused();
+        const { bottom } = await boxOf(panel(page));
+        expect(Math.abs(360 - 21 - 10 - bottom)).toBeLessThanOrEqual(0.5);
+    });
 });
 
 test('nothing changes size when the font does not load', async ({ page }) => {

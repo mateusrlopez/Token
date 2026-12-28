@@ -210,14 +210,13 @@ export function StatesPage() {
                 </div>
             </Section>
 
-            {/* Covered, or this page would scroll to them. */}
+            {/* With the reason that neither moves this page nor takes the focus. */}
             <Section title="End panel, won">
                 <EndPanel
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
-                    arriving={false}
-                    covered
-                    playAgain="Jogar de novo"
-                    onPlayAgain={doNothing}
+                    reason="switch"
+                    button="Jogar de novo"
+                    onButton={doNothing}
                 />
             </Section>
 
@@ -225,10 +224,51 @@ export function StatesPage() {
                 <EndPanel
                     title={{ line: 'A palavra era', large: 'LIMÃO' }}
                     word
-                    arriving={false}
-                    covered
-                    playAgain="Jogar de novo"
-                    onPlayAgain={doNothing}
+                    reason="switch"
+                    button="Jogar de novo"
+                    onButton={doNothing}
+                />
+            </Section>
+
+            <Section title="End panel, daily word, won">
+                <EndPanel
+                    title={{ line: 'Você acertou em', large: '4 tentativas' }}
+                    reason="switch"
+                    note="Próxima palavra em 04:12:36"
+                    button={null}
+                    onButton={doNothing}
+                />
+            </Section>
+
+            <Section title="End panel, daily word, lost">
+                <EndPanel
+                    title={{ line: 'A palavra era', large: 'LIMÃO' }}
+                    word
+                    reason="switch"
+                    note="Próxima palavra em 04:12:36"
+                    button={null}
+                    onButton={doNothing}
+                />
+            </Section>
+
+            <Section title="End panel, new word, won">
+                <EndPanel
+                    title={{ line: 'Você acertou em', large: '4 tentativas' }}
+                    reason="switch"
+                    note="A palavra de hoje já chegou"
+                    button="Jogar agora"
+                    onButton={doNothing}
+                />
+            </Section>
+
+            <Section title="End panel, new word, lost">
+                <EndPanel
+                    title={{ line: 'A palavra era', large: 'LIMÃO' }}
+                    word
+                    reason="switch"
+                    note="A palavra de hoje já chegou"
+                    button="Jogar agora"
+                    onButton={doNothing}
                 />
             </Section>
 

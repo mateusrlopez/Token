@@ -17,6 +17,11 @@ export interface Texts {
         /** The line above the answer. */
         lost: string;
         playAgain: string;
+        /** Under the end of a daily game: the time in hours, minutes and seconds. */
+        nextWord: (time: string) => string;
+        /** In the place of that time, once the date has changed, and its button. */
+        newWord: string;
+        playNow: string;
     };
     /** The notice that the browser does not save. */
     notSaving: { title: string; text: string; close: string };

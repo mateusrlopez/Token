@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { STATES, axeViolations, open } from './helpers';
+import { expect } from '@playwright/test';
+import { STATES, axeViolations, open, test } from './helpers';
 
 const sizes = [
     { width: 320, height: 568 },

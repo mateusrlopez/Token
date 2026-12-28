@@ -9,8 +9,13 @@
     margin: 0 auto;
     padding: 0 4px;
     text-align: center;
-    /* The page stops with the panel out of the safe area. */
-    scroll-margin-bottom: env(safe-area-inset-bottom, 0px);
+    /* The page stops with this room under the panel, which the page frame has. */
+    scroll-margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+/* A loss of the daily word needs the room. */
+.panel[data-tight='true'] {
+    gap: 12px;
 }
 
 .title {
@@ -31,11 +36,27 @@
 
 .large {
     display: block;
-    margin-top: 7px;
+    margin-top: 3px;
     font-size: 42px;
     line-height: 1;
 }
 
 .large[data-word='true'] {
+    /* For the accents. */
+    margin-top: 7px;
     letter-spacing: 0.04em;
+}
+
+.note {
+    margin: 4px 0 0;
+    color: var(--soft-text);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The room of the button, also while there is none, so that the texts never move. */
+.place {
+    height: 48px;
 }

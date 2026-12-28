@@ -120,10 +120,15 @@ export function useBoardMotion(
         };
     }, [board, busy, waving, row, won]);
 
-    const before = useRef({ row, typed, refusal });
+    const before = useRef({ id, row, typed, refusal });
     useLayoutEffect(() => {
         const last = before.current;
-        before.current = { row, typed, refusal };
+        before.current = { id, row, typed, refusal };
+        if (id !== last.id) {
+            // Another game appears still: what moves is of the one that was here.
+            stop(board.current?.getAnimations({ subtree: true }) ?? []);
+            return;
+        }
         const current = board.current?.children[row];
         if (!current || row !== last.row) {
             return;
@@ -146,7 +151,7 @@ export function useBoardMotion(
             stop(current.getAnimations());
             move(current, SHAKE);
         }
-    }, [board, row, typed, refusal, reduced]);
+    }, [board, id, row, typed, refusal, reduced]);
 
     // A motion going on when the device asks for none.
     useLayoutEffect(() => {

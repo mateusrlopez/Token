@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
     STATES,
@@ -11,13 +11,17 @@ import {
     finish,
     nextAnswer,
     open,
+    openDaily,
     openGame,
     openHeld,
+    panel,
     pieces,
     screenKey,
     send,
     tabTo,
     type,
+    test,
+    stopClock,
 } from './helpers';
 
 test.use({ viewport: { width: 375, height: 740 }, colorScheme: 'light' });
@@ -40,7 +44,7 @@ const background = (page: Page) =>
 const scrollOf = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 /** The end panel is whole in the visible area, as when it touches its lower edge. */
 const expectPanelWhole = async (page: Page) => {
-    const { y, bottom } = await boxOf(title(page).locator('..'));
+    const { y, bottom } = await boxOf(panel(page));
     expect(y).toBeGreaterThanOrEqual(0);
     expect(bottom).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
 };
@@ -123,9 +127,8 @@ function errorsOf(page: Page) {
 
 /** A game whose clock moves only with `runFor`, and whose notice opens with a guess. */
 async function openWithClock(page: Page) {
-    await page.clock.install({ time: 0 });
     await openGame(page);
-    await page.clock.pauseAt(3_600_000);
+    await stopClock(page);
     await refuseWriting(page);
 }
 
@@ -163,10 +166,9 @@ test.describe('AC-DATA-02: a reload', () => {
             const board = await boardOf(page);
             const { id } = await savedGame(page);
 
-            await page.clock.install({ time: 0 });
             await page.goto('about:blank');
             await openGame(page);
-            await page.clock.pauseAt(3_600_000);
+            await stopClock(page);
             await reload(page);
             await expect(title(page)).toHaveText(text);
             expect(await boardOf(page)).toEqual(board);
@@ -210,7 +212,8 @@ test.describe('AC-DATA-02: a reload', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 740, height: 360 });
-        await openGame(page);
+        // With the choices refused, the mode is the one of a first visit.
+        await openDaily(page);
         await send(page, 'LIMAO');
         await page.addInitScript((refused) => {
             // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -368,6 +371,8 @@ test.describe('with motion', () => {
             });
             await theme(page).click();
             await expect(notice(page)).toBeAttached();
+            // Its text is the first in this weight of the font, and may break in other places.
+            await page.evaluate(() => document.fonts.ready);
             const box = await boxOf(sheet(page));
             // How much of it is still below the page: the curve of the mockup, ease-out.
             for (const [time, below] of [
@@ -397,7 +402,6 @@ test.describe('with motion', () => {
             page,
         }) => {
             await page.setViewportSize({ width, height });
-            await page.clock.install({ time: 0 });
             await open(page, STATES);
             await screenKey(page, 'Open the dialog').click();
             const found = await page.evaluate(() =>
@@ -457,7 +461,11 @@ test.describe('AC-DATA-04: what was saved is not accepted', () => {
         });
     }
 
-    for (const text of ['dark', '{"version":2,"theme":"dark"}', '{"version":1,"theme":"blue"}']) {
+    for (const text of [
+        'dark',
+        '{"version":2,"theme":"dark","mode":"free"}',
+        '{"version":1,"theme":"blue","mode":"free"}',
+    ]) {
         test(`choices that are ${text}: the theme of the system, and the game is kept`, async ({
             page,
         }) => {
@@ -466,6 +474,10 @@ test.describe('AC-DATA-04: what was saved is not accepted', () => {
             await send(page, 'MILHO');
             await put(page, CHOICES, text);
             await reload(page);
+            if (!text.includes('blue')) {
+                await expectBoard(page);
+                await screenKey(page, 'Jogo livre').click();
+            }
             await expectBoard(page, 'MILHO');
             expect(await background(page)).toBe(LIGHT);
             await expect(theme(page)).toHaveAccessibleName('Usar tema escuro');
@@ -477,7 +489,7 @@ test.describe('AC-DATA-04: what was saved is not accepted', () => {
 test.describe('AC-PREF-03 and AC-PREF-04: the theme', () => {
     test('follows the system until the button, and then keeps the choice', async ({ page }) => {
         await openGame(page);
-        expect(await entry(page, CHOICES)).toBeNull();
+        expect(await entry(page, CHOICES)).toEqual({ version: 1, mode: 'free' });
         await page.emulateMedia({ colorScheme: 'dark' });
         expect(await background(page)).toBe(DARK);
         await page.emulateMedia({ colorScheme: 'light' });
@@ -488,7 +500,11 @@ test.describe('AC-PREF-03 and AC-PREF-04: the theme', () => {
         await theme(page).click();
         await expect(theme(page)).toHaveAccessibleName('Usar tema escuro');
         // Now chosen, and equal to that of the system, which then changes.
-        expect(await entry(page, CHOICES)).toEqual({ version: 1, theme: 'light' });
+        expect(await entry(page, CHOICES)).toEqual({
+            version: 1,
+            theme: 'light',
+            mode: 'free',
+        });
         await page.emulateMedia({ colorScheme: 'dark' });
         expect(await background(page)).toBe(LIGHT);
         await reload(page);
@@ -521,7 +537,8 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
     test('even to read: one notice, and the game can be played to the end', async ({ page }) => {
         const errors = errorsOf(page);
         await refuseAll(page);
-        await openGame(page);
+        // With no choice read, the daily word opens.
+        await openDaily(page);
         await expect(notice(page)).toHaveAccessibleName('Não é possível salvar seu progresso');
         await expect(notice(page)).toHaveAccessibleDescription(/a partida se perde ao fechar/);
         await expect(close(page)).toBeFocused();
@@ -536,10 +553,18 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         expect(await background(page)).toBe(DARK);
         await send(page, 'MILHO', 'LIMAO');
         await expect(title(page)).toBeFocused();
+        // One notice for both modes, each with its game in memory.
+        await nextAnswer(page, 'SABIÁ', 'LIMÃO');
+        await screenKey(page, 'Jogo livre').click();
+        await expectBoard(page);
+        await send(page, 'SABIA');
+        await expect(title(page)).toBeFocused();
         await page.waitForTimeout(500);
         await again(page).click();
         await send(page, 'MILHO');
         await expectBoard(page, 'MILHO');
+        await screenKey(page, 'Palavra do dia').click();
+        await expectBoard(page, 'MILHO', 'LIMÃO');
         await expect(notice(page)).toHaveCount(0);
         expect(errors).toEqual([]);
 
@@ -623,7 +648,7 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await page.clock.runFor(500);
         await page.keyboard.press('Enter');
         await expect(title(page)).toBeFocused();
-        const { bottom } = await boxOf(title(page).locator('..'));
+        const { bottom } = await boxOf(panel(page));
         expect(bottom).toBeLessThanOrEqual(360);
         expect(await scrollOf(page)).toBeGreaterThan(0);
         await page.keyboard.press('Enter');

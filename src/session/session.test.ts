@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { startGame, statusOf, type Game } from '../game';
 import type { Words } from '../words';
 import { letterOf } from '.';
-import { canBePlayed, newGame, reduce, type Play } from './state';
+import { canBePlayed, draw, newGame, reduce, type Play } from './state';
 
 const FORMS: Record<string, string> = { AUDIO: 'ÁUDIO', LIMAO: 'LIMÃO', SABIA: 'SABIA' };
 const words: Words = {
@@ -93,6 +93,29 @@ describe('a game being played', () => {
             game: { answer: 'SABIÁ', guesses: [] },
         });
     });
+});
+
+describe('AC-MODE-06: the draw of free play', () => {
+    const answers = ['A', 'B', 'C', 'D', 'E'];
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    test.each([0, 2, 4])(
+        'never gives the daily word, at %i, and gives each of the others once',
+        (skipped) => {
+            // The middle of each of the equal parts, one for each of the other answers.
+            const drawn = [0.125, 0.375, 0.625, 0.875].map((random) => {
+                const once = vi.spyOn(Math, 'random').mockReturnValue(random);
+                once.mockClear();
+                const answer = draw(answers, skipped);
+                expect(once).toHaveBeenCalledTimes(1);
+                return answer;
+            });
+            expect(drawn).toEqual(answers.filter((_, position) => position !== skipped));
+        }
+    );
 });
 
 describe('a saved game', () => {

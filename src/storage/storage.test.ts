@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readChoices, readGame, writeChoices, writeGame } from '.';
 
 const GAME = 'token.game.free.pt';
+const DAILY = 'token.game.daily.pt';
 const CHOICES = 'token.choices';
 
 const saved = {
     id: 'one',
     game: { answer: 'LIMÃO', guesses: ['ÁUDIO', 'MILHO'], gaveUp: false },
 };
+const daily = { ...saved, id: 'two', date: '2027-01-05' };
 const nothing = { saved: null, refused: false };
 
 beforeEach(() => {
@@ -22,18 +24,27 @@ afterEach(() => {
 const entry = (name: string) => JSON.parse(localStorage.getItem(name) ?? 'null') as unknown;
 
 test('AC-DATA-01: the entries have the approved names and form', () => {
-    expect(writeGame(saved)).toBe(true);
+    expect(writeGame('free', saved)).toBe(true);
     expect(entry(GAME)).toEqual({ version: 1, ...saved });
     expect(writeChoices({ theme: 'dark' })).toBe(true);
     expect(entry(CHOICES)).toEqual({ version: 1, theme: 'dark' });
-    expect(localStorage).toHaveLength(2);
+    expect(writeGame('daily', daily)).toBe(true);
+    expect(entry(DAILY)).toEqual({ version: 1, ...daily });
+    expect(localStorage).toHaveLength(3);
 
-    expect(readGame()).toEqual({ saved, refused: false });
+    expect(readGame('free')).toEqual({ saved, refused: false });
+    expect(readGame('daily')).toEqual({ saved: daily, refused: false });
     expect(readChoices()).toEqual({ saved: { theme: 'dark' }, refused: false });
+
+    const both = { theme: 'light', mode: 'free' } as const;
+    expect(writeChoices(both)).toBe(true);
+    expect(entry(CHOICES)).toEqual({ version: 1, ...both });
+    expect(readChoices()).toEqual({ saved: both, refused: false });
 });
 
 test('with nothing saved, there is nothing, and nothing is refused', () => {
-    expect(readGame()).toEqual(nothing);
+    expect(readGame('free')).toEqual(nothing);
+    expect(readGame('daily')).toEqual(nothing);
     expect(readChoices()).toEqual(nothing);
 });
 
@@ -57,27 +68,47 @@ describe('AC-DATA-04: an entry that is not accepted counts as absent', () => {
         ['loose accents', { version: 1, id: 'one', game: { ...game, answer: 'LIMA\u0303O' } }],
     ])('game: %s', (_, value) => {
         localStorage.setItem(GAME, JSON.stringify(value));
-        expect(readGame()).toEqual(nothing);
+        expect(readGame('free')).toEqual(nothing);
     });
 
     test.each<[string, unknown]>([
         ['another version', { version: 2, theme: 'dark' }],
-        ['an unknown theme', { version: 1, theme: 'blue' }],
         ['null', null],
     ])('choices: %s', (_, value) => {
         localStorage.setItem(CHOICES, JSON.stringify(value));
         expect(readChoices()).toEqual(nothing);
     });
 
+    test.each<[string, unknown]>([
+        ['no date', undefined],
+        ['a number', 20270105],
+        ['a date that does not exist', '2027-02-30'],
+        ['a month that does not exist', '2027-13-01'],
+        ['another form', '2027-1-5'],
+        ['an instant', '2027-01-05T00:00Z'],
+    ])('daily game: %s', (_, date) => {
+        localStorage.setItem(DAILY, JSON.stringify({ version: 1, ...daily, date }));
+        expect(readGame('daily')).toEqual(nothing);
+    });
+
+    test.each<[object, object]>([
+        [{ theme: 'blue', mode: 'free' }, { mode: 'free' }],
+        [{ theme: 'dark', mode: 'weekly' }, { theme: 'dark' }],
+        [{ theme: 1, mode: null }, {}],
+    ])('one choice of %j does not lose the other', (choices, accepted) => {
+        localStorage.setItem(CHOICES, JSON.stringify({ version: 1, ...choices }));
+        expect(readChoices()).toEqual({ saved: accepted, refused: false });
+    });
+
     test('not JSON', () => {
         localStorage.setItem(GAME, '{"version":1');
         localStorage.setItem(CHOICES, 'dark');
-        expect(readGame()).toEqual(nothing);
+        expect(readGame('free')).toEqual(nothing);
         expect(readChoices()).toEqual(nothing);
     });
 });
 
-test('choices without a theme are accepted', () => {
+test('choices without any choice are accepted', () => {
     localStorage.setItem(CHOICES, '{"version":1}');
     expect(readChoices()).toEqual({ saved: {}, refused: false });
 });
@@ -96,16 +127,16 @@ describe('AC-DATA-03: the browser refuses', () => {
                 return refuse();
             },
         });
-        expect(readGame()).toEqual({ saved: null, refused: true });
+        expect(readGame('free')).toEqual({ saved: null, refused: true });
         expect(readChoices()).toEqual({ saved: null, refused: true });
-        expect(writeGame(saved)).toBe(false);
+        expect(writeGame('free', saved)).toBe(false);
         expect(writeChoices({ theme: 'dark' })).toBe(false);
     });
 
     test('only to write', () => {
-        writeGame(saved);
+        writeGame('free', saved);
         vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
-        expect(readGame()).toEqual({ saved, refused: false });
-        expect(writeGame(saved)).toBe(false);
+        expect(readGame('free')).toEqual({ saved, refused: false });
+        expect(writeGame('free', saved)).toBe(false);
     });
 });
