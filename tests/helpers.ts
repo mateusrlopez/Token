@@ -200,11 +200,14 @@ export async function send(page: Page, ...words: string[]) {
 export const screenKey = (page: Page, name: string) =>
     page.getByRole('button', { name, exact: true });
 
-/** Reaches a control as a player does. */
-export async function tabTo(page: Page, name: string) {
+/**
+ * Reaches a control as a player does. `Shift+Tab` for one before the pointer: at the end of the
+ * page Tab leaves it, which cancels a press going on.
+ */
+export async function tabTo(page: Page, name: string, key: 'Tab' | 'Shift+Tab' = 'Tab') {
     const control = screenKey(page, name);
     for (let press = 0; press < 40; press++) {
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(key);
         if (await control.evaluate((element) => element === document.activeElement)) {
             return;
         }

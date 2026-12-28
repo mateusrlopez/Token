@@ -367,10 +367,12 @@ test.describe('a press going on when another board comes', () => {
     for (const key of ['Q', 'Apagar letra'] as const) {
         test(`"${key}" held while the physical keyboard switches`, async ({ page }) => {
             await openBoth(page);
+            // Backspace held would delete by itself.
+            await stopAt(page, '18:00:00');
             await screenKey(page, key).hover();
             await page.mouse.down();
+            await tabTo(page, 'Jogo livre', 'Shift+Tab');
             await expect(screenKey(page, key)).toHaveAttribute('data-pressed', 'true');
-            await tabTo(page, 'Jogo livre');
             await page.keyboard.press('Enter');
             await expectBoard(page, 'ÁUDIO', 'CAMP');
             await expect(screenKey(page, key)).toHaveAttribute('data-pressed', 'false');
@@ -414,7 +416,7 @@ test.describe('a press going on when another board comes', () => {
         await free(page).click();
         await again(page).hover();
         await page.mouse.down();
-        await tabTo(page, 'Palavra do dia');
+        await tabTo(page, 'Palavra do dia', 'Shift+Tab');
         await page.keyboard.press('Enter');
         await expect(playNow(page)).toBeVisible();
         await page.mouse.up();
