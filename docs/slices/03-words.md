@@ -4,7 +4,7 @@
 
 **Criteria:** AC-GAME-08. Partial, shown on the screen in slice 05: AC-GAME-03, AC-PT-02, AC-PT-03
 
-**Modules it may change:** `tools/words/`, `src/words/`. In small additions: `package.json` (script `words`), `public/licenses/`, `tests/`, configuration, the documents as below.
+**Modules it may change:** `tools/words/`, `src/words/`. In small additions: `package.json` (script `words`), `public/licenses/`, `tests/`, configuration, documents.
 
 **Read:** [ADR 0003](../adr/0003-word-lists.md). [Requirements](../requirements.md): Terms, GAME, PT. [Architecture](../architecture.md): Modules, Flows (daily word), Limits
 
@@ -23,18 +23,18 @@ Words come out in capitals, with composed accents (NFC).
 
 ## Building the lists
 
-- Sources: `fserb/pt-br`, commit `93ba2a6` (`lexico`, `conjugações`, `icf`), and `scowl-2020.12.07.tar.gz` from SourceForge (`english`, `american`, `british` `-words`, up to 70, in ISO-8859-1). Downloaded outside the repository, and refused if their SHA-256 changes
+- Sources: `fserb/pt-br`, commit `93ba2a6` (`lexico`, `conjugações`, `icf`), and `scowl-2020.12.07.tar.gz` from SourceForge (`english`, `american`, `british` `-words`, up to 70, in ISO-8859-1). Kept outside the repository, and refused if their SHA-256 changes
 - Regular forms added in Portuguese: words of `icf` whose base is in `lexico`. Plurals: `-s`; `-es` after r, s, z; `-ns` from m; `-ões`, `-ães` from `-ão`; `-is` from l. Feminines: `-a` from `-o`, and their plurals. About 350
 - By hand, in Portuguese: add the words that belong among the 500 most common of `icf` still refused (`meses`). Remove, from the whole list, what is only a name (`lucas`) or a foreign word in its foreign spelling (`blues`). What is also a Portuguese word or verb form stays (`dance`, from `dançar`), and so does what is adapted (`hotel`). In doubt, it stays
 - Most common form: the lowest score in `icf`, then alphabetical order
-- English words lose their accents: AC-PT-02 is only for Portuguese
+- English words lose their accents
 - The page loads plain text, up to 25,000 bytes (gzip) per language, answers included. Portuguese fits only if they are not repeated among the accepted words
 
 ## Answers
 
-A file kept by hand for each language, 950 to 1,050 words, following the ADR. An answer may be a less common form (`SABIÁ`): other guesses still show `SABIA`.
+A file kept by hand for each language, 950 to 1,050 words, following the ADR. An answer may be a less common form (`SABIÁ`).
 
-1. The implementer chooses them, most common first, then shuffles them once. The tool never reorders them
+1. The implementer chooses them, most common first, and shuffles them once. The tool never reorders them
 2. Before the merge, the reviewer checks the English ones, and the user the Portuguese ones and the words removed by hand, in alphabetical order. A refused answer is replaced in its position
 
 ## Risky cases
@@ -61,7 +61,7 @@ A file kept by hand for each language, 950 to 1,050 words, following the ADR. An
 
 ## Not in this slice
 
-- Typing, messages, the accented row, and drawing an answer: slices 05 and 08
+- Typing, messages, drawing an answer: slices 05 and 08
 - Loading again in real browsers: slice 13
 
 ## Decisions during the work
