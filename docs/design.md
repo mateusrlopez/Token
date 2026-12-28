@@ -78,10 +78,10 @@ Only as an answer to the player. Durations are starting points, to be tuned on t
 | Typing a letter | The piece hops, 12% of its height. Deleting has no motion | 100 ms |
 | Accepted guess | The five pieces turn, from left to right, each one starting before the previous ends, and show the result halfway. Keys change at the end | 450 ms each, one every 200 ms: 1250 ms |
 | Refused guess | The row shakes sideways, up to 6 px each way, while the message appears | 300 ms |
-| Win | After the reveal, the row hops in a wave from left to right, 32% of the height of a piece, with a slight bounce at the end. A 3 px ring in the background color keeps each piece apart from the row above. In the first row, on a small screen, a piece may cover the edge of the mode switch for an instant | 600 ms |
+| Win | After the reveal, the row hops in a wave from left to right, 32% of the height of a piece, with a slight bounce at the end. A 3 px ring in the background color keeps each piece apart from the row above. In the first row, on a small screen, a piece may cover the edge of the mode switch for an instant | 320 ms each, one every 70 ms: 600 ms |
 | Dialog opens | Rises on a phone, fades in on a computer | 200 ms |
 
-**Order after an accepted guess:** the pieces turn, already with accents, then the keys change color, then the wave of a win, then the end panel. Until the wave ends, or the reveal when there is no wave, keys on both keyboards are ignored, looking as usual, and a press begun then does not count later. The outline of the next row appears only when the game is ready for letters again.
+**Order after an accepted guess:** the pieces turn, already with accents, then the keys change color, then the wave of a win, then the end panel. Until the wave ends, or the reveal when there is no wave, keys on both keyboards are ignored, looking as usual, and a press begun then does not count later. A press on the screen not finished when the reveal starts is cancelled. The outline of the next row appears only when the game is ready for letters again.
 
 With reduced motion: no movement. Results and dialogs simply appear, at once.
 
