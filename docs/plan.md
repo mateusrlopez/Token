@@ -12,7 +12,7 @@ One slice at a time. Criteria are listed in the slice that completes them.
 
 | # | Slice | Goal | Depends on | Modules | Criteria | Status |
 |---|---|---|---|---|---|---|
-| 01 | Base | The old app is gone. An empty React page builds, and one command and CI run every check, including module boundaries and size | - | configuration, `src/` root | - | todo |
+| 01 | Base | The old app is gone. An empty React page builds, and one command and CI run every check, including module boundaries and size | - | configuration, `src/` root | - | done (#3) |
 | 02 | Rules | A whole game can be played by calling functions, tested | 01 | `game/` | GAME-01, GAME-04 to 07, PT-01 | todo |
 | 03 | Words | Both lists are built from their sources, and the answers were reviewed | 02 | `tools/words/`, `words/` | GAME-03, GAME-08, PT-02, PT-03 | todo |
 | 04 | Look | Themes, font, pieces, keys and page frame, seen on one page with every state | 01 | `ui/` | UI-02, UI-03 | todo |
