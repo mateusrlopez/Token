@@ -1,0 +1,12 @@
+.board {
+    display: grid;
+    grid-template-columns: repeat(5, var(--piece-size));
+    justify-content: center;
+    gap: 6px 8px;
+}
+
+@media (min-width: 820px) {
+    .board {
+        gap: 10px;
+    }
+}

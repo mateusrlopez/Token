@@ -1,0 +1,31 @@
+/*
+ * The colors of docs/design.md, by role: light first, dark second. No other file has a color.
+ * The theme follows the system, unless data-theme on <html> says which one.
+ */
+:root {
+    color-scheme: light dark;
+
+    --background: light-dark(#f2e6f4, #4a2150);
+    --sunken: light-dark(#e1cde4, #381540);
+    --text: light-dark(#3a1742, #fbeaf6);
+    --soft-text: light-dark(#6a4770, #d9bddc);
+    --key: light-dark(#fffaff, #6d4274);
+    --dot: light-dark(#9a759f, #a077a7);
+    --veil: light-dark(rgb(58 23 66 / 60%), rgb(36 11 42 / 80%));
+    --piece: light-dark(#4a2150, #fbeaf6);
+    --on-piece: light-dark(#fbeaf6, #4a2150);
+    --correct: light-dark(#0d7550, #8be3bd);
+    --on-correct: light-dark(#ffffff, #2b1030);
+    --misplaced: #c28500;
+    --on-misplaced: #ffffff;
+    --shade: #000000;
+    --on-absent: light-dark(#6a4770, #c7a6cb);
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}

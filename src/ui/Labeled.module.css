@@ -1,0 +1,20 @@
+.label {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 2;
+    padding: 8px 12px;
+    border-radius: 99px;
+    background: var(--piece);
+    color: var(--on-piece);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.label[data-side='above'] {
+    top: auto;
+    bottom: calc(100% + 6px);
+}

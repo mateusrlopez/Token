@@ -1,0 +1,45 @@
+.key {
+    --surface: var(--key);
+    --on-surface: var(--text);
+    --outline-offset: 0;
+
+    flex: 1 1 0;
+    height: 48px;
+    border-radius: 9px;
+    font-size: 19px;
+}
+
+.key[data-mark='correct'] {
+    --surface: var(--correct);
+    --on-surface: var(--on-correct);
+}
+
+.key[data-mark='misplaced'] {
+    --surface: var(--misplaced);
+    --on-surface: var(--on-misplaced);
+    --mix: var(--shade);
+}
+
+.key[data-mark='misplaced']::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 1.5px solid currentColor;
+    border-radius: 7px;
+}
+
+.key[data-mark='absent'] {
+    --surface: var(--sunken);
+    --on-surface: var(--on-absent);
+}
+
+.wide {
+    flex-grow: 1.7;
+    font-size: 13px;
+}
+
+@media (min-width: 820px) {
+    .wide {
+        font-size: 16px;
+    }
+}

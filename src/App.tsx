@@ -1,7 +1,5 @@
+import { GamePage } from './ui';
+
 export function App() {
-    return (
-        <main>
-            <h1>Token</h1>
-        </main>
-    );
+    return <GamePage />;
 }
