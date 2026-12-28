@@ -9,8 +9,8 @@
     margin: 0 auto;
     padding: 0 4px;
     text-align: center;
-    /* The page stops with the panel out of the safe area. */
-    scroll-margin-bottom: env(safe-area-inset-bottom, 0px);
+    /* The page stops with this room under the panel, which the page frame has. */
+    scroll-margin-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
 
 /* A loss of the daily word needs the room. */

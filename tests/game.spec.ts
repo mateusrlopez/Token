@@ -675,9 +675,9 @@ test.describe('on a phone on its side, 740 x 360', () => {
         await expect(title(page)).toBeFocused();
         const box = await boxOf(panel(page));
         expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(box.bottom).toBeLessThanOrEqual(360);
-        // Just enough, and no more.
-        expect(box.bottom).toBeGreaterThan(358);
+        // Just enough, with 10 px under it, and no more.
+        expect(box.bottom).toBeLessThanOrEqual(350.5);
+        expect(box.bottom).toBeGreaterThan(348);
     });
 });
 

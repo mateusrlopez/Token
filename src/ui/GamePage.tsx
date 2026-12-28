@@ -75,7 +75,7 @@ export function GamePage() {
     const { busy } = motion;
     // The notice waits for the reveal and for the wave of a win.
     const noticeOpen = game.savingRefused && !busy;
-    usePhysicalKeyboard(status === 'playing' || busy, noticeOpen, busy ? doNothing : press);
+    usePhysicalKeyboard(status === 'playing' || busy, noticeOpen, id, busy ? doNothing : press);
 
     // Only the game that was going on here can end: a saved one opens with its end panel, and so
     // does the one of the other mode.

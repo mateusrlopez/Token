@@ -403,6 +403,67 @@ test.describe('a press going on when another board comes', () => {
         });
     }
 
+    /** Backspace held on the physical keyboard, going on from `down`. */
+    const repeat = async (page: Page, times: number) => {
+        for (let time = 0; time < times; time++) {
+            await page.keyboard.down('Backspace');
+        }
+    };
+
+    test('the physical Backspace held while the mouse switches, there and back', async ({
+        page,
+    }) => {
+        await openBoth(page);
+        await type(page, 'MP');
+        // As when the window loses the focus: the page never hears of a release.
+        await page.evaluate(() => {
+            window.addEventListener(
+                'keyup',
+                (event) => {
+                    event.stopImmediatePropagation();
+                },
+                true
+            );
+        });
+        await repeat(page, 2);
+        await expectBoard(page, 'MILHO', 'LI');
+        await free(page).click();
+        await expectBoard(page, 'ÁUDIO', 'CAMP');
+        await repeat(page, 3);
+        await expectBoard(page, 'ÁUDIO', 'CAMP');
+        await daily(page).click();
+        await repeat(page, 3);
+        await expectBoard(page, 'MILHO', 'LI');
+        await free(page).click();
+        await repeat(page, 1);
+        await expectBoard(page, 'ÁUDIO', 'CAMP');
+
+        // A new press works at once, and repeats.
+        await page.keyboard.up('Backspace');
+        await repeat(page, 1);
+        await expectBoard(page, 'ÁUDIO', 'CAM');
+        await repeat(page, 2);
+        await expectBoard(page, 'ÁUDIO', 'C');
+        await daily(page).click();
+        await expectBoard(page, 'MILHO', 'LI');
+    });
+
+    test('the physical Backspace held while the date replaces the board', async ({ page }) => {
+        await openDaily(page);
+        await stopAt(page, '23:59:59');
+        await type(page, 'LIMPO');
+        await repeat(page, 2);
+        await expectBoard(page, 'LIM');
+        await page.clock.runFor(1000);
+        await expectBoard(page);
+        await type(page, 'ABC');
+        await repeat(page, 2);
+        await expectBoard(page, 'ABC');
+        await page.keyboard.up('Backspace');
+        await repeat(page, 2);
+        await expectBoard(page, 'A');
+    });
+
     test('on the button of a panel, while the keyboard switches to the other panel', async ({
         page,
     }) => {
@@ -793,6 +854,19 @@ test.describe('AC-MODE-05: the date changes with guesses', () => {
         });
     }
 
+    test('a saved game of a later date is replaced when the page loads', async ({ page }) => {
+        await openDaily(page);
+        const game = { answer: wordAfter(1), guesses: ['ÁUDIO'], gaveUp: false };
+        await put(page, DAILY, { version: 1, id: 'one', date: TOMORROW, game });
+        await reload(page);
+        await ready(page);
+        await expectBoard(page);
+        expect(await entry(page, DAILY)).toMatchObject({
+            date: TODAY,
+            game: { answer: 'LIMÃO', guesses: [] },
+        });
+    });
+
     test('one never shown since the page loaded is replaced when it is', async ({ page }) => {
         await openDaily(page);
         await send(page, 'MILHO');
@@ -829,6 +903,19 @@ test.describe('AC-MODE-09: a board without guesses', () => {
         await isOfTomorrow(page);
         await send(page, plain(wordAfter(1)));
         await expect(title(page)).toHaveText('Você acertou em 1 tentativa');
+    });
+
+    test('moves to the word of an earlier date when the clock goes back', async ({ page }) => {
+        await openDaily(page);
+        await stopAt(page, '13:00:00');
+        await type(page, 'LIM');
+        await setClock(page, '13:00:00', YESTERDAY);
+        await page.clock.runFor(1000);
+        await expectBoard(page);
+        expect(await entry(page, DAILY)).toMatchObject({
+            date: YESTERDAY,
+            game: { answer: wordAfter(-1), guesses: [] },
+        });
     });
 
     test('when the page becomes visible again', async ({ page }) => {
@@ -955,6 +1042,18 @@ test('AC-DATA-03: both games in memory, with one notice', async ({ page }) => {
 test.describe('on a touch screen', () => {
     test.use({ hasTouch: true });
 
+    test('the physical Backspace held while a touch switches', async ({ page }) => {
+        await openBoth(page);
+        await page.keyboard.down('Backspace');
+        await expectBoard(page, 'MILHO', 'L');
+        await free(page).tap();
+        await page.keyboard.down('Backspace');
+        await page.keyboard.down('Backspace');
+        await expectBoard(page, 'ÁUDIO', 'CAMP');
+        await daily(page).tap();
+        await expectBoard(page, 'MILHO', 'L');
+    });
+
     test('a double touch on "Jogar agora": one new game, with no letter', async ({ page }) => {
         await openDaily(page);
         await stopAt(page, '23:59:59');
@@ -1016,6 +1115,58 @@ test.describe('fingers, as a touch screen sends them', () => {
 });
 
 test.describe('the look of the end', () => {
+    for (const [width, height] of [
+        [320, 568],
+        [375, 740],
+        [740, 360],
+        [768, 1024],
+        [1200, 760],
+    ] as const) {
+        const scrolls = height === 360;
+        const what = scrolls ? '10 px under the panel' : 'nothing scrolls';
+        test(`${what} at ${String(width)} x ${String(height)}, in both modes`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await openDaily(page);
+            const expectPlace = async () => {
+                await expect(title(page)).toHaveCount(1);
+                const { y, bottom } = await boxOf(panel(page));
+                expect(y).toBeGreaterThanOrEqual(0);
+                if (scrolls) {
+                    // The scroll of some browsers is in whole pixels.
+                    expect(Math.abs(height - bottom - 10)).toBeLessThanOrEqual(0.5);
+                    return;
+                }
+                expect(bottom).toBeLessThanOrEqual(height - 10);
+                expect(await scrollOf(page)).toBe(0);
+                expect(
+                    await page.evaluate(() => {
+                        const { scrollHeight, clientHeight } = document.documentElement;
+                        return scrollHeight - clientHeight;
+                    })
+                ).toBe(0);
+            };
+            const endAndOpenAgain = async (word: string) => {
+                await send(page, word);
+                await expect(title(page)).toBeFocused();
+                await expectPlace();
+                // A browser takes a page loaded again to where it was.
+                await page.evaluate(() => {
+                    window.scrollTo(0, 0);
+                });
+                await reload(page);
+                await expectPlace();
+            };
+            await endAndOpenAgain('LIMAO');
+            await nextAnswer(page, 'SABIÁ', 'LIMÃO');
+            await free(page).click();
+            expect(await scrollOf(page)).toBe(0);
+            await endAndOpenAgain('SABIA');
+            await daily(page).click();
+            await expect(note(page)).toBeVisible();
+            expect(await scrollOf(page)).toBe(0);
+        });
+    }
+
     // Measured in the mockup, from the top of the panel: the title, the note and the button.
     for (const [end, words, heading, line, button] of [
         ['won', ['LIMAO'], [0.1, 67.8], [71.9, 20], [107.9, 48]],

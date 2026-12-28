@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { letterOf } from '../session';
 
 const buttonOf = (target: EventTarget | null) =>
@@ -41,21 +41,36 @@ function usePointerWithoutFocus(covered: boolean) {
  * The only listener of the physical keyboard, except in a dialog, which has its own. `onKey`
  * receives a capital letter, `enter` or `backspace`, except when Enter is for a control reached
  * with Tab. `playing`: a letter is for the game, so it takes the focus from a control, even where
- * `onKey` ignores it. `covered`: a dialog is open, so nothing here is for the page.
+ * `onKey` ignores it. `covered`: a dialog is open, so nothing here is for the page. `board`: which
+ * one receives the keys, so that Backspace held for one never deletes from another.
  */
 export function usePhysicalKeyboard(
     playing: boolean,
     covered: boolean,
+    board: string | null,
     onKey: (key: string) => void
 ) {
     usePointerWithoutFocus(covered);
 
+    /** Whether the last Backspace pressed may still repeat. Its release may never arrive. */
+    const repeats = useRef(false);
+    useLayoutEffect(
+        () => () => {
+            repeats.current = false;
+        },
+        [board]
+    );
+
     useEffect(() => {
-        if (covered) {
-            return;
-        }
         const onKeyDown = (event: KeyboardEvent) => {
             const { key, repeat } = event;
+            if (key === 'Backspace' && !repeat) {
+                // Also under a dialog, which may close before the release.
+                repeats.current = true;
+            }
+            if (covered) {
+                return;
+            }
             const control = focusedControl();
             const activates = key === 'Enter' || key === ' ';
 
@@ -82,7 +97,9 @@ export function usePhysicalKeyboard(
             }
             if (key === 'Backspace') {
                 event.preventDefault();
-                onKey('backspace');
+                if (repeats.current) {
+                    onKey('backspace');
+                }
                 return;
             }
             const letter = letterOf(key);
