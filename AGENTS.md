@@ -16,7 +16,9 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 - **Implementer:** one slice, in its own worktree, only in the modules of its spec.
 - **Reviewer:** another agent, with a clean context. Verifies by running and breaking. Reports, never fixes.
 
-**Agents:** since 2026-12-27 the coordinator may start readers of documents, implementers and reviewers without asking, one at a time, when the process calls for them, and tells the user. Implementers only after the user approved the plan. Any other kind: ask first.
+**Agents:** since 2026-12-27 the coordinator may start readers of documents, implementers and reviewers without asking, when the process calls for them, and tells the user. One at a time for each slice. Implementers only after the user approved the plan. Any other kind: ask first.
+
+**Parallel slices:** slices run in parallel whenever everything they depend on is merged and they share no module (approved on 2026-12-28). Shared files get only small additions. After each merge, the other open branches take in `master` and pass CI again before they merge.
 
 **GitHub:** an implementer may push the branch of its slice and open its pull request. The coordinator may do the same with a `docs/` branch that changes only documents (approved on 2026-12-27). Nobody pushes to `master`, forces a push, or creates tags.
 
