@@ -277,8 +277,8 @@ for (const theme of ['dark', 'light'] as const) {
             }
         });
 
-        test('"Jogar de novo" is a main button', async ({ page }) => {
-            for (const name of ['End panel, won', 'End panel, lost']) {
+        test('"Jogar de novo" and "Jogar agora" are main buttons', async ({ page }) => {
+            for (const name of ['End panel, won', 'End panel, lost', 'End panel, new word, won']) {
                 const style = await styleOf(region(page, name).getByRole('button'));
                 expectColor(style.background, role('piece'), name);
                 expectColor(style.text, role('on piece'), name);
@@ -294,6 +294,13 @@ for (const theme of ['dark', 'light'] as const) {
             await expect(won.getByText('4 tentativas')).toHaveCSS('letter-spacing', 'normal');
             await expect(lost.getByText('A palavra era')).toHaveCSS('font-size', '19px');
             await expect(lost.getByText('LIMÃO')).toHaveCSS('font-size', '42px');
+            // The accents of the answer need more room under the line.
+            await expect(won.getByText('4 tentativas')).toHaveCSS('margin-top', '3px');
+            await expect(lost.getByText('LIMÃO')).toHaveCSS('margin-top', '7px');
+            const note = region(page, 'End panel, daily word, won').getByText('Próxima palavra em');
+            await expect(note).toHaveCSS('font-size', '15px');
+            await expect(note).toHaveCSS('font-weight', '700');
+            expectColor((await styleOf(note)).text, role('soft text'), 'note');
         });
 
         test('the current row has an outline, and a message is not a selected mode', async ({

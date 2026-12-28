@@ -106,15 +106,18 @@ export async function openGame(page: Page, answer = 'LIMÃO') {
     await open(page, './');
 }
 
-/** Opens the daily word on the date of this answer, at noon in Brasília. */
-export async function openDaily(page: Page, answer = 'LIMÃO') {
+/** The date of an answer: the first one is of 2027-01-01. */
+export function dateOf(answer: string): string {
     const position = ANSWERS.indexOf(answer);
     if (position === -1) {
         throw new Error(`${answer} is not an answer`);
     }
-    await page.clock.install({
-        time: inBrasilia('2027-01-01T12:00:00') + position * 86_400_000,
-    });
+    return new Date(Date.UTC(2027, 0, 1 + position)).toISOString().slice(0, 10);
+}
+
+/** Opens the page at this instant: the daily word, unless the test has saved another mode. */
+export async function openDaily(page: Page, clock = `${dateOf('LIMÃO')}T12:00:00`) {
+    await page.clock.install({ time: inBrasilia(clock) });
     await open(page, './');
 }
 
@@ -122,9 +125,9 @@ export async function openDaily(page: Page, answer = 'LIMÃO') {
 export const nextAnswer = (page: Page, answer: string, dailyWord?: string) =>
     page.evaluate(fixRandom, randomFor(answer, dailyWord));
 
-/** Opens a game where every animation waits at its start until `reach` or `finish`. */
-export async function openHeld(page: Page, answer?: string) {
-    await page.addInitScript(() => {
+/** From the next page on, every animation waits at its start until `reach` or `finish`. */
+export const holdAnimations = (page: Page) =>
+    page.addInitScript(() => {
         // eslint-disable-next-line @typescript-eslint/unbound-method
         const { animate } = Element.prototype;
         Element.prototype.animate = function (...options) {
@@ -133,6 +136,10 @@ export async function openHeld(page: Page, answer?: string) {
             return animation;
         };
     });
+
+/** Opens a free game with its animations held. */
+export async function openHeld(page: Page, answer?: string) {
+    await holdAnimations(page);
     await openGame(page, answer);
 }
 
