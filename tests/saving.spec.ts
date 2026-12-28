@@ -371,6 +371,8 @@ test.describe('with motion', () => {
             });
             await theme(page).click();
             await expect(notice(page)).toBeAttached();
+            // Its text is the first in this weight of the font, and may break in other places.
+            await page.evaluate(() => document.fonts.ready);
             const box = await boxOf(sheet(page));
             // How much of it is still below the page: the curve of the mockup, ease-out.
             for (const [time, below] of [
