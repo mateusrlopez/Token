@@ -19,7 +19,7 @@ Letters are **round pieces** of a board game, on a plum table. Green is right, y
 3. Contrast of at least 4.5:1 for text, and 3:1 for bold letters from 19 px up (pieces and keys) and for the borders of buttons, except on a disabled control
 4. No result depends on color alone (AC-UI-03): misplaced has a thin inner ring, on pieces and keys, and absent has less than 1.5:1 of contrast with the background, and the other two more than 2.5:1. An absent key and an unused key differ by at least 1.4:1, and the letter of the absent one is dimmed. Neither changes the shape or size
 5. Buttons measure at least 44 x 44 px, and main and secondary ones are 48 px high, counting the area that answers to touch: in the mode switch it is the whole height of the track, and the focus outline follows the visible pill. Letter keys are the exception: at least 26 x 48 px, because ten must fit in 320 px
-6. The page never moves by itself. Messages do not push the board
+6. The page never moves by itself. Messages do not push the board. One exception: when a game ends and the end panel is not whole in the visible area, the page scrolls just enough to show it
 7. Every icon button has a name for screen readers, also shown in a label. Backspace has a name only for screen readers
 8. Giving up asks for confirmation and says what will happen
 
@@ -56,9 +56,9 @@ Defined once, by role. No component has a color of its own.
 | Component | Behavior |
 |---|---|
 | Piece | Empty: a dot. In the current row, the empty places also have a 2 px outline around the dot, 55% of the dot color over the background. Typed: full, in the piece color. Correct: full, correct color. Misplaced: full, misplaced color, with a thin inner ring. Absent: full, dimmed. Always the same size |
-| Key | Always the same shape and size. The keyboard is up to 640 px wide. Enter and Backspace are 1.7 times as wide as a letter, with 13 px text on a phone and 16 px on a computer. The result changes the colors, and misplaced adds a thin inner ring. An absent key is dimmed, and still usable |
+| Key | Always the same shape and size. The keyboard is up to 640 px wide. Enter and Backspace are 1.7 times as wide as a letter, with 13 px text on a phone and 16 px on a computer. The result changes the colors, and misplaced adds a thin inner ring. An absent key is dimmed, and still usable. A key on the screen acts when it is released, or as soon as another key is touched, so that two fingers lose no letter. Sliding off it, or scrolling, cancels it. Backspace held for 500 ms deletes one letter, then one every 100 ms until it is released, and the release deletes no more |
 | Mode switch | Two options, up to 440 px wide on a phone or tablet and 368 px on a computer. During an unfinished free game, a flag beside it gives up |
-| Message | A pill over the whole mode switch for 2 seconds, with a border in the text color, the page background and an attention icon (a check when copying worked), so that it never looks like a selected mode. Touching it removes it at once. Never covers the board, with one exception: where the page scrolls (a phone on its side) and the mode switch is out of view, it stays at the top of the visible area, over the board. A new one replaces the current one. Texts and durations are in Words |
+| Message | A pill over the whole mode switch for 2 seconds, with a border in the text color, the page background and an attention icon (a check when copying worked), so that it never looks like a selected mode. Touching it removes it at once. Never covers the board, with one exception: where the page scrolls (a phone on its side) and the mode switch is out of view, it stays at the top of the visible area, over the board. A new one replaces the current one, and the same one again starts its 2 seconds over. An accepted guess removes it. Tab does not reach it. Texts and durations are in Words |
 | Label | The name of an icon button, and of nothing else: on Backspace it would cover the key L. A pill like a message, with a 2 px border in the text color, the page background and 13 px text, so that it never looks like a selected mode, which it may cover. It is 6 px below the button, aligned to its right edge. Appears after 0.4 s of pointer or keyboard focus, never on touch. Esc hides it until the next time. Only one shows at a time, the latest to appear. Moves nothing |
 | End panel | Takes the place of the keyboard, at the same height, so that the board stays in view |
 | Dialog | Phone: sheet from the bottom. Computer: 440 px box in the center. Closes with the button, Esc, or a click outside. Opens with the focus on the main button, or on "keep playing" when giving up. Focus returns to where it was |
@@ -126,6 +126,8 @@ The language button shows the current language and opens a choice of two. The th
 
 | Dialog or panel | Portuguese | English |
 |---|---|---|
+| End, on a loss | A palavra era | The word was |
+| End, free play | Jogar de novo | Play again |
 | Not saving | Seu progresso não será salvo neste navegador. Você pode jogar normalmente. / Entendi | Your progress will not be saved in this browser. You can still play. / Got it |
 | Give up, with guesses | Desistir desta partida? Ela conta como derrota. / Desistir / Continuar jogando | Give up this game? It counts as a loss. / Give up / Keep playing |
 | Give up, no guesses | Desistir desta partida? Ela não entra nas estatísticas. / Desistir / Continuar jogando | Give up this game? It will not count in your statistics. / Give up / Keep playing |
