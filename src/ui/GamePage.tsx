@@ -21,7 +21,7 @@ export function GamePage() {
             name="Token"
             actions={
                 <>
-                    <IconButton name="Idioma: português" onClick={doNothing}>
+                    <IconButton name="Idioma: PT, português" onClick={doNothing}>
                         PT
                     </IconButton>
                     <IconButton

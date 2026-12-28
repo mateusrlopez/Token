@@ -115,7 +115,7 @@ The language button shows the current language and opens a choice of two. The th
 
 | Name of a button | Portuguese | English |
 |---|---|---|
-| Language, showing the current one | Idioma: português | Language: English |
+| Language, showing the current one | Idioma: PT, português | Language: EN, English |
 | Theme, in the dark one | Usar tema claro | Use light theme |
 | Theme, in the light one | Usar tema escuro | Use dark theme |
 | Statistics | Estatísticas | Statistics |

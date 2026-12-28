@@ -152,7 +152,7 @@ export function StatesPage() {
             {/* Aligned as in the game, where there is room for the labels on the left. */}
             <Section title="Icon buttons">
                 <div className={styles.icons}>
-                    <IconButton name="Idioma: português" onClick={doNothing}>
+                    <IconButton name="Idioma: PT, português" onClick={doNothing}>
                         PT
                     </IconButton>
                     <IconButton name="Usar tema claro" onClick={doNothing}>

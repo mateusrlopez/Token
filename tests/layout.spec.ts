@@ -4,7 +4,7 @@ import { STATES, boxOf, boxesOf, open, pieces } from './helpers';
 
 const LETTERS = /^[A-Z]$/;
 const NAMES = [
-    'Idioma: português',
+    'Idioma: PT, português',
     'Usar tema escuro',
     'Estatísticas',
     'Como jogar',
@@ -156,7 +156,9 @@ test.describe('safe areas', () => {
                 expect(box.bottom).toBeLessThanOrEqual(viewport.height - insets.bottom);
             }
             const modes = await boxOf(track(page));
-            const language = await boxOf(page.getByRole('button', { name: 'Idioma: português' }));
+            const language = await boxOf(
+                page.getByRole('button', { name: 'Idioma: PT, português' })
+            );
             expect(modes.right <= language.x || modes.y >= language.bottom).toBe(true);
         });
     }
