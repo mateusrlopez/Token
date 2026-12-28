@@ -1,6 +1,7 @@
 import type { Mark } from '../game';
 import { BackspaceKey, EnterKey, LetterKey } from './Key';
 import styles from './Keyboard.module.css';
+import { useKeyPresses } from './useKeyPresses';
 
 interface KeyboardProps {
     /** The mark of each letter already used, by its capital letter. */
@@ -14,12 +15,7 @@ interface KeyboardProps {
 }
 
 export function Keyboard({ marks, texts, loading, onKey }: KeyboardProps) {
-    const propsOf = (key: string) => ({
-        disabled: loading,
-        onClick: () => {
-            onKey(key);
-        },
-    });
+    const propsOf = useKeyPresses(loading, onKey);
     const letters = (row: string) =>
         Array.from(row, (letter) => (
             <LetterKey key={letter} letter={letter} mark={marks[letter]} {...propsOf(letter)} />

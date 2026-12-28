@@ -7,6 +7,7 @@
     height: 48px;
     border-radius: 9px;
     font-size: 19px;
+    touch-action: none;
 }
 
 /* In the light theme the usual mix is the color of the page, so a border answers instead. */

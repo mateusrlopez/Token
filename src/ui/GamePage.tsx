@@ -1,38 +1,73 @@
+import { useEffect } from 'react';
+import { TEXTS } from '../i18n';
+import { useGame } from '../session';
+import type { GameSession } from '../session';
 import { Board } from './Board';
+import { EndPanel } from './EndPanel';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Keyboard } from './Keyboard';
+import { Message } from './Message';
 import { ModeSwitch } from './ModeSwitch';
 import { PageFrame } from './PageFrame';
 import type { PieceContent } from './Piece';
 import { useTheme } from './theme';
+import { usePhysicalKeyboard } from './usePhysicalKeyboard';
 
-// Until slice 05 there is no game and no i18n: the board is empty, and no control does anything.
-const EMPTY_ROWS = Array.from({ length: 6 }, () =>
-    Array.from({ length: 5 }, (): PieceContent => ({ state: 'empty' }))
-);
+const MESSAGE_TIME = 2000;
+const PLACES = [0, 1, 2, 3, 4];
+const ROWS = [0, 1, 2, 3, 4, 5];
+
+const texts = TEXTS.pt;
 const doNothing = () => undefined;
+
+function rowsOf({ status, guesses, typed }: GameSession): PieceContent[][] {
+    return ROWS.map((row) => {
+        const current = status === 'playing' && row === guesses.length;
+        return PLACES.map((place): PieceContent => {
+            const marked = guesses[row]?.[place];
+            if (marked) {
+                return { state: marked.mark, letter: marked.letter };
+            }
+            const letter = current ? typed.charAt(place) : '';
+            return letter ? { state: 'typed', letter } : { state: 'empty', current };
+        });
+    });
+}
 
 export function GamePage() {
     const theme = useTheme();
+    const game = useGame();
+    const { status, guesses, answer, refusal, press, dismissRefusal, playAgain } = game;
+    usePhysicalKeyboard(status === 'playing', press);
+
+    useEffect(() => {
+        if (!refusal) {
+            return;
+        }
+        const timer = setTimeout(dismissRefusal, MESSAGE_TIME);
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [refusal, dismissRefusal]);
 
     return (
         <PageFrame
             name="Token"
             actions={
                 <>
-                    <IconButton name="Idioma: PT, português" onClick={doNothing}>
+                    <IconButton name={texts.actions.language} onClick={doNothing}>
                         PT
                     </IconButton>
                     <IconButton
-                        name={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+                        name={theme === 'dark' ? texts.actions.lightTheme : texts.actions.darkTheme}
                         onClick={doNothing}>
                         <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
                     </IconButton>
-                    <IconButton name="Estatísticas" onClick={doNothing}>
+                    <IconButton name={texts.actions.statistics} onClick={doNothing}>
                         <Icon name="statistics" />
                     </IconButton>
-                    <IconButton name="Como jogar" onClick={doNothing}>
+                    <IconButton name={texts.actions.help} onClick={doNothing}>
                         <Icon name="help" />
                     </IconButton>
                 </>
@@ -40,21 +75,39 @@ export function GamePage() {
             modes={
                 <ModeSwitch
                     options={[
-                        { mode: 'daily', text: 'Palavra do dia' },
-                        { mode: 'free', text: 'Jogo livre' },
+                        { mode: 'daily', text: texts.modes.daily },
+                        { mode: 'free', text: texts.modes.free },
                     ]}
-                    selected="daily"
+                    selected="free"
                     onSelect={doNothing}
                 />
             }
-            board={<Board rows={EMPTY_ROWS} />}
+            message={
+                refusal && (
+                    <Message text={texts.messages[refusal.reason]} onClose={dismissRefusal} />
+                )
+            }
+            board={<Board rows={rowsOf(game)} />}
             keyboard={
-                <Keyboard
-                    marks={{}}
-                    texts={{ enter: 'Enviar', backspace: 'Apagar letra' }}
-                    loading={false}
-                    onKey={doNothing}
-                />
+                answer === null ? (
+                    <Keyboard
+                        marks={game.keyMarks}
+                        texts={texts.keys}
+                        loading={status === 'loading'}
+                        onKey={press}
+                    />
+                ) : (
+                    <EndPanel
+                        title={
+                            status === 'won'
+                                ? texts.end.won(guesses.length)
+                                : { line: texts.end.lost, answer }
+                        }
+                        arriving
+                        playAgain={texts.end.playAgain}
+                        onPlayAgain={playAgain}
+                    />
+                )
             }
         />
     );

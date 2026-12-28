@@ -55,6 +55,12 @@
     gap: 8px;
 }
 
+.messages {
+    display: grid;
+    gap: 8px;
+    max-width: 440px;
+}
+
 .icons {
     display: flex;
     justify-content: flex-end;

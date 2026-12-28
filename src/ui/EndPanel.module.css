@@ -1,0 +1,40 @@
+/* As high as the keyboard, whose place it takes: three rows of 48 px and two gaps of 6 px. */
+.panel {
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 440px;
+    height: 156px;
+    margin: 0 auto;
+    padding: 0 4px;
+    text-align: center;
+    /* The page stops with the panel out of the safe area. */
+    scroll-margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+/* It is not a control. */
+.title:focus {
+    outline: none;
+}
+
+.line {
+    display: block;
+    font-size: 19px;
+}
+
+.answer {
+    display: block;
+    margin-top: 7px;
+    font-size: 42px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+}
