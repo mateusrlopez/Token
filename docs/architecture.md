@@ -60,7 +60,11 @@ The entry of a game holds its identifier, its date (daily only) and, beside them
 
 ## Styles
 
-CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, and no component has a color of its own.
+CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/ui/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it.
+
+`states.html`, at the root, shows every component of `src/ui/` in each state it can receive, except the page frame, with a button to change the theme. It is only for development: `npm run dev` serves it at `/states.html`, and the build never includes it. A new component, or a new state, goes there too.
+
+The page frame reaches the edges of the screen (`viewport-fit=cover`) and keeps everything out of the safe areas. It also decides the size of the pieces: its style has the sum of the heights around the board, which changes with them.
 
 ## When something fails
 

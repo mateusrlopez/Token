@@ -56,7 +56,7 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 | `npm run check:page` | Playwright and axe, on a new build served under a subpath |
 | `npm run check:size` | Size of the first load, on a new build |
 
-WebKit runs in CI. To run it locally: `npx playwright install webkit`, then `WEBKIT=1 npm run check:page`. `check:page` and `check:size` use port 4319, so only one of them runs at a time on a machine.
+WebKit runs in CI. To run it locally: `npx playwright install webkit`, then `WEBKIT=1 npm run check:page`. `check:page` and `check:size` use ports 4319 (the build) and 4320 (the development server, for the page with every state, `states.html`), so only one of them runs at a time on a machine. Stop `npm run dev` before them: Vite accepts one development server for each copy of the project.
 
 ## Conventions
 
