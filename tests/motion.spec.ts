@@ -110,7 +110,9 @@ const matrixOf = (element: Locator) =>
             x: matrix.m41,
             y: matrix.m42,
             angle: (Math.atan2(matrix.m23, matrix.m22) * 180) / Math.PI,
-            perspective: -matrix.m23 / matrix.m24,
+            sine: matrix.m23,
+            /** With a perspective, the sine divided by its distance in px. */
+            depth: -matrix.m24,
         };
     });
 
@@ -800,8 +802,9 @@ test.describe('the curves approved in the mockup', () => {
         await openHeld(page);
         await sendHeld(page, 'MILHO');
         const read = async () => {
-            const { angle, perspective } = await matrixOf(pieces(page).first());
-            expect(perspective).toBeCloseTo(420, 0);
+            const { angle, sine, depth } = await matrixOf(pieces(page).first());
+            // Not the distance itself: WebKit gives 6 decimals, too few to divide by.
+            expect(depth * 420).toBeCloseTo(sine, 3);
             return angle;
         };
         await expectCurve(
