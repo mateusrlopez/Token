@@ -409,7 +409,8 @@ test.describe('AC-INPUT-06: Enter and space', () => {
 
 test.describe('messages', () => {
     test('AC-GAME-02 and 03: the guess stays, and no attempt is used', async ({ page }) => {
-        await openGame(page);
+        // The clock is stopped, so the message cannot leave by itself.
+        await openWithClock(page);
         await send(page, 'LIM');
         await expect(screenKey(page, MISSING)).toBeVisible();
         await expectBoard(page, 'LIM');
@@ -491,6 +492,10 @@ test.describe('messages', () => {
     test('are drawn over the label of a button', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 740 });
         await openGame(page);
+        // Without this, the label is never what is found at a point.
+        await page.addStyleTag({
+            content: 'header button > span { pointer-events: auto !important }',
+        });
         await screenKey(page, 'Estatísticas').hover();
         const label = page.locator('header button > span', { hasText: 'Estatísticas' });
         await expect(label).toBeVisible();
