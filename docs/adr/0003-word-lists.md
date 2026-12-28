@@ -15,13 +15,13 @@
 
 **Regular forms.** The Portuguese dictionary (`lexico`) lacks common plurals and feminines (`vezes`, `todas`, `ações`). The build adds the words of the frequency list (`icf`) that are a regular form of a dictionary word, about 350:
 
-- Plurals: `-s`; `-es` after r, s, z; `-ns` from m; `-ões` and `-ães` from `-ão`; `-is` from l
+- Plurals: `-s`; `-es` after r, s, z; `-ns` from m; `-ões` and `-ães` from `-ão`; `-is` from l or il (`fuzis`); `-eis` from il (`úteis`)
 - Feminines: `-a` from `-o`, and their plurals
 
 **Kept by hand, in Portuguese** (what stays was decided on 2026-12-28):
 
-- Added: what belongs among the 500 most common words of `icf` still refused (`meses`, `úteis`)
-- Removed, from the whole list: what is only a name (`lucas`), and foreign words with a common Portuguese equivalent (`posts`, `looks`)
+- Added: Portuguese words among the 500 most common five-letter words of `icf` still refused (`meses`), and foreign ones by the rule below
+- Removed, one spelling at a time, from the whole list: what is only a name (`lucas`), and foreign words with a common Portuguese equivalent (`posts`, `looks`)
 - Not removed: foreign words without one (`pizza`, `mouse`, `blues`), adapted words (`hotel`) and Portuguese verb forms (`dance`, from `dançar`). In doubt, the word stays
 
 Answers: about 1,000 per language, chosen from the most common, one per plain form, without names, foreign words, offensive words, and most plurals and verb forms. An agent filters both languages. The user reviews the Portuguese answers before they are merged, and a second agent reviews the English ones.
