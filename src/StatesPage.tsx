@@ -1,0 +1,192 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import styles from './StatesPage.module.css';
+import {
+    BackspaceKey,
+    Board,
+    Button,
+    EnterKey,
+    Icon,
+    IconButton,
+    Keyboard,
+    LetterKey,
+    ModeSwitch,
+    Piece,
+    useTheme,
+} from './ui';
+import type { PieceContent } from './ui';
+
+const doNothing = () => undefined;
+const TEXTS = { enter: 'Enviar', backspace: 'Apagar letra' };
+
+const EMPTY: PieceContent = { state: 'empty' };
+const typed = (letter: string): PieceContent => ({ state: 'typed', letter });
+
+const PIECES: [string, PieceContent][] = [
+    ['Empty', EMPTY],
+    ['Typed', typed('T')],
+    ['Correct', { state: 'correct', letter: 'O' }],
+    ['Misplaced', { state: 'misplaced', letter: 'K' }],
+    ['Absent', { state: 'absent', letter: 'E' }],
+];
+
+const ROWS: PieceContent[][] = [
+    [
+        { state: 'absent', letter: 'Á' },
+        { state: 'absent', letter: 'U' },
+        { state: 'absent', letter: 'D' },
+        { state: 'misplaced', letter: 'I' },
+        { state: 'correct', letter: 'O' },
+    ],
+    [typed('M'), typed('I'), typed('L'), EMPTY, EMPTY],
+    ...Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => EMPTY)),
+];
+
+const MARKS = {
+    A: 'absent',
+    U: 'absent',
+    D: 'absent',
+    I: 'misplaced',
+    O: 'correct',
+} as const;
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section aria-label={title}>
+            <h2>{title}</h2>
+            {children}
+        </section>
+    );
+}
+
+function Item({ caption, children }: { caption: string; children: ReactNode }) {
+    return (
+        <figure className={styles.item}>
+            {children}
+            <figcaption>{caption}</figcaption>
+        </figure>
+    );
+}
+
+export function StatesPage() {
+    const theme = useTheme();
+    const other = theme === 'dark' ? 'light' : 'dark';
+    const [mode, setMode] = useState<'daily' | 'free'>('daily');
+
+    return (
+        <main className={styles.page}>
+            <h1>States</h1>
+            <Button
+                kind="secondary"
+                text={`Use the ${other} theme`}
+                onClick={() => {
+                    document.documentElement.dataset.theme = other;
+                }}
+            />
+
+            <Section title="Pieces">
+                <div className={styles.line}>
+                    {PIECES.map(([caption, piece]) => (
+                        <Item key={caption} caption={caption}>
+                            <Piece {...piece} />
+                        </Item>
+                    ))}
+                </div>
+            </Section>
+
+            <Section title="Accents">
+                <div className={styles.line}>
+                    {Array.from('AÁÂÃCÇEÉÊIÍOÓÔÕUÚ', (letter) => (
+                        <Piece key={letter} state="typed" letter={letter} />
+                    ))}
+                </div>
+            </Section>
+
+            <Section title="Board">
+                <Board rows={ROWS} />
+            </Section>
+
+            <Section title="Keys">
+                <div className={styles.line}>
+                    <Item caption="Unused">
+                        <div className={styles.key}>
+                            <LetterKey letter="A" onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Correct">
+                        <div className={styles.key}>
+                            <LetterKey letter="O" mark="correct" onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Misplaced">
+                        <div className={styles.key}>
+                            <LetterKey letter="K" mark="misplaced" onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Absent">
+                        <div className={styles.key}>
+                            <LetterKey letter="E" mark="absent" onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Enter">
+                        <div className={styles.wideKey}>
+                            <EnterKey text={TEXTS.enter} onClick={doNothing} />
+                        </div>
+                    </Item>
+                    <Item caption="Backspace">
+                        <div className={styles.wideKey}>
+                            <BackspaceKey name={TEXTS.backspace} onClick={doNothing} />
+                        </div>
+                    </Item>
+                </div>
+            </Section>
+
+            <Section title="Keyboard">
+                <Keyboard marks={MARKS} texts={TEXTS} loading={false} onKey={doNothing} />
+            </Section>
+
+            <Section title="Keyboard, loading">
+                <Keyboard marks={{}} texts={TEXTS} loading onKey={doNothing} />
+            </Section>
+
+            {/* Aligned as in the game, where there is room for the labels on the left. */}
+            <Section title="Icon buttons">
+                <div className={styles.icons}>
+                    <IconButton name="Idioma: PT, português" onClick={doNothing}>
+                        PT
+                    </IconButton>
+                    <IconButton name="Usar tema claro" onClick={doNothing}>
+                        <Icon name="sun" />
+                    </IconButton>
+                    <IconButton name="Usar tema escuro" onClick={doNothing}>
+                        <Icon name="moon" />
+                    </IconButton>
+                    <IconButton name="Estatísticas" onClick={doNothing}>
+                        <Icon name="statistics" />
+                    </IconButton>
+                    <IconButton name="Como jogar" onClick={doNothing}>
+                        <Icon name="help" />
+                    </IconButton>
+                </div>
+            </Section>
+
+            <Section title="Main and secondary buttons">
+                <div className={styles.buttons}>
+                    <Button kind="main" text="Jogar" onClick={doNothing} />
+                    <Button kind="secondary" text="Sair" onClick={doNothing} />
+                </div>
+            </Section>
+
+            <Section title="Mode switch">
+                <ModeSwitch
+                    options={[
+                        { mode: 'daily', text: 'Palavra do dia' },
+                        { mode: 'free', text: 'Jogo livre' },
+                    ]}
+                    selected={mode}
+                    onSelect={setMode}
+                />
+            </Section>
+        </main>
+    );
+}

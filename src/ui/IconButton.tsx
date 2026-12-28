@@ -1,0 +1,92 @@
+import { useEffect, useId, useState } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
+import { Control } from './Control';
+import styles from './IconButton.module.css';
+
+const DELAY = 400;
+
+/** How to hide each label on the screen, and the button it belongs to. */
+const shown = new Map<() => void, string>();
+
+/**
+ * True once `active` has lasted for the delay. Esc, or the label of another button, makes it false
+ * until the next time.
+ */
+function useLasting(active: boolean, button: string): boolean {
+    const [lasting, setLasting] = useState(false);
+
+    useEffect(() => {
+        if (!active) {
+            return;
+        }
+        const stop = () => {
+            clearTimeout(timer);
+            shown.delete(stop);
+            setLasting(false);
+        };
+        const timer = setTimeout(() => {
+            for (const [hide, owner] of shown) {
+                if (owner !== button) {
+                    hide();
+                }
+            }
+            shown.set(stop, button);
+            setLasting(true);
+        }, DELAY);
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                stop();
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('keydown', onKeyDown);
+            stop();
+        };
+    }, [active, button]);
+
+    return lasting;
+}
+
+interface IconButtonProps {
+    /** For screen readers, and shown in a label. */
+    name: string;
+    onClick: () => void;
+    /** An icon, or up to two letters. */
+    children: ReactNode;
+}
+
+export function IconButton({ name, onClick, children }: IconButtonProps) {
+    const button = useId();
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
+    // Apart, so that Esc on a hovered button does not hide the label of a later focus.
+    const byPointer = useLasting(hovered, button);
+    const byKeyboard = useLasting(focused, button);
+
+    return (
+        <Control
+            className={styles.button}
+            aria-label={name}
+            onClick={onClick}
+            onPointerEnter={(event: PointerEvent) => {
+                setHovered(event.pointerType !== 'touch');
+            }}
+            onPointerLeave={() => {
+                setHovered(false);
+            }}
+            onFocus={(event) => {
+                setFocused(event.currentTarget.matches(':focus-visible'));
+            }}
+            onBlur={() => {
+                setFocused(false);
+            }}>
+            {children}
+            {(byPointer || byKeyboard) && (
+                <span className={styles.label} aria-hidden="true">
+                    {name}
+                </span>
+            )}
+        </Control>
+    );
+}

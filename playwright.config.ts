@@ -22,10 +22,18 @@ export default defineConfig({
             : []),
         { name: 'size', testMatch: size, use: devices['Desktop Chrome'] },
     ],
-    webServer: {
-        // Builds first, so that a check that runs alone never tests an old build.
-        command: 'npm run build && npx vite preview --base /any/path/ --port 4319 --strictPort',
-        url,
-        reuseExistingServer: false,
-    },
+    webServer: [
+        {
+            // Builds first, so that a check that runs alone never tests an old build.
+            command: 'npm run build && npx vite preview --base /any/path/ --port 4319 --strictPort',
+            url,
+            reuseExistingServer: false,
+        },
+        {
+            // The states page is only for development, so no build has it.
+            command: 'npx vite --port 4320 --strictPort',
+            url: 'http://localhost:4320/states.html',
+            reuseExistingServer: false,
+        },
+    ],
 });

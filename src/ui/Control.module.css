@@ -1,0 +1,49 @@
+/*
+ * What every button shares. Each one sets, in its own file:
+ * --surface, --on-surface: its colors at rest
+ * --mix: the color mixed in when hovered or pressed
+ * --hovered: its color when hovered, only if it is not the usual mix
+ * --outline-offset: where the focus outline goes
+ */
+.control {
+    --mix: var(--text);
+    --hovered: color-mix(in srgb, var(--surface), var(--mix) 8%);
+    --outline-offset: 2px;
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--surface);
+    color: var(--on-surface);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.control:disabled {
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .control:enabled:hover {
+        background: var(--hovered);
+    }
+}
+
+.control:enabled:active {
+    background: color-mix(in srgb, var(--surface), var(--mix) 15%);
+}
+
+.control:focus-visible {
+    z-index: 1;
+    outline: 3px solid var(--text);
+    outline-offset: var(--outline-offset);
+}
