@@ -6,7 +6,7 @@ Risks to answer first:
 2. **Board and keyboard on a small phone**, with the approved look, running in real browsers. Slices 04 and 05.
 3. **Date, saved data and several tabs.** Most of what the document reviews found was here. Slices 07, 08 and 13.
 
-One slice at a time. Criteria are listed in the slice that completes them.
+Slices run in parallel whenever they can: everything they depend on is merged, and they share no module. Today that is only 04, beside 02 or 03. Criteria are listed in the slice that completes them.
 
 ## Phase 1: a game that can be played
 
