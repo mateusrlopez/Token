@@ -1,0 +1,31 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const url = 'http://localhost:4319/any/path/';
+
+// Playwright does not support WebKit on every system, so outside CI it runs only when asked for.
+const withWebKit = Boolean(process.env.CI) || Boolean(process.env.WEBKIT);
+
+// Every file in tests/ runs in every browser, except the size of the first load, which runs once.
+const size = 'size.spec.ts';
+
+export default defineConfig({
+    testDir: 'tests',
+    fullyParallel: true,
+    forbidOnly: Boolean(process.env.CI),
+    reporter: 'list',
+    use: { baseURL: url },
+    projects: [
+        { name: 'browser-chromium', testIgnore: size, use: devices['Desktop Chrome'] },
+        { name: 'browser-firefox', testIgnore: size, use: devices['Desktop Firefox'] },
+        ...(withWebKit
+            ? [{ name: 'browser-webkit', testIgnore: size, use: devices['Desktop Safari'] }]
+            : []),
+        { name: 'size', testMatch: size, use: devices['Desktop Chrome'] },
+    ],
+    webServer: {
+        // Builds first, so that a check that runs alone never tests an old build.
+        command: 'npm run build && npx vite preview --base /any/path/ --port 4319 --strictPort',
+        url,
+        reuseExistingServer: false,
+    },
+});
