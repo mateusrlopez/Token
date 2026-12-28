@@ -280,9 +280,12 @@ for (const theme of ['dark', 'light'] as const) {
                 await page.mouse.move(0, 0);
                 await page.mouse.up();
 
-                // Backwards, because after the last control of the page there may be nothing.
-                await page.keyboard.press('Shift+Tab');
+                // Away and back with the keyboard, as a player gets there.
                 await control.focus();
+                await page.keyboard.press('Shift+Tab');
+                await expect(control).not.toBeFocused();
+                await page.keyboard.press('Tab');
+                await expect(control).toBeFocused();
                 const outline = await control.evaluate((element) => {
                     const { outlineColor, outlineOffset, outlineStyle, outlineWidth } =
                         getComputedStyle(element);
