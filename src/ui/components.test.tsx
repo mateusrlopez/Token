@@ -41,6 +41,34 @@ describe('Keyboard', () => {
         expect(onKey).not.toHaveBeenCalled();
     });
 
+    test('locked, a press not finished is cancelled, a new one is ignored, and no key changes', () => {
+        const onKey = vi.fn();
+        const keyboard = (locked: boolean) => (
+            <Keyboard marks={{}} texts={texts} loading={false} locked={locked} onKey={onKey} />
+        );
+        const { rerender } = render(keyboard(false));
+        const key = screen.getByRole<HTMLButtonElement>('button', { name: 'A' });
+        const press = { pointerId: 1, button: 0 };
+
+        fireEvent.pointerDown(key, press);
+        expect(key.dataset.pressed).toBe('true');
+        rerender(keyboard(true));
+        expect(key.dataset.pressed).toBe('false');
+        expect(key.disabled).toBe(false);
+        fireEvent.pointerUp(document.body, press);
+
+        fireEvent.pointerDown(key, press);
+        expect(key.dataset.pressed).toBe('false');
+        fireEvent.click(key);
+        rerender(keyboard(false));
+        fireEvent.pointerUp(document.body, press);
+        expect(onKey).not.toHaveBeenCalled();
+
+        fireEvent.pointerDown(key, press);
+        fireEvent.pointerUp(document.body, press);
+        expect(onKey.mock.calls).toEqual([['A']]);
+    });
+
     describe('with a pointer', () => {
         const onKey = vi.fn();
         const sent = () => onKey.mock.calls.flat() as string[];
