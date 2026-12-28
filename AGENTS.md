@@ -22,6 +22,8 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 
 **GitHub:** an implementer may push the branch of its slice and open its pull request. The coordinator may do the same with a `docs/` branch that changes only documents (approved on 2026-12-27). Nobody pushes to `master`, forces a push, or creates tags.
 
+**After the merge:** the coordinator removes the worktrees of the slice and deletes its branch, on the machine and on GitHub, after confirming that GitHub shows the pull request as merged and that the branch has no commit out of `master` (asked by the user on 2026-12-28). The same for a `docs/` branch.
+
 ## Decisions
 
 - **User's:** requirements, architecture, contracts, security, privacy, visible interface, new dependencies, cost, anything hard to undo, weakening a criterion or a test. Stop, ask and wait.
