@@ -113,6 +113,15 @@ The language button shows the current language and opens a choice of two. The th
 | Not in the list | Essa palavra não está na lista | That word is not in the list | 2 s |
 | Copied | Resultado copiado | Result copied | 2 s |
 
+| Name of a button | Portuguese | English |
+|---|---|---|
+| Language, showing the current one | Idioma: português | Language: English |
+| Theme, in the dark one | Usar tema claro | Use light theme |
+| Theme, in the light one | Usar tema escuro | Use dark theme |
+| Statistics | Estatísticas | Statistics |
+| Help | Como jogar | How to play |
+| Backspace | Apagar letra | Delete letter |
+
 | Dialog or panel | Portuguese | English |
 |---|---|---|
 | Not saving | Seu progresso não será salvo neste navegador. Você pode jogar normalmente. / Entendi | Your progress will not be saved in this browser. You can still play. / Got it |
