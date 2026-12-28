@@ -6,8 +6,11 @@ import {
     boxesOf,
     expectBoard,
     fingersOf,
+    finish,
     openGame,
+    openHeld,
     pieces,
+    reach,
     screenKey,
     send,
     tabTo,
@@ -63,34 +66,6 @@ const animations = (page: Page) =>
             })
             .sort((a, b) => a.delay - b.delay);
     });
-
-/** Opens a game where every animation waits at its start until `reach` or `finish`. */
-async function openHeld(page: Page, answer?: string) {
-    await page.addInitScript(() => {
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        const { animate } = Element.prototype;
-        Element.prototype.animate = function (...options) {
-            const animation = animate.apply(this, options);
-            animation.pause();
-            return animation;
-        };
-    });
-    await openGame(page, answer);
-}
-
-/** Takes the animations held to this time, in ms from their start. The past ones finish. */
-const reach = (page: Page, time: number) =>
-    page.evaluate((now) => {
-        for (const animation of document.getAnimations()) {
-            if (Math.round(Number(animation.effect?.getComputedTiming().endTime)) <= now) {
-                animation.finish();
-            } else {
-                animation.currentTime = now;
-            }
-        }
-    }, time);
-
-const finish = (page: Page) => reach(page, Infinity);
 
 const cancelAll = (page: Page) =>
     page.evaluate(() => {

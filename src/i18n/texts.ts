@@ -18,4 +18,6 @@ export interface Texts {
         lost: string;
         playAgain: string;
     };
+    /** The notice that the browser does not save. */
+    notSaving: { title: string; text: string; close: string };
 }

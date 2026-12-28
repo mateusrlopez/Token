@@ -154,6 +154,21 @@ test.describe('safe areas', () => {
                 page.getByRole('button', { name: 'Idioma: PT, português' })
             );
             expect(modes.right <= language.x || modes.y >= language.bottom).toBe(true);
+
+            // The notice of not saving.
+            await page.evaluate(() => {
+                Storage.prototype.setItem = () => {
+                    throw new DOMException('Full', 'QuotaExceededError');
+                };
+            });
+            await page.getByRole('button', { name: /^Usar tema/ }).click();
+            const notice = page.getByRole('dialog');
+            await expect(notice).toBeVisible();
+            for (const box of await boxesOf(notice.locator('h2, p, button'))) {
+                expect(box.x).toBeGreaterThanOrEqual(insets.left);
+                expect(box.right).toBeLessThanOrEqual(viewport.width - insets.right);
+                expect(box.bottom).toBeLessThanOrEqual(viewport.height - insets.bottom);
+            }
         });
     }
 });

@@ -5,6 +5,17 @@
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>Token</title>
+        <script>
+            // The theme chosen before, ahead of the first paint. It accepts what src/storage accepts.
+            try {
+                const { version, theme } = JSON.parse(localStorage.getItem('token.choices'));
+                if (version === 1 && (theme === 'dark' || theme === 'light')) {
+                    document.documentElement.dataset.theme = theme;
+                }
+            } catch {
+                // Nothing chosen, damaged or refused: the theme follows the system.
+            }
+        </script>
     </head>
     <body>
         <div id="root"></div>

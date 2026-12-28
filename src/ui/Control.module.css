@@ -38,8 +38,11 @@
     }
 }
 
-/* A key says itself when it is pressed: see useKeyPresses. */
-.control:enabled:active:not([data-pressed]),
+/*
+ * A key says itself when it is pressed: see useKeyPresses. A press that the page ignores does not
+ * show: see ignorePresses.
+ */
+:root:not([data-ignored-press]) .control:enabled:active:not([data-pressed]),
 .control:enabled[data-pressed='true'] {
     background: color-mix(in srgb, var(--surface), var(--mix) 15%);
 }

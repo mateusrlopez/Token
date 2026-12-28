@@ -19,8 +19,10 @@ type Marks = GameSession['keyMarks'];
 
 /** What the page already shows of the game, which `session` knows at once. */
 interface Shown {
-    /** The guesses whose motion is over, or null while the words load. */
-    guesses: number | null;
+    /** Which game it is, or null while the words load. */
+    id: string | null;
+    /** The guesses whose motion is over. */
+    guesses: number;
     /** The marks of the keys after those guesses. */
     keyMarks: Marks;
     /** The places of the next guess that already show their result. */
@@ -30,7 +32,8 @@ interface Shown {
 }
 
 /** Everything at rest. */
-const still = (guesses: number | null, keyMarks: Marks): Shown => ({
+const still = (id: string | null, guesses: number, keyMarks: Marks): Shown => ({
+    id,
     guesses,
     keyMarks,
     turned: [],
@@ -58,24 +61,22 @@ const stop = (animations: Animation[]) => {
  * cancelled, they release it at once. `board`: the element whose children are the rows.
  */
 export function useBoardMotion(
-    game: GameSession,
+    game: Pick<GameSession, 'id' | 'status' | 'guesses' | 'typed' | 'refusal' | 'keyMarks'>,
     board: RefObject<HTMLElement | null>
 ): BoardMotion {
-    const { status, typed, refusal, keyMarks } = game;
+    const { id, status, typed, refusal, keyMarks } = game;
     const reduced = useReducedMotion();
-    const guesses = status === 'loading' ? null : game.guesses.length;
-    const [shown, setShown] = useState(() => still(null, {}));
+    const row = game.guesses.length;
+    const [shown, setShown] = useState(() => still(null, 0, {}));
 
-    // One guess more than what is shown was just sent. Any other difference is another game, which
-    // appears still.
+    // One guess more in the game that is shown was just sent. Another game appears still.
     const { step } = shown;
-    const sentNow = shown.guesses !== null && guesses === shown.guesses + 1;
+    const sentNow = id === shown.id && row === shown.guesses + 1;
     const busy = sentNow && step !== 'over' && !reduced;
-    if (!busy && guesses !== shown.guesses) {
-        setShown(still(guesses, keyMarks));
+    if (!busy && (id !== shown.id || row !== shown.guesses)) {
+        setShown(still(id, row, keyMarks));
     }
 
-    const row = guesses ?? 0;
     const won = status === 'won';
     const waving = busy && step === 'waving';
 

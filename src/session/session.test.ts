@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'vitest';
-import { statusOf } from '../game';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { startGame, statusOf, type Game } from '../game';
 import type { Words } from '../words';
 import { letterOf } from '.';
-import { reduce, type Play } from './state';
+import { canBePlayed, newGame, reduce, type Play } from './state';
 
 const FORMS: Record<string, string> = { AUDIO: 'ÁUDIO', LIMAO: 'LIMÃO', SABIA: 'SABIA' };
 const words: Words = {
@@ -11,7 +11,7 @@ const words: Words = {
 };
 
 function start(answer = 'LIMÃO'): Play {
-    const play = reduce(null, { type: 'start', words, answer });
+    const play = reduce(null, { type: 'start', words, saved: newGame(answer) });
     if (!play) {
         throw new Error('The game did not start');
     }
@@ -87,10 +87,58 @@ describe('a game being played', () => {
         expect(press(won, 'A!<')).toBe(won);
         const lost = press(start(), 'AUDIO!'.repeat(6));
         expect(statusOf(lost.game)).toBe('lost');
-        expect(reduce(lost, { type: 'start', words, answer: 'SABIÁ' })).toMatchObject({
+        expect(reduce(lost, { type: 'start', words, saved: newGame('SABIÁ') })).toMatchObject({
             typed: '',
             refusal: null,
             game: { answer: 'SABIÁ', guesses: [] },
         });
+    });
+});
+
+describe('a saved game', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    test('two games have different identifiers, on http and with Math.random constant', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const { crypto } = globalThis;
+        vi.stubGlobal('crypto', {
+            getRandomValues: (parts: Uint32Array<ArrayBuffer>) => crypto.getRandomValues(parts),
+        });
+        expect(newGame('LIMÃO').id).not.toBe(newGame('LIMÃO').id);
+    });
+
+    const saved = (changes: Partial<Game>): Game => ({ ...startGame('LIMÃO'), ...changes });
+    const FIVE = Array.from({ length: 5 }, () => 'ÁUDIO');
+
+    test.each<[string, Partial<Game>]>([
+        ['without guesses', {}],
+        ['with guesses', { guesses: ['ÁUDIO', 'MILHO'] }],
+        ['won', { guesses: ['ÁUDIO', 'LIMÃO'] }],
+        ['lost', { guesses: [...FIVE, 'MILHO'] }],
+        ['given up', { guesses: ['ÁUDIO'], gaveUp: true }],
+    ])('AC-DATA-02: %s, it is accepted', (_, changes) => {
+        expect(canBePlayed(saved(changes))).toBe(true);
+    });
+
+    test.each<[string, Partial<Game>]>([
+        ['a guess of four letters', { guesses: ['LIMA'] }],
+        ['an answer of four letters', { answer: 'LIMA' }],
+        ['seven guesses', { guesses: [...FIVE, 'MILHO', 'MILHO'] }],
+        ['a guess after the win', { guesses: ['LIMÃO', 'ÁUDIO'] }],
+        ['a win without the accent of the answer', { guesses: ['LIMAO'] }],
+        ['given up after the win', { guesses: ['LIMÃO'], gaveUp: true }],
+        ['given up after the loss', { guesses: [...FIVE, 'MILHO'], gaveUp: true }],
+    ])('AC-DATA-04: with %s, it is refused', (_, changes) => {
+        expect(canBePlayed(saved(changes))).toBe(false);
+    });
+
+    test('an answer that left the list is accepted in that game, and wins', () => {
+        const play = press(start('PLUMÃ'), 'PLUMA!');
+        expect(play.game.guesses).toEqual(['PLUMÃ']);
+        expect(statusOf(play.game)).toBe('won');
+        expect(press(start(), 'PLUMA!').refusal).toEqual({ reason: 'notInList' });
     });
 });

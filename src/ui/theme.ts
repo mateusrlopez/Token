@@ -1,6 +1,5 @@
-import { useSyncExternalStore } from 'react';
-
-export type Theme = 'dark' | 'light';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
+import type { Theme } from '../session';
 
 const systemIsDark = () => window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -26,4 +25,13 @@ function subscribe(onChange: () => void) {
 
 export function useTheme(): Theme {
     return useSyncExternalStore(subscribe, themeInUse);
+}
+
+/** Puts the theme the player chose on the page. Until then it follows the system. */
+export function useChosenTheme(chosen: Theme | null) {
+    useLayoutEffect(() => {
+        if (chosen) {
+            document.documentElement.dataset.theme = chosen;
+        }
+    }, [chosen]);
 }

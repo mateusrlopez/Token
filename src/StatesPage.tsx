@@ -5,6 +5,7 @@ import {
     BackspaceKey,
     Board,
     Button,
+    Dialog,
     EndPanel,
     EnterKey,
     Icon,
@@ -76,6 +77,7 @@ export function StatesPage() {
     const theme = useTheme();
     const other = theme === 'dark' ? 'light' : 'dark';
     const [mode, setMode] = useState<'daily' | 'free'>('daily');
+    const [dialogOpen, setDialogOpen] = useState(false);
 
     return (
         <main className={styles.page}>
@@ -208,10 +210,12 @@ export function StatesPage() {
                 </div>
             </Section>
 
+            {/* Covered, or this page would scroll to them. */}
             <Section title="End panel, won">
                 <EndPanel
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     arriving={false}
+                    covered
                     playAgain="Jogar de novo"
                     onPlayAgain={doNothing}
                 />
@@ -222,9 +226,30 @@ export function StatesPage() {
                     title={{ line: 'A palavra era', large: 'LIMÃO' }}
                     word
                     arriving={false}
+                    covered
                     playAgain="Jogar de novo"
                     onPlayAgain={doNothing}
                 />
+            </Section>
+
+            <Section title="Dialog">
+                <Button
+                    kind="secondary"
+                    text="Open the dialog"
+                    onClick={() => {
+                        setDialogOpen(true);
+                    }}
+                />
+                {dialogOpen && (
+                    <Dialog
+                        title="Não é possível salvar seu progresso"
+                        text="O navegador não permitiu. Você pode jogar normalmente, mas a partida se perde ao fechar a página."
+                        button="Entendi"
+                        onClose={() => {
+                            setDialogOpen(false);
+                        }}
+                    />
+                )}
             </Section>
 
             <Section title="Mode switch">

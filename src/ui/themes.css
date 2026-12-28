@@ -12,6 +12,11 @@
     --key: light-dark(#fffaff, #6d4274);
     --dot: light-dark(#9a759f, #a077a7);
     --veil: light-dark(rgb(58 23 66 / 60%), rgb(36 11 42 / 80%));
+    /* The veil over the background, in one opaque color: only for the strip of the scrollbar. */
+    --veiled: light-dark(
+        color-mix(in srgb, #3a1742 60%, #f2e6f4),
+        color-mix(in srgb, #240b2a 80%, #4a2150)
+    );
     --piece: light-dark(#4a2150, #fbeaf6);
     --on-piece: light-dark(#fbeaf6, #4a2150);
     --correct: light-dark(#0d7550, #8be3bd);

@@ -1,0 +1,120 @@
+/* It covers the page, and is the veil. */
+.dialog {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    align-items: end;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: env(safe-area-inset-top, 0px) 0 0;
+    border: 0;
+    /* Not hidden: to give the focus, browsers would scroll it, which cancels the rise. */
+    overflow: clip;
+    background: var(--veil);
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dialog::backdrop {
+    background: none;
+}
+
+/* The page behind does not scroll. */
+:root:has(.dialog[open]) {
+    overflow: hidden;
+}
+
+:root[data-with-scrollbar]:has(.dialog[open]) {
+    scrollbar-gutter: stable;
+    /* It shows only in the place of the scrollbar, where no element reaches. */
+    background: var(--veiled);
+}
+
+:root[data-with-scrollbar]:has(.dialog[open]) body {
+    background: var(--background);
+}
+
+.sheet {
+    max-height: 100%;
+    padding: 24px calc(16px + env(safe-area-inset-right, 0px))
+        calc(20px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    border-radius: 24px 24px 0 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--background);
+}
+
+.contents {
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.text {
+    margin: 8px 0 20px;
+    /* Running text, in the whole width: a short last line is accepted. WebKit evens it a little. */
+    text-wrap: pretty;
+}
+
+/* Only when the last thing the player used was the keyboard: see lastInput. */
+.contents button:focus {
+    outline: none;
+}
+
+:root[data-last-input='keyboard'] .contents button:focus {
+    outline: 3px solid var(--text);
+    outline-offset: 2px;
+}
+
+@media (max-width: 374px) {
+    .sheet {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (min-width: 820px) {
+    .dialog {
+        place-items: center;
+    }
+
+    .sheet {
+        --rise-from: none;
+
+        width: 440px;
+        padding: 24px;
+        border-radius: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .dialog {
+        animation: fade 200ms ease-out;
+    }
+
+    /* One animation for every width, so that turning the device does not start another. */
+    .sheet {
+        animation: rise 200ms ease-out;
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes rise {
+    from {
+        transform: var(--rise-from, translateY(100%));
+    }
+}
