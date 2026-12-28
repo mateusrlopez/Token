@@ -16,7 +16,7 @@ At runtime the only libraries are React and React DOM. State, translation and st
 | `src/stats/` | Statistics and streaks from finished games. Pure | `game` types |
 | `src/daily/` | Current date in Brasília, time left, answer of a date. Pure: receives the time | nothing |
 | `src/words/` | The lists of each language, loaded on demand: is it accepted, its accented form, its answers | `game`: only the plain form, `plain.ts` |
-| `src/storage/` | Reads, checks and writes saved data. The only place that touches `localStorage` | types of `game` and `stats` |
+| `src/storage/` | Reads, checks and writes saved data. The only place that touches `localStorage`, except the script of the theme in `index.html` (see Styles) | types of `game` and `stats` |
 | `src/i18n/` | Texts in both languages and the choice of language | nothing |
 | `src/session/` | Joins the modules above for the current slot, and offers it to the screens as React hooks | all above |
 | `src/ui/` | Screens, dialogs, theme, motion, sharing | `session`, `i18n`, `game` types |
@@ -33,7 +33,7 @@ What the check does not see is left to review:
 
 ## Flows
 
-**A guess.** `ui` sends letters to `session`. On Enter, `session` asks `words` for the accepted form, `game` returns the new state, the marks are worked out from it, `session` saves it, and `ui` reveals it. The result is decided and saved before the animation starts, so closing the page during it loses nothing. Switching mode or language, or opening a dialog, ends the animation at once.
+**A guess.** `ui` sends letters to `session`. On Enter, `session` asks `words` for the accepted form, `game` returns the new state, the marks are worked out from it, `session` saves it, and `ui` reveals it. The result is decided and saved before the animation starts, so closing the page during it loses nothing. Switching mode or language, or opening a dialog, ends the animation at once. The exception is the notice of not saving: it always waits for the end of a reveal, and of the wave of a win.
 
 **Session.** `useGame` gives the screens one object: the status (`loading` until the words arrive), the accepted guesses with their marks, the letters typed, the best mark of each key, the answer once the game ends, and why the last guess was refused. It is changed only by `press` (a capital letter, `enter` or `backspace`, from either keyboard), `playAgain` and `dismissRefusal`. What a press does is a pure function, `state.ts`. How long a message stays is up to `ui`.
 
@@ -67,7 +67,7 @@ The entry of a game holds its identifier, its date (daily only) and, beside them
 
 ## Styles
 
-CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/ui/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it.
+CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/ui/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it. A small script in the `<head>` of `index.html` puts there the theme chosen before, ahead of the first paint: on a slow first load, the modules arrive about a second after it, and the other theme would flash (decided on 2026-12-28). It only reads the theme, changes nothing else, and does nothing when `storage` would not accept the choice, or cannot read it.
 
 `states.html`, at the root, shows every component of `src/ui/` in each state it can receive at rest, not in motion, except the page frame and the game page, with a button to change the theme. It is only for development: `npm run dev` serves it at `/states.html`, and the build never includes it. A new component, or a new state, goes there too.
 
