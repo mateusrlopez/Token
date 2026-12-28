@@ -1087,7 +1087,7 @@ test.describe('the notice has the approved sizes', () => {
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(width);
 
-            // No word alone in the last line.
+            // No word alone in the last line, nor two short ones.
             const lastLine = await notice(page)
                 .locator('p')
                 .evaluate((paragraph) => {
@@ -1100,7 +1100,7 @@ test.describe('the notice has the approved sizes', () => {
                     });
                     return tops.filter((top) => top === tops.at(-1)).length;
                 });
-            expect(lastLine).toBeGreaterThan(1);
+            expect(lastLine).toBeGreaterThan(2);
         });
     }
 

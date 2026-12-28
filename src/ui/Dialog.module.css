@@ -62,9 +62,8 @@
 
 .text {
     margin: 8px 0 20px;
-    /* No word alone in the last line. Firefox does not know "pretty". */
+    /* No word alone in the last line. "pretty" would leave only "a página." there. */
     text-wrap: balance;
-    text-wrap: pretty;
 }
 
 /* Only when the last thing the player used was the keyboard: see lastInput. */
