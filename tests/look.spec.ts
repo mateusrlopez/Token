@@ -1,0 +1,431 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { STATES, boxesOf, open } from './helpers';
+
+type Color = [red: number, green: number, blue: number, alpha: number];
+type Theme = 'dark' | 'light';
+
+/** The table of colors of docs/design.md: the color of each role in each theme. */
+function designColors(): Map<string, Record<Theme, Color>> {
+    const design = readFileSync(path.join(import.meta.dirname, '../docs/design.md'), 'utf8');
+    const table = /## Colors([\s\S]*?)\n## /.exec(design)?.[1] ?? '';
+    const colorsOf = (cell: string) =>
+        cell.split(' / ').map((text): Color => {
+            const [, hex = '', percent = '100'] = /#([0-9a-f]{6})`(?: at (\d+)%)?/.exec(text) ?? [];
+            const channel = (start: number) => parseInt(hex.slice(start, start + 2), 16);
+            return [channel(0), channel(2), channel(4), Number(percent) / 100];
+        });
+
+    const roles = new Map<string, Record<Theme, Color>>();
+    for (const line of table.split('\n').filter((row) => row.includes('`#'))) {
+        const [, names = '', dark = '', light = ''] = line.split('|').map((cell) => cell.trim());
+        for (const [index, name] of names.split(' / ').entries()) {
+            const [darkColor, lightColor] = [colorsOf(dark)[index], colorsOf(light)[index]];
+            if (!darkColor || !lightColor) {
+                throw new Error(`No color for ${name}`);
+            }
+            roles.set(name, { dark: darkColor, light: lightColor });
+        }
+    }
+    return roles;
+}
+
+const DESIGN = designColors();
+
+function designColor(role: string, theme: Theme): Color {
+    const color = DESIGN.get(role)?.[theme];
+    if (!color) {
+        throw new Error(`docs/design.md has no color "${role}"`);
+    }
+    return color;
+}
+
+/** Reads `rgb(…)`, `rgba(…)` and `color(srgb …)`, the forms browsers answer with. */
+function parse(css: string): Color {
+    const [red = NaN, green = NaN, blue = NaN, alpha = 1] = (
+        css.match(/[\d.]+(?:e-?\d+)?/g) ?? []
+    ).map(Number);
+    const scale = css.startsWith('color(srgb') ? 255 : 1;
+    return [red * scale, green * scale, blue * scale, alpha];
+}
+
+const mix = (a: Color, b: Color, amount: number): Color => [
+    a[0] + (b[0] - a[0]) * amount,
+    a[1] + (b[1] - a[1]) * amount,
+    a[2] + (b[2] - a[2]) * amount,
+    1,
+];
+
+function expectColor(actual: Color, expected: Color, what: string) {
+    const far = actual.some((value, index) => {
+        const difference = Math.abs(value - (expected[index] ?? NaN));
+        return !(difference <= (index === 3 ? 0.01 : 1));
+    });
+    expect(far, `${what}: ${actual.join(' ')} instead of ${expected.join(' ')}`).toBe(false);
+}
+
+function luminance([red, green, blue]: Color): number {
+    const linear = (value: number) =>
+        value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+    return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+}
+
+function contrast(a: Color, b: Color): number {
+    const [low = 0, high = 0] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+}
+
+async function styleOf(locator: Locator, pseudo?: string) {
+    const style = await locator.evaluate((element, which) => {
+        const { backgroundColor, color, borderTopColor, borderTopWidth, borderTopStyle } =
+            getComputedStyle(element, which);
+        const { fontSize, fontWeight, content } = getComputedStyle(element, which);
+        return {
+            backgroundColor,
+            color,
+            borderTopColor,
+            borderTopWidth,
+            borderTopStyle,
+            fontSize,
+            fontWeight,
+            content,
+        };
+    }, pseudo);
+    return {
+        background: parse(style.backgroundColor),
+        text: parse(style.color),
+        border: parse(style.borderTopColor),
+        borderWidth: style.borderTopStyle === 'none' ? 0 : parseFloat(style.borderTopWidth),
+        fontSize: parseFloat(style.fontSize),
+        fontWeight: Number(style.fontWeight),
+        content: style.content,
+    };
+}
+
+const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const piece = (page: Page, state: string) =>
+    region(page, 'Pieces').locator(`[data-state="${state}"]`);
+const key = (page: Page, letter: string) =>
+    region(page, 'Keys').getByRole('button', { name: letter, exact: true });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** Every kind of control: its colors, and what is mixed in when hovered or pressed. */
+const CONTROLS: {
+    name: string;
+    find: (page: Page) => Locator;
+    surface: string;
+    text: string;
+    mixed: string;
+    /** How far from the control its focus outline is. */
+    offset: number;
+}[] = [
+    {
+        name: 'unused key',
+        find: (page) => key(page, 'A'),
+        surface: 'key',
+        text: 'text',
+        mixed: 'text',
+        offset: 0,
+    },
+    {
+        name: 'correct key',
+        find: (page) => key(page, 'O'),
+        surface: 'correct',
+        text: 'on correct',
+        mixed: 'text',
+        offset: 0,
+    },
+    {
+        name: 'misplaced key',
+        find: (page) => key(page, 'K'),
+        surface: 'misplaced',
+        text: 'on misplaced',
+        mixed: 'shade',
+        offset: 0,
+    },
+    {
+        name: 'absent key',
+        find: (page) => key(page, 'E'),
+        surface: 'sunken',
+        text: 'on absent',
+        mixed: 'text',
+        offset: 0,
+    },
+    {
+        name: 'Enter',
+        find: (page) => key(page, 'Enviar'),
+        surface: 'key',
+        text: 'text',
+        mixed: 'text',
+        offset: 0,
+    },
+    {
+        name: 'Backspace',
+        find: (page) => key(page, 'Apagar letra'),
+        surface: 'key',
+        text: 'text',
+        mixed: 'text',
+        offset: 0,
+    },
+    {
+        name: 'icon button',
+        find: (page) => button(page, 'Estatísticas'),
+        surface: 'background',
+        text: 'text',
+        mixed: 'text',
+        offset: -3,
+    },
+    {
+        name: 'main button',
+        find: (page) => button(page, 'Jogar'),
+        surface: 'piece',
+        text: 'on piece',
+        mixed: 'background',
+        offset: 2,
+    },
+    {
+        name: 'secondary button',
+        find: (page) => button(page, 'Sair'),
+        surface: 'background',
+        text: 'text',
+        mixed: 'text',
+        offset: 2,
+    },
+    {
+        name: 'selected mode',
+        find: (page) => button(page, 'Palavra do dia'),
+        surface: 'piece',
+        text: 'on piece',
+        mixed: 'background',
+        offset: 2,
+    },
+    {
+        name: 'other mode',
+        find: (page) => button(page, 'Jogo livre'),
+        surface: 'sunken',
+        text: 'text',
+        mixed: 'text',
+        offset: 2,
+    },
+];
+
+for (const theme of ['dark', 'light'] as const) {
+    const role = (name: string) => designColor(name, theme);
+
+    test.describe(theme, () => {
+        test.use({ colorScheme: theme });
+
+        test.beforeEach(async ({ page }) => {
+            await open(page, STATES);
+        });
+
+        test('the page has every color of docs/design.md', async ({ page }) => {
+            expect(DESIGN.size).toBe(15);
+            for (const name of DESIGN.keys()) {
+                const actual = await page.evaluate(
+                    (variable) => {
+                        const probe = document.body.appendChild(document.createElement('div'));
+                        probe.style.backgroundColor = `var(${variable})`;
+                        const { backgroundColor } = getComputedStyle(probe);
+                        probe.remove();
+                        return backgroundColor;
+                    },
+                    `--${name.replace(' ', '-')}`
+                );
+                expectColor(parse(actual), role(name), name);
+            }
+            const page_ = await styleOf(page.locator('html'));
+            expectColor(page_.background, role('background'), 'page');
+            expectColor(page_.text, role('text'), 'text of the page');
+        });
+
+        test('pieces have the colors of their state', async ({ page }) => {
+            for (const [state, surface, text] of [
+                ['typed', 'piece', 'on piece'],
+                ['correct', 'correct', 'on correct'],
+                ['misplaced', 'misplaced', 'on misplaced'],
+                ['absent', 'sunken', 'on absent'],
+            ] as const) {
+                const style = await styleOf(piece(page, state));
+                expectColor(style.background, role(surface), state);
+                expectColor(style.text, role(text), `letter of ${state}`);
+            }
+            const dot = await styleOf(piece(page, 'empty'), '::after');
+            expectColor(dot.background, role('dot'), 'dot');
+        });
+
+        for (const { name, find, surface, text, mixed, offset } of CONTROLS) {
+            test(`${name}: at rest, hovered, pressed and focused`, async ({ page }) => {
+                const control = find(page);
+                const rest = await styleOf(control);
+                expectColor(rest.background, role(surface), 'at rest');
+                expectColor(rest.text, role(text), 'text');
+                if (name === 'secondary button') {
+                    expect(rest.borderWidth).toBe(2);
+                    expectColor(rest.border, role('soft text'), 'border');
+                }
+
+                await control.hover();
+                const hovered = await styleOf(control);
+                expectColor(hovered.background, mix(role(surface), role(mixed), 0.08), 'hovered');
+                expectColor(hovered.text, role(text), 'text, hovered');
+
+                await page.mouse.down();
+                const pressed = await styleOf(control);
+                expectColor(pressed.background, mix(role(surface), role(mixed), 0.15), 'pressed');
+                expectColor(pressed.text, role(text), 'text, pressed');
+                // Released elsewhere, so that it is not a click.
+                await page.mouse.move(0, 0);
+                await page.mouse.up();
+
+                // Backwards, because after the last control of the page there may be nothing.
+                await page.keyboard.press('Shift+Tab');
+                await control.focus();
+                const outline = await control.evaluate((element) => {
+                    const { outlineColor, outlineOffset, outlineStyle, outlineWidth } =
+                        getComputedStyle(element);
+                    return { outlineColor, outlineOffset, outlineStyle, outlineWidth };
+                });
+                expect(outline).toMatchObject({
+                    outlineStyle: 'solid',
+                    outlineWidth: '3px',
+                    outlineOffset: `${String(offset)}px`,
+                });
+                expectColor(parse(outline.outlineColor), role('text'), 'focus');
+            });
+        }
+
+        test('contrast of text, letters and borders (rule 3)', async ({ page }) => {
+            const background = (await styleOf(page.locator('html'))).background;
+
+            for (const { name, find } of CONTROLS) {
+                const style = await styleOf(find(page));
+                const large = style.fontSize >= 19 && style.fontWeight >= 700;
+                expect(contrast(style.text, style.background), name).toBeGreaterThanOrEqual(
+                    large ? 3 : 4.5
+                );
+            }
+            for (const state of ['typed', 'correct', 'misplaced', 'absent']) {
+                const style = await styleOf(piece(page, state));
+                expect(style.fontSize).toBeGreaterThanOrEqual(19);
+                expect(contrast(style.text, style.background), state).toBeGreaterThanOrEqual(3);
+            }
+            const secondary = await styleOf(button(page, 'Sair'));
+            expect(contrast(secondary.border, background), 'border').toBeGreaterThanOrEqual(3);
+            const caption = await styleOf(page.locator('figcaption').first());
+            expect(contrast(caption.text, background), 'soft text').toBeGreaterThanOrEqual(4.5);
+            const dot = await styleOf(piece(page, 'empty'), '::after');
+            expect(contrast(dot.background, background), 'dot').toBeGreaterThanOrEqual(3);
+
+            const icon = button(page, 'Estatísticas');
+            await icon.hover();
+            const label = icon.getByText('Estatísticas');
+            await expect(label).toBeVisible();
+            const style = await styleOf(label);
+            expectColor(style.background, role('piece'), 'label');
+            expect(contrast(style.text, style.background), 'label').toBeGreaterThanOrEqual(4.5);
+        });
+
+        test('AC-UI-03: no mark depends on color alone (rule 4)', async ({ page }) => {
+            const background = (await styleOf(page.locator('html'))).background;
+            const unused = await styleOf(key(page, 'A'));
+
+            for (const [kind, marks] of [
+                [
+                    'piece',
+                    {
+                        correct: piece(page, 'correct'),
+                        misplaced: piece(page, 'misplaced'),
+                        absent: piece(page, 'absent'),
+                    },
+                ],
+                [
+                    'key',
+                    { correct: key(page, 'O'), misplaced: key(page, 'K'), absent: key(page, 'E') },
+                ],
+            ] as const) {
+                const correct = await styleOf(marks.correct);
+                const misplaced = await styleOf(marks.misplaced);
+                const absent = await styleOf(marks.absent);
+
+                expect(contrast(absent.background, background), kind).toBeLessThan(1.5);
+                expect(contrast(correct.background, background), kind).toBeGreaterThan(2.5);
+                expect(contrast(misplaced.background, background), kind).toBeGreaterThan(2.5);
+
+                const ring = await styleOf(marks.misplaced, '::after');
+                expect(ring.content, `ring of the ${kind}`).toBe('""');
+                expect(ring.borderWidth, `ring of the ${kind}`).toBeGreaterThanOrEqual(1);
+                expectColor(ring.border, role('on misplaced'), `ring of the ${kind}`);
+                for (const other of [marks.correct, marks.absent]) {
+                    expect((await styleOf(other, '::after')).content, kind).toBe('none');
+                }
+            }
+
+            const absent = await styleOf(key(page, 'E'));
+            expect(contrast(absent.background, unused.background)).toBeGreaterThanOrEqual(1.4);
+            // Dimmed: less visible than the letter of an unused key would be in its place.
+            expect(contrast(absent.text, absent.background)).toBeLessThan(
+                contrast(unused.text, absent.background)
+            );
+
+            const same = (boxes: { width: number; height: number }[]) =>
+                new Set(boxes.map(({ width, height }) => `${String(width)} x ${String(height)}`));
+            expect(same(await boxesOf(region(page, 'Pieces').locator('[data-state]')))).toEqual(
+                new Set(['48 x 48'])
+            );
+            const letters = region(page, 'Keys').getByRole('button', { name: /^[A-Z]$/ });
+            expect(same(await boxesOf(letters)).size).toBe(1);
+        });
+    });
+}
+
+test('the theme follows the system with the page open, and data-theme replaces it', async ({
+    page,
+}) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await open(page, './');
+    const html = page.locator('html');
+    const expectTheme = async (theme: Theme) => {
+        await expect(
+            button(page, theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro')
+        ).toBeVisible();
+        const { background } = await styleOf(html);
+        expectColor(background, designColor('background', theme), theme);
+    };
+    const choose = (theme: Theme) =>
+        html.evaluate((element, chosen) => {
+            element.dataset.theme = chosen;
+        }, theme);
+
+    await expectTheme('dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expectTheme('light');
+    await choose('dark');
+    await expectTheme('dark');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await choose('light');
+    await expectTheme('light');
+});
+
+test('while loading, the keyboard is at half opacity and its keys are disabled', async ({
+    page,
+}) => {
+    await open(page, STATES);
+    const loading = region(page, 'Keyboard, loading');
+    const keys = loading.getByRole('button');
+
+    await expect(keys).toHaveCount(28);
+    expect(
+        await keys.evaluateAll((all) => all.every((one) => (one as HTMLButtonElement).disabled))
+    ).toBe(true);
+    await expect(loading.locator('[data-loading]')).toHaveCSS('opacity', '0.5');
+    await expect(region(page, 'Keyboard').locator('[data-loading]')).toHaveCSS('opacity', '1');
+
+    // It does not answer to the pointer either.
+    const first = keys.first();
+    const { background } = await styleOf(first);
+    await first.hover({ force: true });
+    expect((await styleOf(first)).background).toEqual(background);
+});
