@@ -10,14 +10,23 @@ interface KeyboardProps {
     texts: { enter: string; backspace: string };
     /** While the words load, the keyboard does not answer. */
     loading: boolean;
+    /** The last guess is still being revealed: no key answers, looking as usual. */
+    locked?: boolean;
     /** It took the place of "Jogar de novo" just now, so it ignores touches at first. */
     deafStart?: boolean;
     /** Receives a capital letter, `enter` or `backspace`. */
     onKey: (key: string) => void;
 }
 
-export function Keyboard({ marks, texts, loading, deafStart = false, onKey }: KeyboardProps) {
-    const propsOf = useKeyPresses(loading, deafStart, onKey);
+export function Keyboard({
+    marks,
+    texts,
+    loading,
+    locked = false,
+    deafStart = false,
+    onKey,
+}: KeyboardProps) {
+    const propsOf = useKeyPresses({ disabled: loading, locked, deafStart, onKey });
     const letters = (row: string) =>
         Array.from(row, (letter) => (
             <LetterKey key={letter} letter={letter} mark={marks[letter]} {...propsOf(letter)} />

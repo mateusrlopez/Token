@@ -38,12 +38,20 @@ function hasLeft({ element, start }: Press, { clientX, clientY }: Point) {
     return Math.hypot(across, down) > TOLERANCE;
 }
 
+interface KeyPressesOptions {
+    disabled: boolean;
+    /** No press counts, and one not finished is cancelled. The keys look as usual. */
+    locked: boolean;
+    /** Touches and clicks are ignored at first. */
+    deafStart: boolean;
+    onKey: (key: string) => void;
+}
+
 /**
  * When a key of the screen acts: docs/design.md, Key. Not on `click`, which browsers do not send
- * for two fingers at once. `deafStart`: touches and clicks are ignored at first. Returns the
- * properties of each key.
+ * for two fingers at once. Returns the properties of each key.
  */
-export function useKeyPresses(disabled: boolean, deafStart: boolean, onKey: (key: string) => void) {
+export function useKeyPresses({ disabled, locked, deafStart, onKey }: KeyPressesOptions) {
     const answers = useDeafStart(deafStart);
     // The key that will act when released. `:active` does not tell: it stays after the pointer
     // leaves, and with touch it may come only after the release.
@@ -71,8 +79,9 @@ export function useKeyPresses(disabled: boolean, deafStart: boolean, onKey: (key
         }
     }, [cancel]);
 
+    const ignores = disabled || locked;
     useEffect(() => {
-        if (disabled) {
+        if (ignores) {
             return;
         }
         const isCurrent = (event: globalThis.PointerEvent) =>
@@ -106,14 +115,14 @@ export function useKeyPresses(disabled: boolean, deafStart: boolean, onKey: (key
             window.removeEventListener('blur', cancel);
             cancel();
         };
-    }, [disabled, cancel, finish]);
+    }, [ignores, cancel, finish]);
 
     return (key: string) => ({
         disabled,
         pressed: pressed === key,
         onPointerDown: (event: PointerEvent) => {
             pointerType.current = event.pointerType;
-            if (disabled || event.button !== 0 || !answers()) {
+            if (ignores || event.button !== 0 || !answers()) {
                 return;
             }
             finish();
@@ -137,7 +146,7 @@ export function useKeyPresses(disabled: boolean, deafStart: boolean, onKey: (key
         },
         // Without a pointer: Enter or space on a key reached with Tab, or a screen reader.
         onClick: (event: MouseEvent) => {
-            if (event.detail === 0) {
+            if (event.detail === 0 && !ignores) {
                 onKey(key);
             }
         },

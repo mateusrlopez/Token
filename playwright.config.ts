@@ -13,7 +13,8 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: Boolean(process.env.CI),
     reporter: 'list',
-    use: { baseURL: url },
+    // Only tests/motion.spec.ts is about motion, and asks for it.
+    use: { baseURL: url, reducedMotion: 'reduce' },
     projects: [
         { name: 'browser-chromium', testIgnore: size, use: devices['Desktop Chrome'] },
         { name: 'browser-firefox', testIgnore: size, use: devices['Desktop Firefox'] },

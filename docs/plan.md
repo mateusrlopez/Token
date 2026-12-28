@@ -17,7 +17,7 @@ Slices run in parallel whenever the rule in [AGENTS.md](../AGENTS.md) allows it.
 | 03 | Words | Both lists are built from their sources, and the answers were reviewed | 02 | `tools/words/`, `words/` | GAME-08 | done (#6) |
 | 04 | Look | Themes, font, pieces, keys and page frame, seen on one page with every state. The real icon of the page, approved with its mockups | 01 | `ui/` | UI-02, UI-03 | done (#7) |
 | 05 | First game | Free play from the first letter to "play again", in Portuguese, with both keyboards. Nothing is saved yet | 02, 03, 04 | `session/`, `ui/`, `i18n/` | GAME-02, GAME-03, GAME-06, GAME-07, PT-01 to 03, INPUT-01 to 04 | done (#8) |
-| 06 | Motion | Typing, reveal, refusal and win move as designed | 05 | `ui/` | UI-05 | todo |
+| 06 | Motion | Typing, reveal, refusal and win move as designed | 05 | `ui/`, `i18n/` | UI-05 | done (#10) |
 
 ## Phase 2: the complete game
 

@@ -113,3 +113,42 @@ export async function send(page: Page, ...words: string[]) {
 
 export const screenKey = (page: Page, name: string) =>
     page.getByRole('button', { name, exact: true });
+
+/** Reaches a control as a player does. */
+export async function tabTo(page: Page, name: string) {
+    const control = screenKey(page, name);
+    for (let press = 0; press < 40; press++) {
+        await page.keyboard.press('Tab');
+        if (await control.evaluate((element) => element === document.activeElement)) {
+            return;
+        }
+    }
+    throw new Error(`Tab does not reach ${name}`);
+}
+
+/** A finger on the screen. Real touches, which only Chromium can simulate. */
+export type Finger = [id: number, x: number, y: number];
+
+export async function fingersOf(page: Page) {
+    const session = await page.context().newCDPSession(page);
+    const event =
+        (kind: 'Start' | 'Move' | 'End' | 'Cancel') =>
+        (...fingers: Finger[]) =>
+            session.send('Input.dispatchTouchEvent', {
+                type: `touch${kind}`,
+                touchPoints: fingers.map(([id, x, y]) => ({ id, x, y })),
+            });
+    const on = async (id: number, name: string): Promise<Finger> => {
+        const { x, y, width, height } = await boxOf(screenKey(page, name));
+        return [id, x + width / 2, y + height / 2];
+    };
+    return {
+        on,
+        /** Every finger on the screen, the new one last. */
+        down: event('Start'),
+        move: event('Move'),
+        /** The fingers released, or none for all of them. */
+        up: event('End'),
+        cancel: event('Cancel'),
+    };
+}

@@ -15,8 +15,10 @@ export const pt: Texts = {
         notInList: 'Essa palavra não está na lista',
     },
     end: {
-        won: (attempts) =>
-            `Você acertou em ${String(attempts)} ${attempts === 1 ? 'tentativa' : 'tentativas'}`,
+        won: (attempts) => ({
+            line: 'Você acertou em',
+            large: `${String(attempts)} ${attempts === 1 ? 'tentativa' : 'tentativas'}`,
+        }),
         lost: 'A palavra era',
         playAgain: 'Jogar de novo',
     },

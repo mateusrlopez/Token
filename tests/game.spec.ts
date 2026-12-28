@@ -6,14 +6,17 @@ import {
     boxOf,
     boxesOf,
     expectBoard,
+    fingersOf,
     nextAnswer,
     open,
     openGame,
     pieces,
     screenKey,
     send,
+    tabTo,
     type,
 } from './helpers';
+import type { Finger } from './helpers';
 
 const LOSS = ['AUDIO', 'MILHO', 'LIMPO', 'LENCO', 'LINHO', 'LIMBO'];
 const LOSS_SHOWN = ['ÁUDIO', 'MILHO', 'LIMPO', 'LENÇO', 'LINHO', 'LIMBO'];
@@ -32,18 +35,6 @@ const outlined = (page: Page) =>
     );
 const noControlFocused = (page: Page) =>
     expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
-
-/** Reaches a control as a player does. */
-async function tabTo(page: Page, name: string) {
-    const control = screenKey(page, name);
-    for (let press = 0; press < 40; press++) {
-        await page.keyboard.press('Tab');
-        if (await control.evaluate((element) => element === document.activeElement)) {
-            return;
-        }
-    }
-    throw new Error(`Tab does not reach ${name}`);
-}
 
 /** Stops the clock of the page, which then moves only with `runFor`. */
 async function openWithClock(page: Page, answer?: string) {
@@ -94,6 +85,10 @@ test.describe('AC-INPUT-01: a whole game with one keyboard', () => {
         await expectBoard(page, ...LOSS_SHOWN);
         await expect(title(page)).toHaveText('A palavra era LIMÃO');
         await expect(title(page)).toBeFocused();
+        // 0.04em of 42 px. A win has none: its large text is not a word.
+        const answer = title(page).getByText('LIMÃO');
+        const spacing = await answer.evaluate((one) => getComputedStyle(one).letterSpacing);
+        expect(parseFloat(spacing)).toBeCloseTo(1.68, 2);
     });
 
     for (const [end, words, shown, text] of [
@@ -710,7 +705,8 @@ for (const [width, height] of [
             const button = await boxOf(again(page));
             expect(heading.y).toBeGreaterThanOrEqual(panel.y);
             expect(button.bottom).toBeLessThanOrEqual(panel.bottom);
-            expect(button.y - heading.bottom).toBeCloseTo(10, 0);
+            expect(button.y - heading.bottom).toBeCloseTo(16, 0);
+            expect(panel.height).toBeCloseTo(156, 1);
             expect(button.width).toBeCloseTo(panel.width - 8, 0);
             expect(panel.width).toBeLessThanOrEqual(440);
         }
@@ -873,32 +869,6 @@ test.describe('on a touch screen', () => {
 test.describe('fingers, as a touch screen sends them', () => {
     test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can simulate them');
     test.use({ hasTouch: true, viewport: { width: 375, height: 740 } });
-
-    type Finger = [id: number, x: number, y: number];
-
-    async function fingersOf(page: Page) {
-        const session = await page.context().newCDPSession(page);
-        const event =
-            (kind: 'Start' | 'Move' | 'End' | 'Cancel') =>
-            (...fingers: Finger[]) =>
-                session.send('Input.dispatchTouchEvent', {
-                    type: `touch${kind}`,
-                    touchPoints: fingers.map(([id, x, y]) => ({ id, x, y })),
-                });
-        const on = async (id: number, name: string): Promise<Finger> => {
-            const { x, y, width, height } = await boxOf(screenKey(page, name));
-            return [id, x + width / 2, y + height / 2];
-        };
-        return {
-            on,
-            /** Every finger on the screen, the new one last. */
-            down: event('Start'),
-            move: event('Move'),
-            /** The fingers released, or none for all of them. */
-            up: event('End'),
-            cancel: event('Cancel'),
-        };
-    }
 
     test('two at once: both letters, in the order touched', async ({ page }) => {
         await openGame(page);

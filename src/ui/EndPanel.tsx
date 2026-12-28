@@ -5,15 +5,17 @@ import styles from './EndPanel.module.css';
 import { useDeafStart } from './useDeafStart';
 
 interface EndPanelProps {
-    /** One text for a win. For a loss, the line above the answer and the answer. */
-    title: string | { line: string; answer: string };
+    /** A small line and, under it, what stands out: read aloud, they are one sentence. */
+    title: { line: string; large: string };
+    /** What stands out is a word, with more space between its letters. */
+    word?: boolean;
     /** The game ended just now: the title takes the focus, and the page shows the whole panel. */
     arriving: boolean;
     playAgain: string;
     onPlayAgain: () => void;
 }
 
-export function EndPanel({ title, arriving, playAgain, onPlayAgain }: EndPanelProps) {
+export function EndPanel({ title, word = false, arriving, playAgain, onPlayAgain }: EndPanelProps) {
     const panel = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const answers = useDeafStart(true);
@@ -38,14 +40,10 @@ export function EndPanel({ title, arriving, playAgain, onPlayAgain }: EndPanelPr
     return (
         <div ref={panel} className={styles.panel}>
             <h2 ref={heading} className={styles.title} tabIndex={-1}>
-                {typeof title === 'string' ? (
-                    title
-                ) : (
-                    <>
-                        <span className={styles.line}>{title.line}</span>{' '}
-                        <span className={styles.answer}>{title.answer}</span>
-                    </>
-                )}
+                <span className={styles.line}>{title.line}</span>{' '}
+                <span className={styles.large} data-word={word}>
+                    {title.large}
+                </span>
             </h2>
             <Button
                 kind="main"
