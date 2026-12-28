@@ -25,6 +25,7 @@ const MAY_USE: Record<string, Record<string, Use | 'plain form'>> = {
     },
     'src/ui': { 'src/session': 'value', 'src/i18n': 'value', 'src/game': 'types' },
     'tools/words': { 'src/game': 'plain form' },
+    'tools/webkit': {},
 };
 
 const WITHOUT_REACT = new Set(['src/game', 'src/stats', 'src/daily']);
