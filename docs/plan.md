@@ -1,0 +1,43 @@
+# Plan
+
+Risks to answer first:
+
+1. **Words.** A poor list of answers, or common words refused, spoils the game whatever the code does. Slice 03.
+2. **Board and keyboard on a small phone**, with the approved look, running in real browsers. Slices 04 and 05.
+3. **Date, saved data and several tabs.** Most of what the document reviews found was here. Slices 07, 08 and 13.
+
+One slice at a time. Criteria are listed in the slice that completes them.
+
+## Phase 1: a game that can be played
+
+| # | Slice | Goal | Depends on | Modules | Criteria | Status |
+|---|---|---|---|---|---|---|
+| 01 | Base | The old app is gone. An empty React page builds, and one command and CI run every check, including module boundaries and size | - | configuration, `src/` root | - | todo |
+| 02 | Rules | A whole game can be played by calling functions, tested | 01 | `game/` | GAME-01, GAME-04 to 07, PT-01 | todo |
+| 03 | Words | Both lists are built from their sources, and the answers were reviewed | 02 | `tools/words/`, `words/` | GAME-03, GAME-08, PT-02, PT-03 | todo |
+| 04 | Look | Themes, font, pieces, keys and page frame, seen on one page with every state | 01 | `ui/` | UI-02, UI-03 | todo |
+| 05 | First game | Free play from the first letter to "play again", in Portuguese, with both keyboards. Nothing is saved yet | 02, 03, 04 | `session/`, `ui/`, `i18n/` | GAME-02, INPUT-01 to 06 | todo |
+| 06 | Motion | Typing, reveal, refusal and win move as designed | 05 | `ui/` | UI-05 | todo |
+
+## Phase 2: the complete game
+
+| # | Slice | Goal | Depends on | Modules | Criteria | Status |
+|---|---|---|---|---|---|---|
+| 07 | Saving | Game and theme survive a reload, and the game works when saving is refused | 05 | `storage/`, `session/`, `ui/` | DATA-01 to 03, PREF-03, PREF-04 | todo |
+| 08 | Daily word | Daily word and free play, each with its own game, and the change of date | 07 | `daily/`, `session/`, `ui/` | MODE-01 to 06, MODE-08 to 10 | todo |
+| 09 | Languages | English and the choice of language | 08 | `i18n/`, `session/`, `ui/` | PREF-01, PREF-02 | todo |
+| 10 | Statistics | Numbers, streaks and bars for each slot | 09 | `stats/`, `storage/`, `session/`, `ui/` | STAT-01, STAT-02 | todo |
+| 11 | Help and giving up | Help opens on the first visit, and a free game can be abandoned | 10 | `session/`, `ui/` | HELP-01, MODE-07 | todo |
+| 12 | Sharing | The result is copied without giving the word away | 11 | `ui/`, `session/` | SHARE-01, SHARE-02 | todo |
+
+## Phase 3: finish
+
+| # | Slice | Goal | Depends on | Modules | Criteria | Status |
+|---|---|---|---|---|---|---|
+| 13 | Hard cases | Two tabs, damaged or newer data, lists that do not load, repeated errors | 12 | `storage/`, `session/`, `ui/` | DATA-04 | todo |
+| 14 | Access and browsers | Screen reader, keyboard only, Safari engine, real phone | 13 | `ui/` | UI-01, UI-04 | todo |
+| 15 | README | A visitor understands the project, sees it, and runs it, in one page | 14 | `README.md` | - | todo |
+
+Status: todo, doing, done (with the PR), dropped. Details are in the spec while the slice is open, and in its PR afterwards.
+
+**Waits for the user inside a slice:** approval of mockups before the code (04 to 13, only what is not drawn yet), and the review of the Portuguese answers (03).
