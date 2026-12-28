@@ -8,12 +8,12 @@
 
 | | Portuguese | English |
 |---|---|---|
-| Source | [fserb/pt-br](https://github.com/fserb/pt-br) | [SCOWL](http://wordlist.aspell.net/), American and British, up to size 70 |
+| Source | [fserb/pt-br](https://github.com/fserb/pt-br), commit `93ba2a6` | [SCOWL](http://wordlist.aspell.net/) 2020.12.07, common, American and British words, up to size 70, without those that have capitals |
 | License | MIT | Permissive, with notice |
-| Accepted | dictionary words and verb forms, plus regular plurals and feminines: about 9,000 | about 6,500 |
+| Accepted | dictionary words and verb forms, plus regular plurals and feminines: 8,919 without counting accents | 6,506, without accents |
 | Common first | frequency score of the same source | the size of the list in which a word appears |
 
-**Regular forms.** The Portuguese dictionary (`lexico`) lacks common plurals and feminines (`vezes`, `todas`, `ações`). The build adds the words of the frequency list (`icf`) that are a regular form of a dictionary word, about 350:
+**Regular forms.** The Portuguese dictionary (`lexico`) lacks common plurals and feminines (`vezes`, `todas`, `ações`). The build adds the words of the frequency list (`icf`) that are a regular form of a dictionary word, 377:
 
 - Plurals: `-s`; `-es` after r, s, z; `-ns` from m; `-ões` and `-ães` from `-ão`; `-is` from l or il (`fuzis`); `-eis` from il (`úteis`)
 - Feminines: `-a` from `-o`, and their plurals
@@ -24,7 +24,9 @@
 - Removed, one spelling at a time, from the whole list: what is only a name (`lucas`), and foreign words with a common Portuguese equivalent (`posts`, `looks`)
 - Not removed: foreign words without one (`pizza`, `mouse`, `blues`), adapted words (`hotel`) and Portuguese verb forms (`dance`, from `dançar`). In doubt, the word stays
 
-Answers: about 1,000 per language, chosen from the most common, one per plain form, without names, foreign words, offensive words, and most plurals and verb forms. An agent filters both languages. The user reviews the Portuguese answers before they are merged, and a second agent reviews the English ones.
+Of the words with one plain form, the most common is shown: the lowest score in `icf`, then alphabetical order.
+
+Answers: about 1,000 per language (1,033 and 990), chosen from the most common, one per plain form, without names, foreign words, offensive words, and most plurals and verb forms. An agent filters both languages. The user reviews the Portuguese answers before they are merged, and a second agent reviews the English ones.
 
 **Alternatives.** The LibreOffice dictionary (MPL in the version examined) lacks verb forms and includes names. Lists taken from other games have no clear license.
 

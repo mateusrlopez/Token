@@ -47,6 +47,7 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 |---|---|
 | `npm run dev` | Opens the game for development |
 | `npm run check` | Every check below, in order, stopping at the first failure. CI runs the same |
+| `npm run words` | Builds the word lists from their sources. By hand, not in CI |
 | `npm run format` | Formats the code |
 | `npm run check:format` | Prettier, without changing files |
 | `npm run check:code` | ESLint and TypeScript |
