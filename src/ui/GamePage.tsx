@@ -160,7 +160,7 @@ export function GamePage() {
                             onChoose={chooseLanguage}
                         />
                         <IconButton
-                            covered={opened}
+                            covered={menuOpen}
                             name={
                                 theme === 'dark'
                                     ? texts.actions.lightTheme
@@ -172,12 +172,15 @@ export function GamePage() {
                             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
                         </IconButton>
                         <IconButton
-                            covered={opened}
+                            covered={menuOpen}
                             name={texts.actions.statistics}
                             onClick={openStatistics}>
                             <Icon name="statistics" />
                         </IconButton>
-                        <IconButton covered={opened} name={texts.actions.help} onClick={doNothing}>
+                        <IconButton
+                            covered={menuOpen}
+                            name={texts.actions.help}
+                            onClick={doNothing}>
                             <Icon name="help" />
                         </IconButton>
                     </>
