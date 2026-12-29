@@ -407,9 +407,9 @@ test.describe('the dialog and the keyboard', () => {
 test.describe('during a reveal', () => {
     test.use({ reducedMotion: 'no-preference' });
 
-    async function openLast(page: Page) {
+    async function openLast(page: Page, openIt: (page: Page) => Promise<void> = openFree) {
         await holdAnimations(page);
-        await openFree(page);
+        await openIt(page);
         await type(page, 'LIMAO');
         await finish(page);
     }
@@ -473,7 +473,8 @@ test.describe('during a reveal', () => {
     }
 
     test('held as the end panel appears: the mode does not change', async ({ page }) => {
-        await openLast(page);
+        // What comes there is the other mode.
+        await openLast(page, openToday);
         await page.keyboard.press('Enter');
         await flag(page).hover();
         await page.mouse.down();
@@ -482,12 +483,12 @@ test.describe('during a reveal', () => {
         await page.mouse.down();
         await page.mouse.up();
         await page.waitForTimeout(100);
-        await isFree(page);
+        await isDaily(page);
         await expect(title(page)).toBeFocused();
         // After 500 ms the switch is there.
         await later(page);
-        await daily(page).click();
-        await isDaily(page);
+        await free(page).click();
+        await isFree(page);
     });
 
     test('a press on another control as the end panel appears still counts', async ({ page }) => {
@@ -586,6 +587,21 @@ test.describe('the switch changes its width', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     });
 
+    test('after "Desistir" the whole page waits, not only the switch', async ({ page }) => {
+        await openFree(page);
+        await send(page, 'MILHO');
+        await giveUp(page);
+        await page.clock.runFor(400);
+        await screenKey(page, 'Usar tema escuro').tap();
+        await screenKey(page, 'Jogar de novo').tap();
+        await page.waitForTimeout(50);
+        await expect(screenKey(page, 'Usar tema escuro')).toBeVisible();
+        await expect(panel(page)).toBeVisible();
+        await page.clock.runFor(100);
+        await screenKey(page, 'Usar tema escuro').tap();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    });
+
     /** From the next page on, the words of a language arrive only when asked for. */
     async function holdWords(page: Page, language: 'pt' | 'en') {
         let arrive: () => void = () => undefined;
@@ -659,7 +675,7 @@ test.describe('the switch changes its width', () => {
         test.skip(browserName !== 'chromium', 'Only Chromium can simulate it');
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await holdAnimations(page);
-        await openFree(page);
+        await openToday(page);
         await type(page, 'LIMAO');
         await finish(page);
         const { on, down, up } = await fingersOf(page);
@@ -671,7 +687,7 @@ test.describe('the switch changes its width', () => {
         await expect(panel(page)).toBeVisible();
         await up();
         await page.waitForTimeout(100);
-        await isFree(page);
+        await isDaily(page);
         await expect(dialog(page)).toHaveCount(0);
     });
 });
@@ -752,12 +768,13 @@ for (const { width, height, top, buttons, one, more } of [
                 expect(sheet.x + 220).toBeCloseTo(width / 2, 0);
                 expect(Math.abs((sheet.y + sheet.bottom) / 2 - height / 2)).toBeLessThan(1);
             }
+            // The widths follow those of the texts, which each browser measures in its way.
             const [left, right] = await boxesOf(dialog(page).getByRole('button'));
             if (!left || !right) {
                 throw new Error('No buttons');
             }
-            expect(Math.abs(left.width - buttons[0])).toBeLessThanOrEqual(1);
-            expect(Math.abs(right.width - buttons[1])).toBeLessThanOrEqual(1);
+            expect(Math.abs(left.width - buttons[0])).toBeLessThan(1.5);
+            expect(Math.abs(right.width - buttons[1])).toBeLessThan(1.5);
             expect([left.height, right.height]).toEqual([48, 48]);
             expect(right.x - left.right).toBeCloseTo(8, 1);
             const [heading] = await boxesOf(dialog(page).locator('h2'));

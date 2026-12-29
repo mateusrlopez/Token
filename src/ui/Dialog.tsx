@@ -47,6 +47,8 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
         return () => {
             // Before it leaves the page, so that the browser gives the focus back.
             element?.close();
+            // WebKit works out only then that the page can take the focus again.
+            element?.getBoundingClientRect();
             ignorePresses();
         };
     }, []);
