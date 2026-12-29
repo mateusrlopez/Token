@@ -31,7 +31,9 @@ jobs:
             matrix:
                 browser: [chromium, firefox, webkit]
         runs-on: ubuntu-latest
-        timeout-minutes: 15
+        # A normal run takes 7. The room is for slow downloads: WebKit needs 140 MB of Ubuntu packages,
+        # which have already taken 14 minutes.
+        timeout-minutes: 25
         steps:
             - uses: actions/checkout@v7
             - uses: actions/setup-node@v7
