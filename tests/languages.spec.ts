@@ -1103,18 +1103,24 @@ test.describe('the criteria done before, in English', () => {
     });
 
     test('AC-MODE-06: free play never draws the daily word in English', async ({ page }) => {
-        await openDaily(page);
+        // After the end of the shorter list, so the positions of the two languages are different.
+        const position = 5;
+        const date = dateOf(ANSWERS[ENGLISH_ANSWERS.length + position] ?? '');
+        await openDaily(page, `${date}T12:00:00`);
+        expect(await entry(page, ENTRIES.en.daily)).toMatchObject({
+            game: { answer: ENGLISH_ANSWERS[position] },
+        });
         // The constant that gives that very position when no answer is skipped.
         await page.evaluate(
             (constant) => {
                 Math.random = () => constant;
             },
-            (POSITION + 0.5) / (ENGLISH_ANSWERS.length - 1)
+            (position + 0.5) / (ENGLISH_ANSWERS.length - 1)
         );
         await free(page).click();
         await expectBoard(page);
         expect(await entry(page, ENTRIES.en.free)).toMatchObject({
-            game: { answer: TOMORROW_IN_ENGLISH },
+            game: { answer: ENGLISH_ANSWERS[position + 1] },
         });
     });
 });
