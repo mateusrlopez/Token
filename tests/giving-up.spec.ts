@@ -586,13 +586,73 @@ test.describe('the switch changes its width', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     });
 
+    /** From the next page on, the words of a language arrive only when asked for. */
+    async function holdWords(page: Page, language: 'pt' | 'en') {
+        let arrive: () => void = () => undefined;
+        const arrived = new Promise<void>((resolve) => {
+            arrive = resolve;
+        });
+        await page.route(`**/${language}*.txt`, async (route) => {
+            await arrived;
+            await route.continue();
+        });
+        return () => {
+            arrive();
+        };
+    }
+
     test('when the page opens a finished game, there is no wait', async ({ page }) => {
         await openToday(page);
         await send(page, 'LIMAO');
-        await reload(page);
+        const arrive = await holdWords(page, 'pt');
+        await page.reload();
+        await expect(flag(page)).toBeDisabled();
+        // Also in a mode chosen meanwhile: the words are still the first ones.
+        await free(page).tap();
+        await daily(page).tap();
+        arrive();
         await expect(panel(page)).toBeVisible();
         await free(page).tap();
         await isFree(page);
+    });
+
+    test('words that arrive after choosing a language: it waits from then on', async ({ page }) => {
+        await openToday(page);
+        const choose = async (language: string) => {
+            await page.getByRole('button', { name: /^(Idioma|Language): / }).focus();
+            await page.keyboard.press('Enter');
+            await screenKey(page, language).focus();
+            await page.keyboard.press('Enter');
+        };
+        await choose('EN English');
+        await ready(page);
+        await press(page, flag(page));
+        await later(page);
+        await quit(page).click();
+        await expect(title(page)).toContainText('The word was');
+        await choose('PT Português');
+        await reload(page);
+        await ready(page);
+
+        const arrive = await holdWords(page, 'en');
+        await choose('EN English');
+        const [word, freePlay] = [screenKey(page, 'Daily word'), screenKey(page, 'Free play')];
+        await expect(flag(page)).toBeDisabled();
+        // Long after the menu closed, everything answers.
+        await page.clock.runFor(2000);
+        await freePlay.tap();
+        await expect(freePlay).toHaveAttribute('aria-pressed', 'true');
+        await word.tap();
+        await expect(word).toHaveAttribute('aria-pressed', 'true');
+        arrive();
+        await expect(panel(page)).toBeVisible();
+        await page.clock.runFor(400);
+        await freePlay.tap();
+        await page.waitForTimeout(50);
+        await expect(word).toHaveAttribute('aria-pressed', 'true');
+        await page.clock.runFor(100);
+        await freePlay.tap();
+        await expect(freePlay).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('a finger on the flag as the end panel appears', async ({ page, browserName }) => {

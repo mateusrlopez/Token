@@ -143,7 +143,9 @@ export function GamePage() {
             game.chooseMode(mode);
         }
     };
+    const [languageChosen, setLanguageChosen] = useState(false);
     const chooseLanguage = (language: Language) => {
+        setLanguageChosen(true);
         closeMenu();
         if (language !== game.language) {
             switchGame();
@@ -212,6 +214,7 @@ export function GamePage() {
                         ]}
                         selected={game.mode}
                         onSelect={chooseMode}
+                        opening={!languageChosen}
                         flag={
                             playing
                                 ? {

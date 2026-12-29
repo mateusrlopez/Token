@@ -25,6 +25,11 @@ interface ModeSwitchProps<Mode extends string> {
     onSelect: (mode: Mode) => void;
     /** The button that gives up, only during a game. It takes its room from the switch. */
     flag?: FlagProps | undefined;
+    /**
+     * The player has chosen no language since the page opened, so the words that arrive are the
+     * first ones.
+     */
+    opening?: boolean;
 }
 
 export function ModeSwitch<Mode extends string>({
@@ -32,6 +37,7 @@ export function ModeSwitch<Mode extends string>({
     selected,
     onSelect,
     flag,
+    opening = false,
 }: ModeSwitchProps<Mode>) {
     const both = useRef<HTMLDivElement>(null);
     const now = !flag ? 'gone' : flag.disabled ? 'disabled' : 'there';
@@ -41,12 +47,13 @@ export function ModeSwitch<Mode extends string>({
         const last = before.current;
         before.current = now;
         const changesWidth = (last === 'gone') !== (now === 'gone');
-        // Not when the words arrive and the game was finished.
-        if (changesWidth && last !== 'disabled') {
+        // The page opens with a finished game, which takes away the flag of the page without words.
+        const opens = opening && last === 'disabled';
+        if (changesWidth && !opens) {
             // The second touch of a double one would land on another control.
             ignorePresses(both.current, 'begunThere');
         }
-    }, [now]);
+    }, [now, opening]);
 
     return (
         <div ref={both} className={styles.both}>
