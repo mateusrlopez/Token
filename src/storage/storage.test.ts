@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { readChoices, readGame, writeChoices, writeGame } from '.';
+import { readChoices, readGame, readStats, writeChoices, writeGame, writeStats } from '.';
 
 const GAME = 'token.game.free.pt';
 const DAILY = 'token.game.daily.pt';
@@ -156,5 +156,69 @@ describe('AC-DATA-03: the browser refuses', () => {
         vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
         expect(readGame('pt', 'free')).toEqual({ saved, refused: false });
         expect(writeGame('pt', 'free', saved)).toBe(false);
+    });
+});
+
+describe('the statistics', () => {
+    const free = { last: 'one', wins: [0, 2, 6, 8, 4, 1], losses: 1, streak: 5, best: 12 };
+    const dates = { first: '2027-01-05', results: '3X-4' };
+
+    test('AC-STAT-01: each slot has its own entry, in the approved form', () => {
+        expect(readStats('pt', 'free')).toEqual(nothing);
+        expect(readStats('pt', 'daily')).toEqual(nothing);
+        expect(writeStats('pt', 'free', free)).toBe(true);
+        expect(writeStats('en', 'daily', dates)).toBe(true);
+        expect(entry('token.stats.free.pt')).toEqual({ version: 1, ...free });
+        expect(entry('token.stats.daily.en')).toEqual({ version: 1, ...dates });
+        expect(localStorage).toHaveLength(2);
+        expect(readStats('pt', 'free')).toEqual({ saved: free, refused: false });
+        expect(readStats('en', 'daily')).toEqual({ saved: dates, refused: false });
+        expect(readStats('en', 'free')).toEqual(nothing);
+        expect(readStats('pt', 'daily')).toEqual(nothing);
+    });
+
+    test.each<[string, object]>([
+        ['another version', { version: 2 }],
+        ['no last game', { last: undefined }],
+        ['an empty last game', { last: '' }],
+        ['five numbers of wins', { wins: [1, 1, 1, 1, 12] }],
+        ['wins that are not numbers', { wins: [0, 2, 6, 8, 4, '1'] }],
+        ['wins below zero', { wins: [-1, 2, 6, 8, 4, 1] }],
+        ['wins that are not whole', { wins: [0.5, 2, 6, 8, 4, 1] }],
+        ['no losses', { losses: undefined }],
+        ['losses below zero', { losses: -1 }],
+        ['a streak above the best', { streak: 13 }],
+        ['a best above all the wins', { best: 22 }],
+    ])('AC-DATA-04: free play with %s counts as absent', (_, change) => {
+        localStorage.setItem(
+            'token.stats.free.pt',
+            JSON.stringify({ version: 1, ...free, ...change })
+        );
+        expect(readStats('pt', 'free')).toEqual(nothing);
+    });
+
+    test.each<[string, object]>([
+        ['another version', { version: 2 }],
+        ['no first date', { first: undefined }],
+        ['a date that does not exist', { first: '2027-02-30' }],
+        ['no results', { results: undefined }],
+        ['empty results', { results: '' }],
+        ['only a date without a result', { results: '-' }],
+        ['another character', { results: '37' }],
+        ['a zero', { results: '0' }],
+        ['no result at the beginning', { results: '-3' }],
+        ['no result at the end', { results: '3-' }],
+        ['a line break', { results: '3\n' }],
+    ])('AC-DATA-04: the daily word with %s counts as absent', (_, change) => {
+        localStorage.setItem(
+            'token.stats.daily.pt',
+            JSON.stringify({ version: 1, ...dates, ...change })
+        );
+        expect(readStats('pt', 'daily')).toEqual(nothing);
+    });
+
+    test.each(['3', 'X', '16', '1X------6'])('results that are accepted: %s', (results) => {
+        writeStats('pt', 'daily', { ...dates, results });
+        expect(readStats('pt', 'daily').saved).toEqual({ ...dates, results });
     });
 });

@@ -1,4 +1,5 @@
 import type { Game } from '../game';
+import type { DailyStats, FreeStats, Stats } from '../stats';
 
 /** The version of every entry. */
 const VERSION = 1;
@@ -79,6 +80,35 @@ function gameOf(mode: Mode, { id, date, game }: Fields): SavedGame | null {
     return isDate(date) ? { ...saved, date } : null;
 }
 
+const isCount = (value: unknown): value is number =>
+    Number.isSafeInteger(value) && Number(value) >= 0;
+
+function freeStatsOf({ last, wins, losses, streak, best }: Fields): FreeStats | null {
+    if (
+        typeof last !== 'string' ||
+        last === '' ||
+        !Array.isArray(wins) ||
+        wins.length !== 6 ||
+        !wins.every(isCount) ||
+        !isCount(losses) ||
+        !isCount(streak) ||
+        !isCount(best)
+    ) {
+        return null;
+    }
+    const allWins = wins.reduce((total, one) => total + one, 0);
+    return streak <= best && best <= allWins ? { last, wins, losses, streak, best } : null;
+}
+
+function dailyStatsOf({ first, results }: Fields): DailyStats | null {
+    // At least one result, and one at each end.
+    return isDate(first) &&
+        typeof results === 'string' &&
+        /^[1-6X](?:[1-6X-]*[1-6X])?$/.test(results)
+        ? { first, results }
+        : null;
+}
+
 function parse(text: string): unknown {
     try {
         return JSON.parse(text);
@@ -112,11 +142,16 @@ function write(name: string, saved: object): boolean {
 
 /** Each slot has its own entry. */
 const entryOf = (language: Language, mode: Mode) => `token.game.${mode}.${language}`;
+const statsEntryOf = (language: Language, mode: Mode) => `token.stats.${mode}.${language}`;
 
 export const readGame = (language: Language, mode: Mode) =>
     read(entryOf(language, mode), (fields) => gameOf(mode, fields));
 export const writeGame = (language: Language, mode: Mode, { id, date, game }: SavedGame) =>
     write(entryOf(language, mode), { id, date, game });
+export const readStats = (language: Language, mode: Mode): Reading<Stats> =>
+    read<Stats>(statsEntryOf(language, mode), mode === 'free' ? freeStatsOf : dailyStatsOf);
+export const writeStats = (language: Language, mode: Mode, stats: Stats) =>
+    write(statsEntryOf(language, mode), stats);
 export const readChoices = () => read(CHOICES, choicesOf);
 export const writeChoices = ({ language, theme, mode }: Choices) =>
     write(CHOICES, { language, theme, mode });

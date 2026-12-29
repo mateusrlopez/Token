@@ -1,2 +1,2 @@
-export { readChoices, readGame, writeChoices, writeGame } from './storage';
+export { readChoices, readGame, readStats, writeChoices, writeGame, writeStats } from './storage';
 export type { Choices, Language, Mode, Reading, SavedGame, Theme } from './storage';
