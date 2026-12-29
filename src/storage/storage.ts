@@ -3,16 +3,18 @@ import type { Game } from '../game';
 /** The version of every entry. */
 const VERSION = 1;
 
-const GAMES = { daily: 'token.game.daily.pt', free: 'token.game.free.pt' };
 /** The script of index.html reads it too, and has to accept the same themes. */
 const CHOICES = 'token.choices';
 
 export type Theme = 'dark' | 'light';
 
-export type Mode = keyof typeof GAMES;
+export type Mode = 'daily' | 'free';
 
-/** What the player chose. Without a theme, it follows the system. */
+export type Language = 'pt' | 'en';
+
+/** What the player chose. Without a theme or a language, it follows the system or the browser. */
 export interface Choices {
+    readonly language?: Language;
     readonly theme?: Theme;
     readonly mode?: Mode;
 }
@@ -40,7 +42,8 @@ const isWord = (value: unknown): value is string =>
     typeof value === 'string' && value === value.normalize('NFC').toUpperCase();
 
 /** A choice that is not valid counts as absent, and the others are kept. */
-const choicesOf = ({ theme, mode }: Fields): Choices => ({
+const choicesOf = ({ language, theme, mode }: Fields): Choices => ({
+    ...(language === 'pt' || language === 'en' ? { language } : {}),
     ...(theme === 'dark' || theme === 'light' ? { theme } : {}),
     ...(mode === 'daily' || mode === 'free' ? { mode } : {}),
 });
@@ -107,8 +110,13 @@ function write(name: string, saved: object): boolean {
     }
 }
 
-export const readGame = (mode: Mode) => read(GAMES[mode], (fields) => gameOf(mode, fields));
-export const writeGame = (mode: Mode, { id, date, game }: SavedGame) =>
-    write(GAMES[mode], { id, date, game });
+/** Each slot has its own entry. */
+const entryOf = (language: Language, mode: Mode) => `token.game.${mode}.${language}`;
+
+export const readGame = (language: Language, mode: Mode) =>
+    read(entryOf(language, mode), (fields) => gameOf(mode, fields));
+export const writeGame = (language: Language, mode: Mode, { id, date, game }: SavedGame) =>
+    write(entryOf(language, mode), { id, date, game });
 export const readChoices = () => read(CHOICES, choicesOf);
-export const writeChoices = ({ theme, mode }: Choices) => write(CHOICES, { theme, mode });
+export const writeChoices = ({ language, theme, mode }: Choices) =>
+    write(CHOICES, { language, theme, mode });

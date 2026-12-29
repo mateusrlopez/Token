@@ -15,7 +15,8 @@ export default defineConfig({
     reporter: 'list',
     // The tests about motion ask for it: tests/motion.spec.ts, and groups of tests/saving.spec.ts
     // and tests/daily.spec.ts.
-    use: { baseURL: url, reducedMotion: 'reduce' },
+    // The language of the browser is the one of the game: tests/languages.spec.ts has the others.
+    use: { baseURL: url, reducedMotion: 'reduce', locale: 'pt-BR' },
     projects: [
         { name: 'browser-chromium', testIgnore: size, use: devices['Desktop Chrome'] },
         { name: 'browser-firefox', testIgnore: size, use: devices['Desktop Firefox'] },
