@@ -109,7 +109,15 @@ async function chooseNow(page: Page, name: 'Português' | 'English') {
 const later = (page: Page) => page.clock.runFor(500);
 const nameOf = async (page: Page) => (await button(page).getAttribute('aria-label')) ?? '';
 
-/** The same, and waits for its words. */
+/** With clicks, so that nothing but the end panel may have the focus afterwards. */
+async function chooseWithClicks(page: Page, name: 'Português' | 'English') {
+    await later(page);
+    await button(page).click();
+    await option(page, name).click();
+    await expect(menu(page)).toHaveCount(0);
+}
+
+/** With the keyboard, and waits for its words. */
 async function choose(page: Page, name: 'Português' | 'English') {
     await chooseNow(page, name);
     await expect(page.locator('[data-loading="true"]')).toHaveCount(0);
@@ -887,10 +895,11 @@ test.describe('opened with something else going on', () => {
             await holdAnimations(page);
             await openDaily(page);
             await sendHeld(page, ...words);
-            await choose(page, 'English');
+            await chooseWithClicks(page, 'English');
             await ready(page);
+            expect(await focusedTag(page)).toBe('BODY');
             expect(await scrollOf(page)).toBe(0);
-            await choose(page, 'Português');
+            await chooseWithClicks(page, 'Português');
             await expect(title(page)).toHaveText(text);
             await page.waitForTimeout(100);
             expect(await focusedTag(page)).toBe('BODY');
@@ -1025,7 +1034,7 @@ test.describe('the date', () => {
         await expect(title(page)).toHaveText('Você acertou em 2 tentativas');
         await expect(note(page)).toHaveText('Próxima palavra em 06:00:00');
         // The last game that ended here is still a game of another language.
-        await choose(page, 'English');
+        await chooseWithClicks(page, 'English');
         await expect(title(page)).toHaveText('You got it in 1 guess');
         expect(await focusedTag(page)).toBe('BODY');
     });
