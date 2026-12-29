@@ -8,7 +8,7 @@
 
 **Read:** [architecture](../architecture.md): Flows, Saved data, When something fails. [Design](../design.md): Language menu, Dialog, quality rule 6, Words
 
-**Mockup:** [languages.html](09-languages/languages.html), playable. The design wins where they differ
+**Mockup:** [languages.html](09-languages/languages.html). The design wins where they differ
 
 ## Decisions already made
 
@@ -54,15 +54,14 @@
 
 ## How to verify
 
-- `npm run check`, `npm run check:webkit` and green CI
-- The cases above. The tests of today stay in Portuguese by the locale of the browser. In English: a refused word, a win and a loss in both modes, a reload, and the change of date.
-- Two tests left by slice 08: the physical Backspace held across the notice of not saving, or across a reveal, goes on deleting, in the second case letters typed after it
+- `npm run check`, `npm run check:webkit`, green CI and the cases above. The tests of today stay in Portuguese by the locale of the browser. In English: a refused word, a win and a loss in both modes, a reload, and the change of date.
+- Two tests left by slice 08: the physical Backspace goes on deleting when held across the notice of not saving, or across a reveal (letters typed after it)
 - Captures, in both themes: the menu at 320 x 568, 375 x 740, 740 x 360, 768 x 1024 and 1200 x 760. In English, at the first and the last: a refused word, a daily win and loss, the new word offered, and the notice
 - Break on purpose, and a check fails: the order of the browser languages, saving before the list loads, an entry shared by both languages, the draw that skips the word of the other one, the second touch after the menu closes
 
 ## Not in this slice
 
-- The message when a list does not load, and two tabs: 13. What screen readers announce, and the back gesture of Android, which leaves the page even with the menu open: 14
+- The message when a list does not load, and two tabs: 13. What screen readers announce, and the back gesture of Android: 14
 
 ## Decisions during the work
 
