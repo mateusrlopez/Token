@@ -68,20 +68,23 @@ export const boxesOf = (locator: Locator) =>
         })
     );
 
-/** The answers in Portuguese, in the order of the dates. */
-export const ANSWERS =
-    readFileSync(path.join(import.meta.dirname, '../src/words/pt.txt'), 'utf8')
+const answersIn = (file: string) =>
+    readFileSync(path.join(import.meta.dirname, '../src/words', file), 'utf8')
         .trim()
         .split('\n\n')[1]
         ?.split('\n') ?? [];
 
+/** The answers in Portuguese, in the order of the dates. */
+export const ANSWERS = answersIn('pt.txt');
+export const ENGLISH_ANSWERS = answersIn('en.txt');
+
 /** What Math.random has to give for this free answer: the daily word is skipped. */
-function randomFor(answer: string, dailyWord = ANSWERS[4]): number {
-    const position = ANSWERS.filter((one) => one !== dailyWord).indexOf(answer);
+function randomFor(answer: string, dailyWord = ANSWERS[4], answers = ANSWERS): number {
+    const position = answers.filter((one) => one !== dailyWord).indexOf(answer);
     if (position === -1) {
         throw new Error(`${answer} is not drawn`);
     }
-    return (position + 0.5) / (ANSWERS.length - 1);
+    return (position + 0.5) / (answers.length - 1);
 }
 
 const fixRandom = (constant: number) => {
@@ -122,8 +125,8 @@ export async function openDaily(page: Page, clock = `${dateOf('LIMÃO')}T12:00:0
 }
 
 /** Chooses the answer of the next free game. The daily word is that of `NOW`, or the one given. */
-export const nextAnswer = (page: Page, answer: string, dailyWord?: string) =>
-    page.evaluate(fixRandom, randomFor(answer, dailyWord));
+export const nextAnswer = (page: Page, answer: string, dailyWord?: string, answers?: string[]) =>
+    page.evaluate(fixRandom, randomFor(answer, dailyWord, answers));
 
 /** From the next page on, every animation waits at its start until `reach` or `finish`. */
 export const holdAnimations = (page: Page) =>

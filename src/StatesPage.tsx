@@ -207,7 +207,7 @@ export function StatesPage() {
                 <div className={styles.icons}>
                     <LanguageMenu
                         current={language}
-                        texts={{ button: 'Open the language menu', menu: 'Language' }}
+                        texts={{ button: `Language menu: ${language}`, menu: 'Language' }}
                         open={menuOpen}
                         onOpen={() => {
                             setMenuOpen(true);

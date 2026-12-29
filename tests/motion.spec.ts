@@ -324,6 +324,23 @@ test.describe('the reveal', () => {
         await expectBoard(page, 'MILHO', 'LIMÃO');
     });
 
+    test('the physical Backspace held across it deletes the letters typed after', async ({
+        page,
+    }) => {
+        await openHeld(page);
+        await sendHeld(page, 'MILHO');
+        await page.keyboard.down('Backspace');
+        await page.keyboard.down('Backspace');
+        await expectBoard(page, 'MILHO');
+        await finish(page);
+        await expect(page.locator('[data-current]')).toHaveCount(5);
+        await type(page, 'LIMP');
+        await page.keyboard.down('Backspace');
+        await expectBoard(page, 'MILHO', 'LIM');
+        await page.keyboard.down('Backspace');
+        await expectBoard(page, 'MILHO', 'LI');
+    });
+
     for (const key of ['Q', 'Apagar letra'] as const) {
         test(`cancels "${key}" held with the mouse when the physical Enter submits`, async ({
             page,

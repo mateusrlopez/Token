@@ -64,7 +64,7 @@ export function IconButton({ name, onClick, expanded, ref, children }: IconButto
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
     if (expanded && hovered) {
-        // As with Esc, until the pointer comes again.
+        // As with Esc, until the pointer comes again. The focus leaves by itself.
         setHovered(false);
     }
     // Apart, so that Esc on a hovered button does not hide the label of a later focus.
