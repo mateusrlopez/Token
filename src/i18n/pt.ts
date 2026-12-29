@@ -18,6 +18,7 @@ export const pt: Texts = {
     messages: {
         missingLetters: 'Faltam letras',
         notInList: 'Essa palavra não está na lista',
+        copied: 'Resultado copiado',
     },
     end: {
         won: (guesses) => ({ line: 'Você acertou em', large: guessesOf(guesses) }),
@@ -27,6 +28,11 @@ export const pt: Texts = {
         nextWord: (time) => `Próxima palavra em ${time}`,
         newWord: 'A palavra de hoje já chegou',
         playNow: 'Jogar agora',
+        share: 'Compartilhar',
+    },
+    shared: {
+        slot: { daily: 'palavra do dia em português', free: 'jogo livre em português' },
+        date: (date) => date.split('-').reverse().join('/'),
     },
     statistics: {
         slot: { daily: 'Palavra do dia, em português', free: 'Jogo livre, em português' },
@@ -57,6 +63,7 @@ export const pt: Texts = {
         notCounted: 'Ela não entra nas estatísticas.',
         keepPlaying: 'Continuar jogando',
     },
+    copyFailed: { title: 'Não foi possível copiar', text: 'Copie o texto abaixo.' },
     close: 'Fechar',
     notSaving: {
         title: 'Não é possível salvar seu progresso',

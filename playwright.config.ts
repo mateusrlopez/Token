@@ -19,7 +19,12 @@ export default defineConfig({
     // The game opens in the language of the browser. tests/languages.spec.ts has the others.
     use: { baseURL: url, reducedMotion: 'reduce', locale: 'pt-BR' },
     projects: [
-        { name: 'browser-chromium', testIgnore: size, use: devices['Desktop Chrome'] },
+        {
+            name: 'browser-chromium',
+            testIgnore: size,
+            // To copy without being the window in front. The others refuse to start with it.
+            use: { ...devices['Desktop Chrome'], permissions: ['clipboard-write'] },
+        },
         { name: 'browser-firefox', testIgnore: size, use: devices['Desktop Firefox'] },
         ...(withWebKit
             ? [{ name: 'browser-webkit', testIgnore: size, use: devices['Desktop Safari'] }]

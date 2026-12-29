@@ -39,6 +39,8 @@ export interface GameSession {
     status: 'loading' | Status;
     /** Tells this game apart from every other. Null while the words load. */
     id: string | null;
+    /** Of a daily game, as `2027-01-05`: the one it started on. Null in free play. */
+    date: string | null;
     /** The accepted guesses, with accents. */
     guesses: readonly (readonly MarkedLetter[])[];
     /** The letters of the current row, not sent yet. */
@@ -397,6 +399,7 @@ export function useGame(): GameSession {
         return {
             status: 'loading',
             id: null,
+            date: null,
             guesses: [],
             typed: '',
             keyMarks: {},
@@ -412,6 +415,7 @@ export function useGame(): GameSession {
     return {
         status,
         id,
+        date: play.date ?? null,
         guesses: game.guesses.map((guess) => {
             const letters = Array.from(guess);
             return marksOf(game.answer, guess).map((mark, place) => ({

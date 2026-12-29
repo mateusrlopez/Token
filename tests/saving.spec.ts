@@ -953,7 +953,8 @@ test.describe('closing the notice', () => {
             await send(page, word);
             await page.clock.runFor(500);
             const { x, y, width, height } = await boxOf(close(page));
-            const place = [x + width / 2, y + height / 2] as const;
+            // Not in the middle, where the panel has the gap between its buttons.
+            const place = [x + width * 0.3, y + height / 2] as const;
             await page.touchscreen.tap(...place);
             await expect(notice(page)).toHaveCount(0);
             const under = await page.evaluate(

@@ -296,7 +296,7 @@ for (const theme of ['dark', 'light'] as const) {
 
         test('"Jogar de novo" and "Jogar agora" are main buttons', async ({ page }) => {
             for (const name of ['End panel, won', 'End panel, lost', 'End panel, new word, won']) {
-                const style = await styleOf(region(page, name).getByRole('button'));
+                const style = await styleOf(region(page, name).getByRole('button').first());
                 expectColor(style.background, role('piece'), name);
                 expectColor(style.text, role('on piece'), name);
                 expect(style.borderWidth).toBe(0);

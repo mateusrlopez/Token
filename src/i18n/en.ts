@@ -2,6 +2,8 @@ import type { Texts } from './texts';
 
 const guessesOf = (guesses: number) => `${String(guesses)} ${guesses === 1 ? 'guess' : 'guesses'}`;
 
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
 export const en: Texts = {
     modes: { daily: 'Daily word', free: 'Free play' },
     languages: 'Language',
@@ -17,6 +19,7 @@ export const en: Texts = {
     messages: {
         missingLetters: 'Not enough letters',
         notInList: 'That word is not in the list',
+        copied: 'Result copied',
     },
     end: {
         won: (guesses) => ({ line: 'You got it in', large: guessesOf(guesses) }),
@@ -26,6 +29,14 @@ export const en: Texts = {
         nextWord: (time) => `Next word in ${time}`,
         newWord: "Today's word is here",
         playNow: 'Play now',
+        share: 'Share',
+    },
+    shared: {
+        slot: { daily: 'daily word in English', free: 'free play in English' },
+        date: (date) => {
+            const [year, month, day] = date.split('-').map(Number);
+            return `${MONTHS[Number(month) - 1] ?? ''} ${String(day)}, ${String(year)}`;
+        },
     },
     statistics: {
         slot: { daily: 'Daily word, in English', free: 'Free play, in English' },
@@ -56,6 +67,7 @@ export const en: Texts = {
         notCounted: 'It will not count in your statistics.',
         keepPlaying: 'Keep playing',
     },
+    copyFailed: { title: 'Could not copy', text: 'Copy the text below.' },
     close: 'Close',
     notSaving: {
         title: 'Your progress cannot be saved',
