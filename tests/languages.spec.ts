@@ -90,7 +90,7 @@ const prefer = (page: Page, ...languages: string[]) =>
     }, languages);
 
 /** With the keyboard, so that nothing waits for the 500 ms in which touches are ignored. */
-async function choose(page: Page, name: 'Português' | 'English') {
+async function chooseNow(page: Page, name: 'Português' | 'English') {
     await tabTo(page, await nameOf(page));
     await page.keyboard.press('Enter');
     await expect(menu(page)).toBeVisible();
@@ -108,6 +108,12 @@ async function choose(page: Page, name: 'Português' | 'English') {
 /** Until the page answers to clicks again, after the menu closes. */
 const later = (page: Page) => page.clock.runFor(500);
 const nameOf = async (page: Page) => (await button(page).getAttribute('aria-label')) ?? '';
+
+/** The same, and waits for its words. */
+async function choose(page: Page, name: 'Português' | 'English') {
+    await chooseNow(page, name);
+    await expect(page.locator('[data-loading="true"]')).toHaveCount(0);
+}
 
 /** Holds or refuses the lists of a language, and counts the requests. */
 async function hold(page: Page, language: 'pt' | 'en') {
@@ -299,7 +305,7 @@ test.describe('a list that takes long', () => {
         await openDaily(page);
         await send(page, 'MILHO');
         await type(page, 'LI');
-        await choose(page, 'English');
+        await chooseNow(page, 'English');
         await expect(html(page)).toHaveAttribute('lang', 'en');
         await expect(button(page)).toHaveText('EN');
         await expect(daily(page)).toHaveText('Daily word');
@@ -338,9 +344,9 @@ test.describe('a list that takes long', () => {
         page,
     }) => {
         await openDaily(page);
-        await choose(page, 'Português');
+        await chooseNow(page, 'Português');
         const english = await hold(page, 'en');
-        await choose(page, 'English');
+        await chooseNow(page, 'English');
         await later(page);
         await theme(page).click();
         await free(page).click();
@@ -358,11 +364,11 @@ test.describe('a list that takes long', () => {
         const english = await hold(page, 'en');
         await openDaily(page);
         await send(page, 'MILHO');
-        await choose(page, 'English');
-        await choose(page, 'Português');
+        await chooseNow(page, 'English');
+        await chooseNow(page, 'Português');
         expect(await entry(page, CHOICES)).toEqual({ version: 1, language: 'pt' });
-        await choose(page, 'English');
-        await choose(page, 'Português');
+        await chooseNow(page, 'English');
+        await chooseNow(page, 'Português');
         const arrived = page.waitForEvent('requestfinished', (one) => one.url().includes('/en'));
         english.arrive();
         await arrived;
@@ -371,7 +377,7 @@ test.describe('a list that takes long', () => {
         expect(await entry(page, CHOICES)).toEqual({ version: 1, language: 'pt' });
         expect(await entry(page, ENTRIES.en.daily)).toBeNull();
         expect(english.requests).toBe(1);
-        await choose(page, 'English');
+        await chooseNow(page, 'English');
         await ready(page);
         expect(english.requests).toBe(1);
     });
@@ -380,7 +386,7 @@ test.describe('a list that takes long', () => {
         const portuguese = await hold(page, 'pt');
         await page.goto('./');
         await expect(screenKey(page, 'A')).toBeDisabled();
-        await choose(page, 'English');
+        await chooseNow(page, 'English');
         await ready(page);
         await type(page, 'ST');
         const arrived = page.waitForEvent('requestfinished', (one) => one.url().includes('/pt'));
@@ -390,7 +396,7 @@ test.describe('a list that takes long', () => {
         await expectBoard(page, 'ST');
         expect(await entry(page, ENTRIES.pt.daily)).toBeNull();
         expect(await entry(page, CHOICES)).toEqual({ version: 1, language: 'en' });
-        await choose(page, 'Português');
+        await chooseNow(page, 'Português');
         await ready(page);
         expect(portuguese.requests).toBe(1);
     });
@@ -398,7 +404,7 @@ test.describe('a list that takes long', () => {
     test('the current one chosen while it loads is saved when it arrives', async ({ page }) => {
         const portuguese = await hold(page, 'pt');
         await page.goto('./');
-        await choose(page, 'Português');
+        await chooseNow(page, 'Português');
         expect(await entry(page, CHOICES)).toBeNull();
         expect(portuguese.requests).toBe(1);
         portuguese.arrive();
@@ -417,7 +423,7 @@ test.describe('a list that fails', () => {
         await type(page, 'LI');
         const failed = () => page.waitForEvent('requestfailed', (one) => one.url().includes('/en'));
         let failure = failed();
-        await choose(page, 'English');
+        await chooseNow(page, 'English');
         english.fail();
         await failure;
         await page.waitForTimeout(100);
@@ -429,16 +435,16 @@ test.describe('a list that fails', () => {
 
         // Again, though it is the current one.
         failure = failed();
-        await choose(page, 'English');
+        await chooseNow(page, 'English');
         await expect.poll(() => english.requests).toBe(2);
         english.fail();
         await failure;
         await page.waitForTimeout(100);
 
-        await choose(page, 'Português');
+        await chooseNow(page, 'Português');
         await expectBoard(page, 'MILHO', 'LI');
         expect(await entry(page, CHOICES)).toEqual({ version: 1, language: 'pt' });
-        await choose(page, 'English');
+        await chooseNow(page, 'English');
         await expect.poll(() => english.requests).toBe(3);
         english.arrive();
         await ready(page);
@@ -1018,6 +1024,10 @@ test.describe('the date', () => {
         await choose(page, 'Português');
         await expect(title(page)).toHaveText('Você acertou em 2 tentativas');
         await expect(note(page)).toHaveText('Próxima palavra em 06:00:00');
+        // The last game that ended here is still a game of another language.
+        await choose(page, 'English');
+        await expect(title(page)).toHaveText('You got it in 1 guess');
+        expect(await focusedTag(page)).toBe('BODY');
     });
 });
 
