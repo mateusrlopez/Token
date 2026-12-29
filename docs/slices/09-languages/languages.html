@@ -15488,9 +15488,9 @@ let T=[],A=[],kbd=false,flip=false;const ready=()=>performance.now()-G.dlg>500;
 function notice(){G.full=0;G.dlg=performance.now();draw()}
 function dismiss(){if(!ready())return;G.dlg=0;draw(over())}
 let lang='pt',pick=0;const t=()=>TX[lang];
-const openPick=()=>{stop();pick=performance.now();draw();const c=pickNow();c?.focus({preventScroll:true});if(kbd)c?.classList.add('fk')},pickNow=()=>v.querySelector('.l.on'),pReady=()=>kbd||performance.now()-pick>500;let deaf=0;const isDeaf=()=>performance.now()<deaf;
-function shut(){pick=0;deaf=performance.now()+500;draw();if(kbd)v.querySelector('[data-k=lang]').focus({preventScroll:true})}
-function choose(l){pick=0;deaf=performance.now()+500;if(l!=lang){stop();clearTimeout(timer);G.msg=null;lang=l;G=slots[lang][mode];if(SC[S.sc][1].slow&&!slots[l].got&&l!=S.lg){const q=slots[l];q.got=1;q.daily.load=q.free.load=true;setTimeout(()=>{q.daily.load=q.free.load=false;draw()},2500)}draw();v.querySelectorAll('.s').forEach(s=>s.scrollTop=0)}else draw();if(kbd)v.querySelector('[data-k=lang]').focus({preventScroll:true})}
+let had=0;const back=()=>{if(had)v.querySelectorAll('.s')[had-1]?.querySelector('[data-k=lang]').focus({preventScroll:true})};const openPick=()=>{const f=document.activeElement;had=kbd&&f?.dataset.k=='lang'?[...v.querySelectorAll('.s')].indexOf(f.closest('.s'))+1:0;stop();pick=performance.now();draw();const c=pickNow();c?.focus({preventScroll:true});if(kbd)c?.classList.add('fk')},pickNow=()=>v.querySelector('.l.on'),pReady=()=>kbd||performance.now()-pick>500;let deaf=0;const isDeaf=()=>performance.now()<deaf;
+function shut(){pick=0;deaf=performance.now()+500;draw();back()}
+function choose(l){pick=0;deaf=performance.now()+500;if(l!=lang){stop();clearTimeout(timer);G.msg=null;lang=l;G=slots[lang][mode];if(SC[S.sc][1].slow&&!slots[l].got&&l!=S.lg){const q=slots[l];q.got=1;q.daily.load=q.free.load=true;setTimeout(()=>{q.daily.load=q.free.load=false;draw()},2500)}draw();v.querySelectorAll('.s').forEach(s=>s.scrollTop=0)}else draw();back()}
 const later=(f,ms)=>T.push(setTimeout(f,ms)),stop=()=>{T.forEach(clearTimeout);T=[];A=[];if(G)G.ph=null};
 const HOP=[{transform:'none',easing:'ease-out'},{transform:'translateY(-12%)',easing:'ease-in'},{transform:'none'}];
 const WAVE=[{transform:'none',easing:'cubic-bezier(.2,.7,.4,1)'},{transform:'translateY(-32%)',offset:.42,easing:'cubic-bezier(.6,0,.8,.4)'},{transform:'none',offset:.8,easing:'ease-out'},{transform:'translateY(-5%)',offset:.9,easing:'ease-in'},{transform:'none'}];
