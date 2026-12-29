@@ -5,6 +5,7 @@ import {
     BackspaceKey,
     Board,
     Button,
+    CopyFailed,
     Dialog,
     EndPanel,
     EnterKey,
@@ -98,6 +99,28 @@ const GIVE_UP = [
     { caption: 'a free game with no guess', mode: 'free', guessed: false, ofPastDate: false },
 ] as const;
 
+const SHARE = { text: 'Compartilhar', onPress: doNothing };
+const PLAY_AGAIN = { kind: 'main', text: 'Jogar de novo', onPress: doNothing } as const;
+const STATISTICS_BUTTON = { kind: 'secondary', text: 'Estatísticas', onPress: doNothing } as const;
+
+/** Of the end panel: in free play, and in the daily word before and after the date changes. */
+const BUTTONS = {
+    free: [PLAY_AGAIN, { kind: 'secondary', ...SHARE }],
+    waiting: [{ kind: 'main', ...SHARE }, STATISTICS_BUTTON],
+    arrived: [
+        { kind: 'main', text: 'Jogar agora', onPress: doNothing },
+        { kind: 'secondary', ...SHARE },
+    ],
+} as const;
+
+const SHARED = [
+    [
+        'six lines',
+        'Token X/6, palavra do dia em português, 29/12/2026\n🟡⚫⚫🟡🟢\n🟡🟢🟡⚫🟢\n🟢🟢🟢⚫🟢\n🟢⚫⚫⚫🟢\n🟢🟢⚫⚫🟢\n🟢🟢🟢⚫🟢',
+    ],
+    ['one line', 'Token X/6, jogo livre em português\n🟡⚫⚫⚫⚫'],
+] as const;
+
 const MODES = [
     { mode: 'daily', text: 'Palavra do dia' },
     { mode: 'free', text: 'Jogo livre' },
@@ -170,6 +193,7 @@ export function StatesPage() {
     const [statistics, setStatistics] = useState<(typeof STATISTICS)[number] | null>(null);
     const [helpOpen, setHelpOpen] = useState(false);
     const [givingUp, setGivingUp] = useState<(typeof GIVE_UP)[number] | null>(null);
+    const [shared, setShared] = useState<string | null>(null);
     const [language, setLanguage] = useState<'pt' | 'en'>('pt');
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -323,6 +347,7 @@ export function StatesPage() {
                 <div className={styles.messages}>
                     <Message text="Faltam letras" onClose={doNothing} />
                     <Message text="Essa palavra não está na lista" onClose={doNothing} />
+                    <Message icon="check" text="Resultado copiado" onClose={doNothing} />
                 </div>
             </Section>
 
@@ -331,8 +356,7 @@ export function StatesPage() {
                 <EndPanel
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     reason="switch"
-                    button={{ kind: 'main', text: 'Jogar de novo' }}
-                    onButton={doNothing}
+                    buttons={BUTTONS.free}
                 />
             </Section>
 
@@ -341,8 +365,7 @@ export function StatesPage() {
                     title={{ line: 'A palavra era', large: 'LIMÃO' }}
                     word
                     reason="switch"
-                    button={{ kind: 'main', text: 'Jogar de novo' }}
-                    onButton={doNothing}
+                    buttons={BUTTONS.free}
                 />
             </Section>
 
@@ -351,8 +374,7 @@ export function StatesPage() {
                     title={{ line: 'Você desistiu. A palavra era', large: 'LIMÃO' }}
                     word
                     reason="switch"
-                    button={{ kind: 'main', text: 'Jogar de novo' }}
-                    onButton={doNothing}
+                    buttons={[PLAY_AGAIN]}
                 />
             </Section>
 
@@ -362,8 +384,7 @@ export function StatesPage() {
                     word
                     reason="switch"
                     note="Próxima palavra em 04:12:36"
-                    button={{ kind: 'secondary', text: 'Estatísticas' }}
-                    onButton={doNothing}
+                    buttons={[STATISTICS_BUTTON]}
                 />
             </Section>
 
@@ -372,8 +393,7 @@ export function StatesPage() {
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     reason="switch"
                     note="Próxima palavra em 04:12:36"
-                    button={{ kind: 'secondary', text: 'Estatísticas' }}
-                    onButton={doNothing}
+                    buttons={BUTTONS.waiting}
                 />
             </Section>
 
@@ -383,8 +403,7 @@ export function StatesPage() {
                     word
                     reason="switch"
                     note="Próxima palavra em 04:12:36"
-                    button={{ kind: 'secondary', text: 'Estatísticas' }}
-                    onButton={doNothing}
+                    buttons={BUTTONS.waiting}
                 />
             </Section>
 
@@ -393,8 +412,7 @@ export function StatesPage() {
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     reason="switch"
                     note="A palavra de hoje já chegou"
-                    button={{ kind: 'main', text: 'Jogar agora' }}
-                    onButton={doNothing}
+                    buttons={BUTTONS.arrived}
                 />
             </Section>
 
@@ -404,8 +422,7 @@ export function StatesPage() {
                     word
                     reason="switch"
                     note="A palavra de hoje já chegou"
-                    button={{ kind: 'main', text: 'Jogar agora' }}
-                    onButton={doNothing}
+                    buttons={BUTTONS.arrived}
                 />
             </Section>
 
@@ -502,6 +519,31 @@ export function StatesPage() {
                         }}
                         onClose={() => {
                             setGivingUp(null);
+                        }}
+                    />
+                )}
+            </Section>
+
+            <Section title="Copy failed">
+                <div className={styles.buttons}>
+                    {SHARED.map(([caption, text]) => (
+                        <Button
+                            key={caption}
+                            kind="secondary"
+                            text={`Copy failed, ${caption}`}
+                            onClick={() => {
+                                setShared(text);
+                            }}
+                        />
+                    ))}
+                </div>
+                {shared !== null && (
+                    <CopyFailed
+                        texts={{ title: 'Não foi possível copiar', text: 'Copie o texto abaixo.' }}
+                        closeName="Fechar"
+                        shared={shared}
+                        onClose={() => {
+                            setShared(null);
                         }}
                     />
                 )}

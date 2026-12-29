@@ -13,7 +13,7 @@ export interface Texts {
         giveUp: string;
     };
     keys: { enter: string; backspace: string };
-    messages: { missingLetters: string; notInList: string };
+    messages: { missingLetters: string; notInList: string; copied: string };
     end: {
         /** The line above the number of attempts, and that number with its noun. */
         won: (attempts: number) => { line: string; large: string };
@@ -27,6 +27,13 @@ export interface Texts {
         /** In the place of that time, once the date has changed, and its button. */
         newWord: string;
         playNow: string;
+        share: string;
+    };
+    /** The first line of the shared text, after the name and the result: docs/design.md, Words. */
+    shared: {
+        slot: { daily: string; free: string };
+        /** The date of a daily game, given as `2027-01-05`. */
+        date: (date: string) => string;
     };
     /** Of the dialog, whose title is the name of its button. */
     statistics: {
@@ -62,6 +69,8 @@ export interface Texts {
         notCounted: string;
         keepPlaying: string;
     };
+    /** The dialog that shows the text that could not be copied. */
+    copyFailed: { title: string; text: string };
     /** The name of the X of a dialog. */
     close: string;
     /** The notice that the browser does not save. */

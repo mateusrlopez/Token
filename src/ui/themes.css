@@ -19,6 +19,9 @@
     );
     --piece: light-dark(#4a2150, #fbeaf6);
     --on-piece: light-dark(#fbeaf6, #4a2150);
+    /* Of the text to be copied by hand. In the light theme, black circles are lost on the piece. */
+    --selection: light-dark(var(--key), var(--piece));
+    --on-selection: light-dark(var(--text), var(--on-piece));
     --correct: light-dark(#0d7550, #8be3bd);
     --on-correct: light-dark(#ffffff, #2b1030);
     --misplaced: #c28500;

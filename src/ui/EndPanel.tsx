@@ -4,6 +4,12 @@ import { Button } from './Button';
 import styles from './EndPanel.module.css';
 import { useDeafStart } from './useDeafStart';
 
+interface PanelButtonOf {
+    kind: 'main' | 'secondary';
+    text: string;
+    onPress: () => void;
+}
+
 interface EndPanelProps {
     /** A small line and, under it, what stands out: read aloud, they are one sentence. */
     title: { line: string; large: string };
@@ -11,7 +17,7 @@ interface EndPanelProps {
     word?: boolean;
     /**
      * Why it appears. `end`: the game ended just now, so the title takes the focus, the page shows
-     * the whole panel, and the button ignores touches at first. `opening`: a saved game, so the
+     * the whole panel, and the buttons ignore touches at first. `opening`: a saved game, so the
      * page only shows the panel. `switch`: the game of another mode or language, so nothing moves.
      */
     reason: 'end' | 'opening' | 'switch';
@@ -19,9 +25,10 @@ interface EndPanelProps {
     covered?: boolean;
     /** The time until the next word, or what takes its place. Only in the daily word. */
     note?: string;
-    /** One of the other kind, in its place, is another button. */
-    button: { kind: 'main' | 'secondary'; text: string };
-    onButton: () => void;
+    /** One or two, side by side. */
+    buttons: readonly PanelButtonOf[];
+    /** When it changes, all the buttons are others, also where the text is the same. */
+    buttonsId?: string;
 }
 
 export function EndPanel({
@@ -30,8 +37,8 @@ export function EndPanel({
     reason,
     covered = false,
     note,
-    button,
-    onButton,
+    buttons,
+    buttonsId,
 }: EndPanelProps) {
     const panel = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -39,10 +46,10 @@ export function EndPanel({
     const shown = useRef(false);
     /** What had the focus in the panel when something covered it, which will give it back. */
     const held = useRef<Element | null>(null);
-    /** The button is not the one that appeared with the panel. */
-    const [first] = useState(button.kind);
+    /** The buttons are not the ones that appeared with the panel. */
+    const [first] = useState(buttonsId);
     const [changed, setChanged] = useState(false);
-    if (button.kind !== first && !changed) {
+    if (buttonsId !== first && !changed) {
         setChanged(true);
     }
     const focusTitle = useCallback(() => {
@@ -84,23 +91,23 @@ export function EndPanel({
                 </h2>
                 {note !== undefined && <p className={styles.note}>{note}</p>}
             </div>
-            <PanelButton
-                key={button.kind}
-                {...button}
-                deafStart={reason === 'end' || changed}
-                onPress={onButton}
-                onFocusLost={focusTitle}
-            />
+            <div key={buttonsId} className={styles.buttons}>
+                {buttons.map((button) => (
+                    <PanelButton
+                        key={button.text}
+                        {...button}
+                        deafStart={reason === 'end' || changed}
+                        onFocusLost={focusTitle}
+                    />
+                ))}
+            </div>
         </div>
     );
 }
 
-interface PanelButtonProps {
-    kind: 'main' | 'secondary';
-    text: string;
+interface PanelButtonProps extends PanelButtonOf {
     /** It took the place of what the player was touching, or appeared where nothing was. */
     deafStart: boolean;
-    onPress: () => void;
     /** It leaves with the focus. */
     onFocusLost: () => void;
 }

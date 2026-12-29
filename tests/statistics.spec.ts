@@ -435,13 +435,13 @@ test.describe('midnight in Brasília with the dialog open', () => {
 });
 
 test.describe('the button of the end panel of the daily word', () => {
-    test('is secondary, in the whole width, and ignores touches for 500 ms', async ({ page }) => {
+    test('is secondary, as wide as the other, and ignores touches for 500 ms', async ({ page }) => {
         await openToday(page);
         await send(page, 'LIMAO');
         await expect(inPanel(page)).toHaveAttribute('data-kind', 'secondary');
         const button = await boxOf(inPanel(page));
         const whole = await boxOf(panel(page));
-        expect([button.width, button.height]).toEqual([whole.width - 8, 48]);
+        expect([button.width, button.height]).toEqual([(whole.width - 16) / 2, 48]);
         await page.clock.runFor(499);
         await inPanel(page).click();
         await expect(dialog(page)).toHaveCount(0);

@@ -24,6 +24,8 @@ type DialogProps = {
     | {
           /** The name of its X. */
           closeName: string;
+          /** Its texts cannot be selected, except those in it that say otherwise. */
+          unselectable?: boolean;
           children: ReactNode;
       }
 );
@@ -133,7 +135,9 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
                 }
             }}>
             <div className={styles.sheet} data-with-x={'closeName' in contents}>
-                <div className={styles.contents}>
+                <div
+                    className={styles.contents}
+                    data-unselectable={'closeName' in contents && contents.unselectable}>
                     {'closeName' in contents ? (
                         <>
                             <div className={styles.top}>

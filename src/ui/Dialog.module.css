@@ -57,6 +57,11 @@
     margin: 0 auto;
 }
 
+.contents[data-unselectable='true'] {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
 .top {
     display: flex;
     align-items: center;

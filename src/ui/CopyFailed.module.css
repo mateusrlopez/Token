@@ -1,0 +1,23 @@
+.text {
+    margin: 0 0 12px;
+}
+
+.shared {
+    padding: 14px 16px;
+    border-radius: 24px;
+    background: var(--sunken);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    /* A long touch takes the whole text. */
+    user-select: all;
+    -webkit-user-select: all;
+    cursor: text;
+}
+
+.shared::selection {
+    background: var(--selection);
+    color: var(--on-selection);
+}

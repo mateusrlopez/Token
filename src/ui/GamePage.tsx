@@ -4,6 +4,7 @@ import type { Texts } from '../i18n';
 import { letterOf, useGame } from '../session';
 import type { GameSession, Language, Mode } from '../session';
 import { Board } from './Board';
+import { CopyFailed } from './CopyFailed';
 import { Dialog } from './Dialog';
 import { EndPanel } from './EndPanel';
 import { GiveUp } from './GiveUp';
@@ -16,6 +17,7 @@ import { Message } from './Message';
 import { ModeSwitch } from './ModeSwitch';
 import { PageFrame } from './PageFrame';
 import type { PieceContent } from './Piece';
+import { sharedText } from './sharedText';
 import { Statistics } from './Statistics';
 import { useChosenTheme, useTheme } from './theme';
 import { useBoardMotion } from './useBoardMotion';
@@ -28,6 +30,9 @@ const ROWS = [0, 1, 2, 3, 4, 5];
 
 /** What the player opens over the page, and closes. */
 type Opened = 'statistics' | 'help' | 'giveUp';
+
+/** The dialog on the page: one that the player opened over a game, or the text not copied. */
+type OpenDialog = { opened: Opened; id: string | null } | { opened: 'copyFailed'; text: string };
 
 const doNothing = () => undefined;
 
@@ -59,18 +64,42 @@ function rowsOf(
     });
 }
 
-/** What the end panel says under the result, and its button: the main one starts another game. */
-function waitOf(texts: Texts, nextWordIn: number | null) {
-    const main = (text: string) => ({ kind: 'main', text }) as const;
-    if (nextWordIn === null) {
-        return { button: main(texts.end.playAgain) };
+/** What the end panel says under the result, and its buttons. */
+function waitOf(
+    texts: Texts,
+    nextWordIn: number | null,
+    /** `share` is null when there is nothing to share. */
+    actions: { play: () => void; share: (() => void) | null; statistics: () => void }
+) {
+    const main = (text: string, onPress: () => void) => ({ kind: 'main', text, onPress }) as const;
+    const secondary = (text: string, onPress: () => void) =>
+        ({ kind: 'secondary', text, onPress }) as const;
+    const { play, share, statistics } = actions;
+    const { end } = texts;
+
+    if (nextWordIn !== null && nextWordIn > 0) {
+        return {
+            note: end.nextWord(clockOf(nextWordIn)),
+            buttonsId: 'waiting',
+            buttons: [
+                ...(share ? [main(end.share, share)] : []),
+                secondary(texts.actions.statistics, statistics),
+            ],
+        };
     }
-    return nextWordIn > 0
-        ? {
-              note: texts.end.nextWord(clockOf(nextWordIn)),
-              button: { kind: 'secondary', text: texts.actions.statistics } as const,
-          }
-        : { note: texts.end.newWord, button: main(texts.end.playNow) };
+    const shareToo = share ? [secondary(end.share, share)] : [];
+    return nextWordIn === null
+        ? { buttonsId: 'free', buttons: [main(end.playAgain, play), ...shareToo] }
+        : {
+              note: end.newWord,
+              buttonsId: 'arrived',
+              buttons: [main(end.playNow, play), ...shareToo],
+          };
+}
+
+/** Rejects also where the browser has no clipboard, as on `http`. */
+async function copy(text: string) {
+    await navigator.clipboard.writeText(text);
 }
 
 /** The `lang` of the page follows the language on the screen. */
@@ -96,8 +125,7 @@ export function GamePage() {
     const closeMenu = useCallback(() => {
         setMenuOpen(false);
     }, []);
-    /** The dialog, and the game that was on the screen. */
-    const [dialog, setDialog] = useState<{ opened: Opened; id: string | null } | null>(null);
+    const [dialog, setDialog] = useState<OpenDialog | null>(null);
     if (dialog?.opened === 'giveUp' && dialog.id !== id) {
         // The date put another in its place, which is not the one to give up.
         setDialog(null);
@@ -121,7 +149,48 @@ export function GamePage() {
     // The notice waits for the reveal, for the wave of a win and for what the player opened.
     const noticeOpen = game.savingRefused && !busy && !opened;
     const covered = noticeOpen || opened;
-    const wait = waitOf(texts, nextWordIn);
+
+    /** The game whose text has just been copied. */
+    const [copied, setCopied] = useState<{ id: string | null } | null>(null);
+    /** The same, as soon as the browser says so: what is on the screen by then may be another. */
+    const [confirmed, setConfirmed] = useState<{ id: string | null } | null>(null);
+    if (confirmed) {
+        setConfirmed(null);
+        if (confirmed.id === id && !covered) {
+            setCopied(confirmed);
+        }
+    }
+    if (copied && (copied.id !== id || noticeOpen || dialog)) {
+        setCopied(null);
+    }
+    /** The last text that was not copied, until its dialog can open. The notice comes first. */
+    const [notCopied, setNotCopied] = useState<string | null>(null);
+    if (notCopied !== null && dialog?.opened === 'copyFailed' && dialog.text === notCopied) {
+        // The button was pressed twice, and refused twice.
+        setNotCopied(null);
+    } else if (notCopied !== null && !busy && !covered) {
+        setNotCopied(null);
+        setDialog({ opened: 'copyFailed', text: notCopied });
+    }
+    const share = () => {
+        const text = sharedText(game);
+        copy(text).then(
+            () => {
+                setConfirmed({ id });
+            },
+            () => {
+                setNotCopied(text);
+            }
+        );
+    };
+    const wait = waitOf(texts, nextWordIn, {
+        play: () => {
+            setReplayed(true);
+            playAgain();
+        },
+        share: guesses.length > 0 ? share : null,
+        statistics: openDialog('statistics'),
+    });
     usePhysicalKeyboard(status === 'playing' || busy, covered, id, busy ? doNothing : press);
 
     // Only the game that was going on here can end: a saved one opens with its end panel, and so
@@ -154,15 +223,21 @@ export function GamePage() {
         game.chooseLanguage(language);
     };
 
+    /** Each one is a new object, so that the same text again starts its time over. */
+    const message = refusal ?? copied;
+    const closeMessage = useCallback(() => {
+        dismissRefusal();
+        setCopied(null);
+    }, [dismissRefusal]);
     useEffect(() => {
-        if (!refusal) {
+        if (!message) {
             return;
         }
-        const timer = setTimeout(dismissRefusal, MESSAGE_TIME);
+        const timer = setTimeout(closeMessage, MESSAGE_TIME);
         return () => {
             clearTimeout(timer);
         };
-    }, [refusal, dismissRefusal]);
+    }, [message, closeMessage]);
 
     return (
         <>
@@ -230,8 +305,12 @@ export function GamePage() {
                     />
                 }
                 message={
-                    refusal && (
-                        <Message text={texts.messages[refusal.reason]} onClose={dismissRefusal} />
+                    message && (
+                        <Message
+                            icon={refusal ? 'attention' : 'check'}
+                            text={texts.messages[refusal?.reason ?? 'copied']}
+                            onClose={closeMessage}
+                        />
                     )
                 }
                 board={
@@ -267,14 +346,6 @@ export function GamePage() {
                             reason={playedHere === id ? 'end' : switched ? 'switch' : 'opening'}
                             covered={covered}
                             {...wait}
-                            onButton={
-                                wait.button.kind === 'main'
-                                    ? () => {
-                                          setReplayed(true);
-                                          playAgain();
-                                      }
-                                    : openDialog('statistics')
-                            }
                         />
                     )
                 }
@@ -309,6 +380,14 @@ export function GamePage() {
                         game.giveUp();
                         closeDialog();
                     }}
+                    onClose={closeDialog}
+                />
+            )}
+            {dialog?.opened === 'copyFailed' && (
+                <CopyFailed
+                    texts={texts.copyFailed}
+                    closeName={texts.close}
+                    shared={dialog.text}
                     onClose={closeDialog}
                 />
             )}

@@ -659,7 +659,10 @@ test.describe('AC-MODE-04: the end of the daily word', () => {
             const ended = async () => {
                 await expect(title(page)).toHaveText(text);
                 await expect(note(page)).toHaveText('Próxima palavra em 04:12:36');
-                await expect(page.locator('main button')).toHaveText(['Estatísticas']);
+                await expect(page.locator('main button')).toHaveText([
+                    'Compartilhar',
+                    'Estatísticas',
+                ]);
                 await expectBoard(page, ...shown);
             };
             await ended();
@@ -721,7 +724,8 @@ test.describe('AC-MODE-04: the end of the daily word', () => {
         await expect(title(page)).toBeFocused();
         const whole = await boxOf(panel(page));
         const button = await boxOf(playNow(page));
-        expect(button.width).toBeCloseTo(whole.width - 8, 0);
+        // Half of it, less the gap: the other one is "Compartilhar".
+        expect(button.width).toBeCloseTo((whole.width - 16) / 2, 0);
     });
 
     test('the new button ignores touches for 500 ms, and then starts the word of today', async ({
@@ -1081,22 +1085,24 @@ test.describe('on a touch screen', () => {
         await send(page, 'LIMAO');
         await page.clock.runFor(1500);
         const { x, y, width, height } = await boxOf(playNow(page));
-        await page.touchscreen.tap(x + width / 2, y + height / 2);
+        // Over the middle of a key.
+        const place = [x + width * 0.4, y + height / 2] as const;
+        await page.touchscreen.tap(...place);
         await expectBoard(page);
         const { id } = await entry(page, DAILY);
         const under = await page.evaluate(
-            ([px = 0, py = 0]) => document.elementFromPoint(px, py)?.textContent,
-            [x + width / 2, y + height / 2]
+            ([px, py]) => document.elementFromPoint(px, py)?.textContent,
+            place
         );
         expect(under).toMatch(/^[A-Z]$/);
-        await page.touchscreen.tap(x + width / 2, y + height / 2);
+        await page.touchscreen.tap(...place);
         await page.clock.runFor(499);
-        await page.touchscreen.tap(x + width / 2, y + height / 2);
+        await page.touchscreen.tap(...place);
         await type(page, 'M');
         await expectBoard(page, 'M');
         expect((await entry(page, DAILY)).id).toBe(id);
         await page.clock.runFor(1);
-        await page.touchscreen.tap(x + width / 2, y + height / 2);
+        await page.touchscreen.tap(...place);
         await expect.poll(async () => (await boardOf(page))[0]).toBe(`M${under ?? ''}...`);
     });
 });

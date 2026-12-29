@@ -237,8 +237,7 @@ test.each(['end', 'opening', 'switch'] as const)('the title of the end panel: %s
         <EndPanel
             title={{ line: 'A palavra era', large: 'LIMÃO' }}
             reason={reason}
-            button={{ kind: 'main', text: 'Jogar de novo' }}
-            onButton={vi.fn()}
+            buttons={[{ kind: 'main', text: 'Jogar de novo', onPress: vi.fn() }]}
         />
     );
     const title = screen.getByRole('heading', { name: 'A palavra era LIMÃO' });

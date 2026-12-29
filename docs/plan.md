@@ -28,14 +28,14 @@ Slices run in parallel whenever the rule in [AGENTS.md](../AGENTS.md) allows it.
 | 09 | Languages | English and the choice of language. `lang` of the page follows the language | 08 | `i18n/`, `session/`, `ui/` | PREF-01, PREF-02, PREF-04, DATA-02 | done (#16) |
 | 10 | Statistics | Numbers, streaks and bars for each slot | 09 | `stats/`, `storage/`, `session/`, `ui/` | STAT-01, STAT-02 | done (#18) |
 | 11 | Help and giving up | Help explains the rules when the player asks, and a game can be given up in both modes | 10 | `session/`, `ui/` | HELP-01, MODE-07 | done (#19, #20) |
-| 12 | Sharing | The result is copied without giving the word away | 11 | `ui/`, `session/` | SHARE-01, SHARE-02 | todo |
+| 12 | Sharing | The result is copied without giving the word away | 11 | `ui/`, `session/`, `i18n/` | SHARE-01, SHARE-02 | done (#21) |
 
 ## Phase 3: finish
 
 | # | Slice | Goal | Depends on | Modules | Criteria | Status |
 |---|---|---|---|---|---|---|
 | 13 | Hard cases | Two tabs, damaged or newer data, lists that do not load, repeated errors | 12 | `storage/`, `session/`, `ui/` | DATA-04 | todo |
-| 14 | Access and browsers | Screen reader, keyboard only, high contrast mode of the system, Safari engine, real phone | 13 | `ui/` | UI-01, UI-04, UI-06 | todo |
+| 14 | Access and browsers | Screen reader, keyboard only, high contrast mode of the system, Safari engine, real phone (copying the result by hand included), text enlarged by the browser (from 150% at 320 px, the texts of the buttons of the end panel spill out) | 13 | `ui/` | UI-01, UI-04, UI-06 | todo |
 | 15 | README | A visitor understands the project, sees it, and runs it, in one page | 14 | `README.md` | - | todo |
 
 Status: todo, doing, done (with the PR), dropped. Details are in the spec while the slice is open, and in its PR afterwards.

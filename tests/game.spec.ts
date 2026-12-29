@@ -726,7 +726,7 @@ for (const [width, height] of [
             expect(button.bottom).toBeLessThanOrEqual(whole.bottom);
             expect(button.y - heading.bottom).toBeCloseTo(16, 0);
             expect(whole.height).toBeCloseTo(156, 1);
-            expect(button.width).toBeCloseTo(whole.width - 8, 0);
+            expect(button.width).toBeCloseTo((whole.width - 16) / 2, 0);
             expect(whole.width).toBeLessThanOrEqual(440);
         }
     });
@@ -1073,7 +1073,10 @@ test.describe('fingers, as a touch screen sends them', () => {
         await send(page, 'LIMAO');
         await page.clock.runFor(500);
         const { on, down, up } = await fingersOf(page);
-        const place = await on(0, 'Jogar de novo');
+        const { x, width } = await boxOf(again(page));
+        const [, , middle] = await on(0, 'Jogar de novo');
+        // Over the middle of a key.
+        const place: Finger = [0, x + width * 0.4, middle];
         await down(place);
         await up();
         await expectBoard(page);
