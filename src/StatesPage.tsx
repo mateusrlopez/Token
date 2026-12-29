@@ -86,7 +86,7 @@ const HELP_TEXTS = {
 const GIVE_UP_TEXTS = {
     title: 'Desistir desta partida?',
     loss: 'Ela conta como derrota.',
-    untilNextWord: 'Você só joga de novo quando chegar a próxima palavra.',
+    nextWord: 'A próxima palavra do dia chega à meia-noite de Brasília.',
     notCounted: 'Ela não entra nas estatísticas.',
     keepPlaying: 'Continuar jogando',
 };
@@ -342,6 +342,27 @@ export function StatesPage() {
                     word
                     reason="switch"
                     button={{ kind: 'main', text: 'Jogar de novo' }}
+                    onButton={doNothing}
+                />
+            </Section>
+
+            <Section title="End panel, given up">
+                <EndPanel
+                    title={{ line: 'Você desistiu. A palavra era', large: 'LIMÃO' }}
+                    word
+                    reason="switch"
+                    button={{ kind: 'main', text: 'Jogar de novo' }}
+                    onButton={doNothing}
+                />
+            </Section>
+
+            <Section title="End panel, daily word, given up">
+                <EndPanel
+                    title={{ line: 'Você desistiu. A palavra era', large: 'LIMÃO' }}
+                    word
+                    reason="switch"
+                    note="Próxima palavra em 04:12:36"
+                    button={{ kind: 'secondary', text: 'Estatísticas' }}
                     onButton={doNothing}
                 />
             </Section>

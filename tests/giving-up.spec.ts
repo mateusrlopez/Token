@@ -27,8 +27,10 @@ import {
 test.use({ viewport: { width: 375, height: 740 }, colorScheme: 'light' });
 
 const LOSS = 'Ela conta como derrota.';
-const DAILY = `${LOSS} Você só joga de novo quando chegar a próxima palavra.`;
+const DAILY = `${LOSS} A próxima palavra do dia chega à meia-noite de Brasília.`;
 const NOT_COUNTED = 'Ela não entra nas estatísticas.';
+/** The title of the end panel. */
+const GAVE_UP = 'Você desistiu. A palavra era LIMÃO';
 const TODAY = dateOf('LIMÃO');
 const NEXT = ANSWERS[ANSWERS.indexOf('LIMÃO') + 1] ?? '';
 const TOMORROW = dateOf(NEXT);
@@ -109,7 +111,7 @@ test.describe('AC-MODE-07: free play', () => {
         await later(page);
         await quit(page).click();
 
-        await expect(title(page)).toHaveText('A palavra era LIMÃO');
+        await expect(title(page)).toHaveText(GAVE_UP);
         await expect(title(page)).toBeFocused();
         await expect(flag(page)).toHaveCount(0);
         // The letters typed and not sent leave.
@@ -145,7 +147,7 @@ test.describe('AC-MODE-07: free play', () => {
         await quit(page).click();
 
         for (const time of ['now', 'after a reload', 'after another']) {
-            await expect(title(page), time).toHaveText('A palavra era LIMÃO');
+            await expect(title(page), time).toHaveText(GAVE_UP);
             await expectBoard(page);
             await expect(flag(page)).toHaveCount(0);
             await expect(screenKey(page, 'Jogar de novo')).toBeVisible();
@@ -170,7 +172,7 @@ test.describe('AC-MODE-07: the daily word', () => {
             await expect(title(page)).toBeFocused();
             const counted = { version: 1, first: TODAY, results: 'X' };
             for (const time of ['now', 'after a reload']) {
-                await expect(title(page), time).toHaveText('A palavra era LIMÃO');
+                await expect(title(page), time).toHaveText(GAVE_UP);
                 await expect(note(page)).toContainText('Próxima palavra em 1');
                 await expect(flag(page)).toHaveCount(0);
                 await expect(screenKey(page, 'Jogar agora')).toHaveCount(0);
@@ -193,7 +195,7 @@ test.describe('AC-MODE-07: the daily word', () => {
         await openToday(page, '23:59:50');
         await giveUp(page);
         await page.clock.runFor(20_000);
-        await expect(title(page)).toHaveText('A palavra era LIMÃO');
+        await expect(title(page)).toHaveText(GAVE_UP);
         await expect(note(page)).toHaveText('A palavra de hoje já chegou');
         expect((await gameOf(page, 'daily.pt')).date).toBe(TODAY);
         await screenKey(page, 'Jogar agora').click();
@@ -212,7 +214,7 @@ test.describe('AC-MODE-07: the daily word', () => {
         await page.clock.runFor(20_000);
         await expect(text(page)).toHaveText(LOSS);
         await quit(page).click();
-        await expect(title(page)).toHaveText('A palavra era LIMÃO');
+        await expect(title(page)).toHaveText(GAVE_UP);
         await expect(note(page)).toHaveText('A palavra de hoje já chegou');
         await expect(screenKey(page, 'Jogar agora')).toBeVisible();
         expect(await statsOf(page, 'daily.pt')).toEqual({
@@ -361,6 +363,62 @@ test.describe('the dialog and the keyboard', () => {
         }
     });
 
+    for (const where of ['the title', 'the text', 'the empty space', '"Desistir", out of it']) {
+        for (const wait of [500, 0]) {
+            const when = wait ? '' : ', while presses are ignored';
+            test(`after Tab, a press on ${where}${when}: Enter goes on with the game`, async ({
+                page,
+            }) => {
+                await openFree(page);
+                await flag(page).click();
+                await page.clock.runFor(wait);
+                await page.keyboard.press('Tab');
+                await expect(quit(page)).toBeFocused();
+                const title_ = await boxOf(dialog(page).locator('h2'));
+                const paragraph = await boxOf(text(page));
+                const [x, y] =
+                    {
+                        'the title': [title_.x + 20, title_.y + 10],
+                        'the text': [paragraph.x + 20, paragraph.y + 10],
+                        'the empty space': [paragraph.x + 100, paragraph.bottom + 10],
+                    }[where] ?? (await centerOf(quit(page)));
+                await page.mouse.move(x, y);
+                await page.mouse.down();
+                // Also with the button still down.
+                await expect(keep(page)).toBeFocused();
+                await page.mouse.move(paragraph.x + 30, paragraph.y + 10);
+                await page.mouse.up();
+                await expect(keep(page)).toBeFocused();
+                await expect(keep(page)).toHaveCSS('outline-style', 'none');
+                await page.clock.runFor(500 - wait);
+                await expect(dialog(page)).toBeVisible();
+                await page.keyboard.press('Enter');
+                await expect(dialog(page)).toHaveCount(0);
+                await expectBoard(page);
+                await expect(title(page)).toHaveCount(0);
+                expect((await gameOf(page, 'free.pt')).game.gaveUp).toBe(false);
+            });
+        }
+    }
+
+    test.describe('with touch', () => {
+        test.use({ hasTouch: true });
+
+        test('after Tab, a touch on the title: space goes on with the game', async ({ page }) => {
+            await openFree(page);
+            await flag(page).tap();
+            await later(page);
+            await page.keyboard.press('Tab');
+            await expect(quit(page)).toBeFocused();
+            await dialog(page).locator('h2').tap();
+            await expect(keep(page)).toBeFocused();
+            await page.keyboard.press('Space');
+            await expect(dialog(page)).toHaveCount(0);
+            await expect(title(page)).toHaveCount(0);
+            await expect(flag(page)).toBeVisible();
+        });
+    });
+
     test('Enter held on the flag opens it once, and it stays open', async ({ page }) => {
         await openFree(page);
         await tabTo(page, 'Desistir');
@@ -397,7 +455,7 @@ test.describe('the dialog and the keyboard', () => {
         await expect(quit(page)).toBeFocused();
         await page.keyboard.press('Enter');
         await page.keyboard.press('Space');
-        await expect(title(page)).toHaveText('A palavra era LIMÃO');
+        await expect(title(page)).toHaveText(GAVE_UP);
         await expect(title(page)).toBeFocused();
         await expectBoard(page, 'MILHO');
         expect(await statsOf(page, 'free.pt')).toMatchObject({ losses: 1 });
@@ -557,6 +615,46 @@ test.describe('the switch changes its width', () => {
         });
     }
 
+    test('a press ignored by the page stays so when the switch changes under it', async ({
+        page,
+    }) => {
+        await openFree(page);
+        await send(page, 'MILHO');
+        await giveUp(page);
+        await screenKey(page, 'Usar tema escuro').hover();
+        await page.mouse.down();
+        await press(page, daily(page));
+        await expect(flag(page)).toBeVisible();
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+        await expect(screenKey(page, 'Usar tema escuro')).toBeVisible();
+    });
+
+    test('a double touch on the language button in the last reveal: the menu stays', async ({
+        page,
+    }) => {
+        // The menu opens and the flag leaves in the same step, and each has its own wait.
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await holdAnimations(page);
+        await openFree(page);
+        await type(page, 'LIMAO');
+        await finish(page);
+        await page.keyboard.press('Enter');
+        await reach(page, 500);
+        const [x, y] = await centerOf(page.getByRole('button', { name: /^Idioma: / }));
+        const menu = page.getByRole('group', { name: 'Idioma' });
+        await page.touchscreen.tap(x, y);
+        await expect(menu).toBeVisible();
+        await expect(flag(page)).toHaveCount(0);
+        await page.clock.runFor(200);
+        await page.touchscreen.tap(x, y);
+        await page.waitForTimeout(100);
+        await expect(menu).toBeVisible();
+        await page.clock.runFor(300);
+        await page.touchscreen.tap(x, y);
+        await expect(menu).toHaveCount(0);
+    });
+
     test('two modes chosen quickly, both unfinished: both count', async ({ page }) => {
         await openToday(page);
         await free(page).tap();
@@ -645,7 +743,7 @@ test.describe('the switch changes its width', () => {
         await press(page, flag(page));
         await later(page);
         await quit(page).click();
-        await expect(title(page)).toContainText('The word was');
+        await expect(title(page)).toContainText('You gave up. The word was');
         await choose('PT Português');
         await reload(page);
         await ready(page);
@@ -698,7 +796,7 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await send(page, 'MILHO');
         await refuseWriting(page);
         await giveUp(page);
-        await expect(title(page)).toHaveText('A palavra era LIMÃO');
+        await expect(title(page)).toHaveText(GAVE_UP);
         await expect(notice(page)).toBeVisible();
         await expect(page.getByRole('dialog')).toHaveCount(1);
         await later(page);
@@ -743,6 +841,117 @@ test('while the words do not load, the flag is dimmed and does nothing', async (
     await page.keyboard.press('Tab');
     await expect(flag(page)).not.toBeFocused();
 });
+
+test('under the open language menu the flag shows no label', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 760 });
+    await openFree(page);
+    const label = flag(page).locator('span');
+    await flag(page).hover();
+    await page.clock.runFor(500);
+    await expect(label).toHaveText('Desistir');
+    // With the keyboard, so that the pointer stays there.
+    await press(page, page.getByRole('button', { name: /^Idioma: / }));
+    const menu = page.getByRole('group', { name: 'Idioma' });
+    await expect(menu).toBeVisible();
+    await expect(label).toHaveCount(0);
+    await page.mouse.move(600, 400);
+    await flag(page).hover();
+    await page.clock.runFor(1000);
+    await expect(label).toHaveCount(0);
+    // It comes back only when the pointer does.
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await page.clock.runFor(1000);
+    await expect(label).toHaveCount(0);
+    await page.mouse.move(600, 400);
+    await flag(page).hover();
+    await page.clock.runFor(500);
+    await expect(label).toHaveText('Desistir');
+});
+
+for (const locale of ['pt-BR', 'en-US'] as const) {
+    test.describe(`the texts in every width, ${locale}`, () => {
+        test.use({ locale });
+
+        test('no short last line, and the line of the end in one', async ({ page }) => {
+            await openToday(page);
+            await press(page, flag(page));
+            const sizes = [
+                [320, 568],
+                [360, 640],
+                [375, 740],
+                [414, 800],
+                [740, 360],
+                [768, 1024],
+                [1200, 760],
+            ] as const;
+            for (const [width, height] of sizes) {
+                await page.setViewportSize({ width, height });
+                const last = await text(page).evaluate((element) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(element);
+                    const lines = Array.from(range.getClientRects());
+                    return lines.at(-1)?.width ?? 0;
+                });
+                // "noite de Brasília." takes up to 125 px.
+                expect(last, String(width)).toBeGreaterThan(130);
+            }
+            await later(page);
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Enter');
+            await expect(title(page)).toBeVisible();
+            for (const [width, height] of sizes) {
+                await page.setViewportSize({ width, height });
+                const line = title(page).locator('span').first();
+                expect((await boxOf(line)).height, String(width)).toBeLessThan(26);
+                expect(await line.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
+                const whole = await boxOf(panel(page));
+                expect(whole.height).toBeCloseTo(156, 1);
+                const inside = await boxesOf(panel(page).locator('h2, p, button'));
+                expect(Math.min(...inside.map(({ y }) => y))).toBeGreaterThanOrEqual(whole.y);
+                expect(Math.max(...inside.map(({ bottom }) => bottom))).toBeLessThanOrEqual(
+                    whole.bottom
+                );
+            }
+        });
+    });
+}
+
+for (const [scale, rows] of [
+    [1, 1],
+    [1.5, 2],
+    [2, 2],
+] as const) {
+    test(`with the text at ${String(scale * 100)}%, at 320 px, the buttons are whole`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openToday(page);
+        await press(page, flag(page));
+        // Only the text, as Firefox can enlarge it.
+        await dialog(page)
+            .locator('h2, p, button')
+            .evaluateAll((all, by) => {
+                for (const one of all as HTMLElement[]) {
+                    one.style.fontSize = `${String(parseFloat(getComputedStyle(one).fontSize) * by)}px`;
+                }
+            }, scale);
+        const sheet = dialog(page).locator('> div');
+        expect(await sheet.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
+        const [first, second] = await boxesOf(dialog(page).getByRole('button'));
+        if (!first || !second) {
+            throw new Error('No buttons');
+        }
+        expect(first.y === second.y ? 1 : 2).toBe(rows);
+        if (rows === 2) {
+            expect([first.width, second.width]).toEqual([288, 288]);
+            expect(second.y - first.bottom).toBeCloseTo(8, 1);
+        }
+        for (const button of [quit(page), keep(page)]) {
+            expect(await button.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
+        }
+    });
+}
 
 /** The approved sizes: of the dialog with one line of text, and with two or three. */
 for (const { width, height, top, buttons, one, more } of [
@@ -811,7 +1020,7 @@ test.describe('in English, at 320 x 568', () => {
         };
         await send(page, 'AUDIO');
         await flag(page).click();
-        await check(`${loss} You can play again when the next word comes.`);
+        await check(`${loss} The next daily word comes at midnight in Brasília.`);
         await page.clock.runFor(20_000);
         await check(loss);
         await page.keyboard.press('Escape');

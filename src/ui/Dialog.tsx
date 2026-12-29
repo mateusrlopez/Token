@@ -5,7 +5,7 @@ import styles from './Dialog.module.css';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ignorePresses } from './ignorePresses';
-import './lastInput';
+import { onEveryPress } from './lastInput';
 import { useDeafStart } from './useDeafStart';
 
 type DialogProps = {
@@ -14,6 +14,8 @@ type DialogProps = {
 } & (
     | {
           text: string;
+          /** Its lines have similar widths, so that no short word is alone in the last one. */
+          balanced?: boolean;
           /** The text of its main button, which closes it. */
           button: string;
           /** Another button, before that one. Closing the dialog is up to it. */
@@ -42,9 +44,15 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
         // Without its scrollbar, the page behind would move to the side.
         page.toggleAttribute('data-with-scrollbar', window.innerWidth > page.clientWidth);
         element?.showModal();
-        main.current?.focus({ preventScroll: true });
+        const focusMain = () => {
+            main.current?.focus({ preventScroll: true });
+        };
+        focusMain();
+        // The press hides the outline, so Enter would activate another button unannounced.
+        const stop = onEveryPress(focusMain);
         ignorePresses();
         return () => {
+            stop();
             // Before it leaves the page, so that the browser gives the focus back.
             element?.close();
             // WebKit works out only then that the page can take the focus again.
@@ -113,7 +121,7 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
             onPointerDown={(event: PointerEvent) => {
                 fromVeil.current = event.target === dialog.current;
             }}
-            // The button keeps the focus.
+            // The main button keeps the focus.
             onMouseDown={(event) => {
                 event.preventDefault();
             }}
@@ -139,7 +147,10 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
                     ) : (
                         <>
                             {heading}
-                            <p id={`${id}text`} className={styles.text}>
+                            <p
+                                id={`${id}text`}
+                                className={styles.text}
+                                data-balanced={contents.balanced}>
                                 {contents.text}
                             </p>
                             <div className={styles.buttons}>

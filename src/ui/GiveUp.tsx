@@ -19,11 +19,12 @@ interface GiveUpProps {
 /** Asks before a game is given up, and says what will happen. */
 export function GiveUp({ name, texts, mode, guessed, ofPastDate, onGiveUp, onClose }: GiveUpProps) {
     const free = guessed ? texts.loss : texts.notCounted;
-    const daily = ofPastDate ? texts.loss : `${texts.loss} ${texts.untilNextWord}`;
+    const daily = ofPastDate ? texts.loss : `${texts.loss} ${texts.nextWord}`;
     return (
         <Dialog
             title={texts.title}
             text={mode === 'free' ? free : daily}
+            balanced={mode === 'daily'}
             other={{ text: name, onClick: onGiveUp }}
             button={texts.keepPlaying}
             onClose={onClose}
