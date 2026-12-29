@@ -55,12 +55,12 @@ Players are people who visit the portfolio, on a phone or a computer, and want t
 - **AC-MODE-02** Daily word: each date has one answer per language, the same for everyone who plays the same version of the game.
 - **AC-MODE-03** The date changes at midnight in Brasília, whatever the time zone of the device. The clock of the device is trusted.
 - **AC-MODE-04** A finished daily game cannot be played again on that date, even after reloading, unless the browser refuses to store data (AC-DATA-03). The time left until the next word is shown.
-- **AC-MODE-05** A daily game with at least one accepted guess, open when the date changes, can be finished, and counts for the date it started. The result then stays on the screen, and a button starts the new word. The same button replaces the time left when it reaches zero. The new word also comes when the page is loaded again. Switching mode or language is not loading, but a daily slot shown for the first time since the page loaded is compared with the current date at that moment.
-- **AC-MODE-09** A daily board without an accepted guess moves to the word of the current date by itself, when the date changes or when the page becomes visible again. Letters typed and not submitted are discarded.
+- **AC-MODE-05** A daily game with at least one accepted guess, open when the date changes, can be finished, also by giving up, and counts for the date it started. The result then stays on the screen, and a button starts the new word. The same button replaces the time left when it reaches zero. The new word also comes when the page is loaded again. Switching mode or language is not loading, but a daily slot shown for the first time since the page loaded is compared with the current date at that moment.
+- **AC-MODE-09** An unfinished daily board without an accepted guess moves to the word of the current date by itself, when the date changes or when the page becomes visible again. Letters typed and not submitted are discarded.
 - **AC-MODE-10** The game opens in the last mode used. The first visit opens the daily word.
 - **AC-MODE-06** Free play: each game draws a random answer, never the daily word of the current date in that language. After the end, "play again" starts another, without limit.
-- **AC-MODE-07** Free play: the player can give up an unfinished game, after confirming. The answer is shown and "play again" is offered. It counts as a loss, unless no guess had been accepted: then statistics and streak do not change.
-- **AC-MODE-08** The daily word has no way to give up.
+- **AC-MODE-07** The player can give up an unfinished game, in both modes, after confirming. The answer is shown, and the game is finished like any other lost one: free play offers "play again", and the daily word cannot be played again on that date (AC-MODE-04), also when no guess had been accepted. It counts as a loss, except in free play when no guess had been accepted: then statistics and streak do not change.
+- **AC-MODE-08** Revoked on 2026-12-29: the daily word can be given up too (AC-MODE-07).
 
 ### Language and theme (PREF)
 
@@ -71,7 +71,7 @@ Players are people who visit the portfolio, on a phone or a computer, and want t
 
 ### Help, statistics and sharing (HELP, STAT, SHARE)
 
-- **AC-HELP-01** Help explains the rules and the three marks. It opens by itself on the first visit only, and can be opened at any moment.
+- **AC-HELP-01** Help explains the rules and the three marks. It can be opened at any moment, and never opens by itself.
 - **AC-STAT-01** Statistics show games finished, percentage of wins (rounded down), current streak, best streak, and wins by number of attempts. Each slot has its own, and the screen shows those of the slot being played.
 - **AC-STAT-02** In free play, the streak counts games won in a row. In the daily word, it counts dates won in a row: a loss or a past date without a finished game ends it, also when the statistics are only opened. The current date, not finished yet, does not, and neither does an earlier date whose game is still open on the page. A date counts for the streak whatever the order in which the games end.
 - **AC-SHARE-01** After a game ends, the player can copy a text with the name of the game, mode, language, date (daily only), attempts used and one symbol per mark. A loss, or giving up, shows `X/6`. Below the line with those data there are only symbols. A game given up without an accepted guess cannot be shared.

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
     ANSWERS,
     NOW,
@@ -48,6 +48,11 @@ const note = (page: Page) => page.locator('main p');
 const daily = (page: Page) => screenKey(page, 'Palavra do dia');
 const free = (page: Page) => screenKey(page, 'Jogo livre');
 const playNow = (page: Page) => screenKey(page, 'Jogar agora');
+/** With the keyboard: for 500 ms after its width changes, the switch ignores the pointer. */
+async function choose(page: Page, mode: (page: Page) => Locator) {
+    await mode(page).focus();
+    await page.keyboard.press('Enter');
+}
 const again = (page: Page) => screenKey(page, 'Jogar de novo');
 const notice = (page: Page) => page.getByRole('dialog');
 const reload = (page: Page) => page.reload({ waitUntil: 'networkidle' });
@@ -254,7 +259,7 @@ test.describe('AC-MODE-01 and AC-MODE-10: switching', () => {
         await expectBoard(page);
         await screenKey(page, 'Q').click();
         await expectBoard(page);
-        await daily(page).click();
+        await choose(page, daily);
         await screenKey(page, 'M').click();
         await expectBoard(page, 'MILHO', 'LIM');
     });
@@ -470,9 +475,9 @@ test.describe('a press going on when another board comes', () => {
         await openDaily(page);
         await send(page, 'LIMAO');
         await nextAnswer(page, 'SABIÁ', 'LIMÃO');
-        await free(page).click();
+        await choose(page, free);
         await send(page, 'SABIA');
-        await daily(page).click();
+        await choose(page, daily);
         await stopAt(page, '00:00:10', TOMORROW);
         await free(page).click();
         await again(page).hover();
@@ -509,7 +514,7 @@ test.describe('the panel of the other mode', () => {
         await send(page, 'LIMAO');
         await expect(title(page)).toBeFocused();
         await nextAnswer(page, 'SABIÁ', 'LIMÃO');
-        await free(page).click();
+        await choose(page, free);
         await send(page, 'SABIA');
         await expect(title(page)).toBeFocused();
     }
@@ -536,8 +541,10 @@ test.describe('the panel of the other mode', () => {
         await send(page, 'LIMAO');
         await expect.poll(() => scrollOf(page)).toBeGreaterThan(0);
         await nextAnswer(page, 'SABIÁ', 'LIMÃO');
+        await page.waitForTimeout(500);
         await free(page).click();
         expect(await scrollOf(page)).toBe(0);
+        await page.waitForTimeout(500);
         // Scrolled a little, with the switch still whole: a click alone would not move the page.
         await page.evaluate(() => {
             window.scrollTo(0, 30);
@@ -548,6 +555,7 @@ test.describe('the panel of the other mode', () => {
         expect(await scrollOf(page)).toBe(0);
         await expect(daily(page)).toBeInViewport({ ratio: 1 });
 
+        await page.waitForTimeout(500);
         await free(page).click();
         await send(page, 'SABIA');
         await expect(title(page)).toBeFocused();
@@ -576,6 +584,7 @@ test.describe('the panel of the other mode', () => {
                 await tabTo(page, 'Palavra do dia');
                 await page.keyboard.press('Enter');
             } else {
+                await page.waitForTimeout(500);
                 await daily(page).click();
             }
             await expect(notice(page)).toBeVisible();
@@ -961,12 +970,11 @@ test.describe('AC-MODE-09: a board without guesses', () => {
     });
 });
 
-test.describe('AC-MODE-08 and AC-DATA-04: a saved daily game that is not accepted', () => {
+test.describe('AC-DATA-04: a saved daily game that is not accepted', () => {
     const good = { answer: 'LIMÃO', guesses: ['ÁUDIO'], gaveUp: false };
     for (const [name, saved] of [
         ['has a date that does not exist', { id: 'one', date: '2027-02-30', game: good }],
         ['has no date', { id: 'one', game: good }],
-        ['was given up', { id: 'one', date: TODAY, game: { ...good, gaveUp: true } }],
         ['is damaged', { id: 'one', date: TODAY, game: { ...good, guesses: ['LIMA'] } }],
     ] as const) {
         test(`${name}: a new game for today, and the rest is kept`, async ({ page }) => {
@@ -985,6 +993,19 @@ test.describe('AC-MODE-08 and AC-DATA-04: a saved daily game that is not accepte
             await expect(notice(page)).toHaveCount(0);
         });
     }
+
+    test('AC-MODE-07 and AC-MODE-04: one given up is accepted, and is still finished', async ({
+        page,
+    }) => {
+        await openDaily(page);
+        const game = { ...good, gaveUp: true };
+        await put(page, DAILY, { version: 1, id: 'one', date: TODAY, game });
+        await reload(page);
+        await expectBoard(page, 'ÁUDIO');
+        await expect(title(page)).toHaveText('A palavra era LIMÃO');
+        await expect(note(page)).toContainText('Próxima palavra em');
+        expect(await entry(page, DAILY)).toMatchObject({ id: 'one', game });
+    });
 
     test('one of today with another answer goes on with it', async ({ page }) => {
         await openDaily(page);
@@ -1183,9 +1204,13 @@ test.describe('the look of the end', () => {
                 await page.setViewportSize({ width, height });
                 await openDaily(page);
                 await stopAt(page, '23:59:59');
-                const before = await Promise.all(
-                    [pieces(page).first(), pieces(page).last(), daily(page)].map(boxOf)
-                );
+                /** The switch only takes the room of its flag. */
+                const above = async () => {
+                    const { x, y, bottom } = await boxOf(daily(page));
+                    const ends = [pieces(page).first(), pieces(page).last()].map(boxOf);
+                    return [{ x, y, bottom }, ...(await Promise.all(ends))];
+                };
+                const before = await above();
                 await send(page, ...words);
                 await expect(title(page)).toBeFocused();
                 const places = async () => {
@@ -1215,11 +1240,7 @@ test.describe('the look of the end', () => {
                 if (height > 360) {
                     // Nothing above the panel has moved.
                     expect(await scrollOf(page)).toBe(0);
-                    expect(
-                        await Promise.all(
-                            [pieces(page).first(), pieces(page).last(), daily(page)].map(boxOf)
-                        )
-                    ).toEqual(before);
+                    expect(await above()).toEqual(before);
                 }
             });
         }

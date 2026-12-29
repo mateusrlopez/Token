@@ -442,6 +442,12 @@ test.describe('AC-INPUT-06: Enter and space', () => {
         for (const name of ['Como jogar', 'Palavra do dia', 'Jogo livre']) {
             await tabTo(page, 'Estatísticas');
             await screenKey(page, name).click();
+            if (name === 'Como jogar') {
+                await page.waitForTimeout(500);
+                await screenKey(page, 'Fechar').click();
+                await expect(page.getByRole('dialog')).toHaveCount(0);
+                await page.waitForTimeout(500);
+            }
             await noControlFocused(page);
             await page.keyboard.press('Enter');
             await screenKey(page, MISSING).click();
@@ -693,7 +699,13 @@ for (const [width, height] of [
             await openGame(page);
             await forgetGame(page);
             await page.reload({ waitUntil: 'networkidle' });
-            const still = page.locator('header, header button, [data-state]');
+            // The flag leaves, and the switch takes its room.
+            const flag = await boxOf(screenKey(page, 'Desistir'));
+            const still = page.locator(
+                'header, header [aria-label]:not([aria-label="Desistir"]), [data-state]'
+            );
+            const track = page.locator('header [aria-pressed]').first().locator('..');
+            const { x, y, bottom } = await boxOf(track);
             const positions = async () =>
                 (await boxesOf(still)).map(({ x, y, right, bottom }) => [x, y, right, bottom]);
             const before = await positions();
@@ -701,7 +713,9 @@ for (const [width, height] of [
             await send(page, ...words);
             await expect(title(page)).toBeFocused();
             expect(await outlined(page)).toBe(0);
+            expect(before).toHaveLength(1 + 4 + 30);
             expect(await positions()).toEqual(before);
+            expect(await boxOf(track)).toMatchObject({ x, y, bottom, right: flag.right });
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
             const whole = await boxOf(panel(page));
@@ -1204,3 +1218,49 @@ for (const colorScheme of ['dark', 'light'] as const) {
         }
     });
 }
+
+/**
+ * React schedules part of its work after drawing with the messages of MessageChannel. Here they
+ * wait from the moment the outline is on the page until `letGo`.
+ */
+const holdAfterOutline = () => {
+    const held: (() => void)[] = [];
+    let holding = true;
+    const { prototype } = MessagePort;
+    const property = Object.getOwnPropertyDescriptor(prototype, 'onmessage');
+    Object.defineProperty(prototype, 'onmessage', {
+        ...property,
+        set(this: MessagePort, handler: (event: MessageEvent) => void) {
+            property?.set?.call(this, (event: MessageEvent) => {
+                if (holding && document.querySelector('[data-current]')) {
+                    held.push(() => {
+                        handler.call(this, event);
+                    });
+                } else {
+                    handler.call(this, event);
+                }
+            });
+        },
+    });
+    Object.assign(window, {
+        letGo: () => {
+            holding = false;
+            const count = held.length;
+            for (const deliver of held.splice(0)) {
+                deliver();
+            }
+            return count;
+        },
+    });
+};
+
+test('AC-INPUT-01: no letter is lost from the moment the outline is there', async ({ page }) => {
+    await page.addInitScript(holdAfterOutline);
+    await openGame(page);
+    await expect(page.locator('[data-current]')).toHaveCount(5);
+    await type(page, 'LI');
+    const held = await page.evaluate(() => (window as unknown as { letGo: () => number }).letGo());
+    // Without any, the test would prove nothing.
+    expect(held).toBeGreaterThan(0);
+    await expectBoard(page, 'LI');
+});

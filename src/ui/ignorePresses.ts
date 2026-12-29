@@ -1,10 +1,20 @@
 import { DEAF_FOR } from './useDeafStart';
 
-let answersFrom = 0;
-/** Where presses are ignored, or null for the whole page. */
-let place: Element | null = null;
-/** Whether the press going on, or the last one, began too early. */
+/** Until when the whole page ignores presses, and until when each place that does it alone. */
+let pageFrom = 0;
+const placesFrom = new Map<Element, number>();
+/** Whether the press going on, or the last one, is ignored. */
 let ignoring = false;
+/** Where it began. Kept, because what was pressed may leave the page before the release. */
+let begunIn: readonly EventTarget[] = [];
+
+window.addEventListener(
+    'pointerdown',
+    (event) => {
+        begunIn = event.composedPath();
+    },
+    true
+);
 
 function setIgnoring(now: boolean) {
     ignoring = now;
@@ -16,9 +26,16 @@ const OF_A_PRESS = ['pointerdown', 'mousedown', 'click'] as const;
 
 function onPress(event: MouseEvent) {
     if (event.type === 'pointerdown') {
-        const early = performance.now() < answersFrom;
-        setIgnoring(early && (!place || place.contains(event.target as Node)));
-        if (!early) {
+        const now = performance.now();
+        for (const [place, from] of placesFrom) {
+            if (now >= from) {
+                placesFrom.delete(place);
+            }
+        }
+        const target = event.target as Node;
+        const early = now < pageFrom;
+        setIgnoring(early || Array.from(placesFrom.keys()).some((place) => place.contains(target)));
+        if (!early && placesFrom.size === 0) {
             for (const type of OF_A_PRESS) {
                 window.removeEventListener(type, onPress, true);
             }
@@ -40,12 +57,20 @@ function onPress(event: MouseEvent) {
  * later, and neither does one already going on: browsers send the click of a touch only when the
  * finger leaves, to what is under it by then. The keyboard is not affected.
  *
- * `only`: the presses ignored are those begun in this element, and the one going on.
+ * `only`: the presses ignored are those begun in this element, which never shortens the time of the
+ * whole page. `goingOn`: the press going on is ignored wherever it began, or only if it was there.
  */
-export function ignorePresses(only: Element | null = null) {
-    place = only;
-    answersFrom = performance.now() + DEAF_FOR;
-    setIgnoring(true);
+export function ignorePresses(
+    only: Element | null = null,
+    goingOn: 'anywhere' | 'begunThere' = 'anywhere'
+) {
+    const from = performance.now() + DEAF_FOR;
+    if (only) {
+        placesFrom.set(only, from);
+    } else {
+        pageFrom = from;
+    }
+    setIgnoring(ignoring || goingOn === 'anywhere' || (only !== null && begunIn.includes(only)));
     for (const type of OF_A_PRESS) {
         // On the window and before anything else. Adding the same listener again does nothing.
         window.addEventListener(type, onPress, true);

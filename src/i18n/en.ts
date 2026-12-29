@@ -11,6 +11,7 @@ export const en: Texts = {
         darkTheme: 'Use dark theme',
         statistics: 'Statistics',
         help: 'How to play',
+        giveUp: 'Give up',
     },
     keys: { enter: 'Enter', backspace: 'Delete letter' },
     messages: {
@@ -33,6 +34,26 @@ export const en: Texts = {
         best: 'Best streak',
         bars: 'Wins by number of guesses',
         bar: (guesses, games) => `${guessesOf(guesses)}: ${String(games)}`,
+    },
+    help: {
+        goal: 'Find the five-letter word in up to six guesses.',
+        example: 'WOMEN',
+        marks: {
+            correct: { letters: 'MN', text: 'The letters M and N are in the right place.' },
+            misplaced: { letters: 'OE', text: 'O and E are in the word, in another place.' },
+            absent: { letters: 'W', text: 'The letter W is not in the word.' },
+        },
+        rules: [
+            'Only words in the list count. Repeated letters are marked only as many times as they occur in the answer.',
+            'There is a new word every day, at midnight in Brasília. In free play, you can play as many times as you like.',
+        ],
+    },
+    giveUp: {
+        title: 'Give up this game?',
+        loss: 'It counts as a loss.',
+        untilNextWord: 'You can play again when the next word comes.',
+        notCounted: 'It will not count in your statistics.',
+        keepPlaying: 'Keep playing',
     },
     close: 'Close',
     notSaving: {

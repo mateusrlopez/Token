@@ -10,6 +10,7 @@ export interface Texts {
         darkTheme: string;
         statistics: string;
         help: string;
+        giveUp: string;
     };
     keys: { enter: string; backspace: string };
     messages: { missingLetters: string; notInList: string };
@@ -37,6 +38,27 @@ export interface Texts {
         bars: string;
         /** A bar, for screen readers: how many games were won with this number of guesses. */
         bar: (guesses: number, games: number) => string;
+    };
+    /** Of the dialog, whose title is the name of its button. */
+    help: {
+        /** The goal, before the example. */
+        goal: string;
+        /** A guess, with five different letters. The answer is not shown. */
+        example: string;
+        /** The letters of the example with each mark, and what they say. */
+        marks: Record<'correct' | 'misplaced' | 'absent', { letters: string; text: string }>;
+        /** The paragraphs after the example. */
+        rules: readonly string[];
+    };
+    /** Of the dialog, whose other button has the name of the flag. */
+    giveUp: {
+        title: string;
+        loss: string;
+        /** Only of the daily word, while its date is the current one. */
+        untilNextWord: string;
+        /** Free play, without guesses. */
+        notCounted: string;
+        keepPlaying: string;
     };
     /** The name of the X of a dialog. */
     close: string;

@@ -12,6 +12,7 @@ export const pt: Texts = {
         darkTheme: 'Usar tema escuro',
         statistics: 'Estatísticas',
         help: 'Como jogar',
+        giveUp: 'Desistir',
     },
     keys: { enter: 'Enviar', backspace: 'Apagar letra' },
     messages: {
@@ -34,6 +35,26 @@ export const pt: Texts = {
         best: 'Melhor sequência',
         bars: 'Vitórias por número de tentativas',
         bar: (guesses, games) => `${guessesOf(guesses)}: ${String(games)}`,
+    },
+    help: {
+        goal: 'Descubra a palavra de cinco letras em até seis tentativas. Digite sem acentos: o jogo os coloca para você.',
+        example: 'MILHO',
+        marks: {
+            correct: { letters: 'IO', text: 'As letras I e O estão no lugar certo.' },
+            misplaced: { letters: 'ML', text: 'M e L existem na palavra, em outro lugar.' },
+            absent: { letters: 'H', text: 'A letra H não está na palavra.' },
+        },
+        rules: [
+            'Só valem palavras da lista. Letras repetidas são marcadas só quantas vezes aparecem na resposta.',
+            'Todo dia há uma palavra nova, à meia-noite de Brasília. No jogo livre, você joga quantas vezes quiser.',
+        ],
+    },
+    giveUp: {
+        title: 'Desistir desta partida?',
+        loss: 'Ela conta como derrota.',
+        untilNextWord: 'Você só joga de novo quando chegar a próxima palavra.',
+        notCounted: 'Ela não entra nas estatísticas.',
+        keepPlaying: 'Continuar jogando',
     },
     close: 'Fechar',
     notSaving: {

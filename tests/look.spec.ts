@@ -115,6 +115,11 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const iconButton = (page: Page, name: string) =>
     region(page, 'Icon buttons').getByRole('button', { name, exact: true });
 
+const mode = (page: Page, name: string) =>
+    region(page, 'Mode switch').getByRole('button', { name, exact: true });
+const flag = (page: Page, where: 'with the flag' | 'loading') =>
+    region(page, `Mode switch, ${where}`).getByRole('button', { name: 'Desistir', exact: true });
+
 /** A key of a whole keyboard, which knows when it is pressed. */
 const liveKey = (page: Page, name: string) =>
     region(page, 'Keyboard').getByRole('button', { name, exact: true });
@@ -208,7 +213,7 @@ const CONTROLS: {
     },
     {
         name: 'selected mode',
-        find: (page) => button(page, 'Palavra do dia'),
+        find: (page) => mode(page, 'Palavra do dia'),
         surface: 'piece',
         text: 'on piece',
         mixed: 'background',
@@ -216,11 +221,19 @@ const CONTROLS: {
     },
     {
         name: 'other mode',
-        find: (page) => button(page, 'Jogo livre'),
+        find: (page) => mode(page, 'Jogo livre'),
         surface: 'sunken',
         text: 'text',
         mixed: 'text',
         offset: 2,
+    },
+    {
+        name: 'flag',
+        find: (page) => flag(page, 'with the flag'),
+        surface: 'background',
+        text: 'text',
+        mixed: 'text',
+        offset: -3,
     },
 ];
 
@@ -549,6 +562,22 @@ test('while loading, the keyboard is at half opacity and its keys are disabled',
     const { background } = await styleOf(first);
     await first.hover({ force: true });
     expect((await styleOf(first)).background).toEqual(background);
+});
+
+test('while loading, the flag is at half opacity, with no label, and does not answer', async ({
+    page,
+}) => {
+    await open(page, STATES);
+    const loading = flag(page, 'loading');
+    await expect(loading).toBeDisabled();
+    await expect(loading).toHaveCSS('opacity', '0.5');
+    await expect(flag(page, 'with the flag')).toHaveCSS('opacity', '1');
+    const { background } = await styleOf(loading);
+    await loading.hover({ force: true });
+    expect((await styleOf(loading)).background).toEqual(background);
+    // Longer than the 0.4 s after which it would show.
+    await page.waitForTimeout(700);
+    await expect(loading.locator('span')).toHaveCount(0);
 });
 
 test.describe('on a phone', () => {

@@ -248,6 +248,7 @@ test.describe('AC-PREF-01 and AC-PREF-04: the choice', () => {
             'How to play',
             'Daily word',
             'Free play',
+            'Give up',
             ...letters('QWERTYUIOPASDFGHJKL'),
             'Enter',
             ...letters('ZXCVBNM'),

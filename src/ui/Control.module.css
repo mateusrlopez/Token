@@ -39,7 +39,8 @@
 }
 
 /*
- * A key says itself when it is pressed: see useKeyPresses. A press that the page ignores does not
+ * A key says itself when it is pressed: see useKeyPresses. So does the flag when it is not: see
+ * ModeSwitch. A press that the page ignores does not
  * show: see ignorePresses.
  */
 :root:not([data-ignored-press]) .control:enabled:active:not([data-pressed]),

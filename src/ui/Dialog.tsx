@@ -14,8 +14,10 @@ type DialogProps = {
 } & (
     | {
           text: string;
-          /** The text of its only button, which closes it. */
+          /** The text of its main button, which closes it. */
           button: string;
+          /** Another button, before that one. Closing the dialog is up to it. */
+          other?: { text: string; onClick: () => void };
       }
     | {
           /** The name of its X. */
@@ -28,7 +30,7 @@ type DialogProps = {
 export function Dialog({ title, onClose, ...contents }: DialogProps) {
     const id = useId();
     const dialog = useRef<HTMLDialogElement>(null);
-    /** The one with the focus: its main button, or the X. */
+    /** The one with the focus at first: its main button, or the X. */
     const main = useRef<HTMLButtonElement>(null);
     const answers = useDeafStart(true);
     /** Whether the press going on began on the veil. */
@@ -45,6 +47,8 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
         return () => {
             // Before it leaves the page, so that the browser gives the focus back.
             element?.close();
+            // WebKit works out only then that the page can take the focus again.
+            element?.getBoundingClientRect();
             ignorePresses();
         };
     }, []);
@@ -52,21 +56,28 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             const { key } = event;
-            const closes = key === 'Escape' || key === 'Enter' || key === ' ';
-            if (closes || key === 'Tab') {
-                // The browser would close it in the first 500 ms with a second Esc, click its
+            const activates = key === 'Enter' || key === ' ';
+            if (activates || key === 'Escape' || key === 'Tab') {
+                // The browser would close it in the first 500 ms with a second Esc, click a
                 // button while Enter is held, and take the focus out of it with Tab.
                 event.preventDefault();
             }
             if (event.ctrlKey || event.altKey || event.metaKey) {
                 return;
             }
+            const buttons = Array.from(dialog.current?.querySelectorAll('button') ?? []);
+            const focused = buttons.findIndex((button) => button === document.activeElement);
             if (key === 'Tab') {
-                // Again, so that an X opened with the pointer shows its label.
-                main.current?.blur();
-                main.current?.focus();
-            } else if (closes && !event.repeat && answers()) {
+                const next = event.shiftKey ? Math.max(focused, 0) - 1 : focused + 1;
+                // Also the only one, again: an X opened with the pointer shows its label.
+                buttons[focused]?.blur();
+                buttons.at(next % buttons.length)?.focus();
+            } else if (event.repeat || !answers()) {
+                return;
+            } else if (key === 'Escape') {
                 onClose();
+            } else if (activates) {
+                (buttons[focused] ?? main.current)?.click();
             }
         };
         window.addEventListener('keydown', onKeyDown);
@@ -131,12 +142,15 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
                             <p id={`${id}text`} className={styles.text}>
                                 {contents.text}
                             </p>
-                            <Button
-                                ref={main}
-                                kind="main"
-                                text={contents.button}
-                                onClick={onClose}
-                            />
+                            <div className={styles.buttons}>
+                                {contents.other && <Button kind="secondary" {...contents.other} />}
+                                <Button
+                                    ref={main}
+                                    kind="main"
+                                    text={contents.button}
+                                    onClick={onClose}
+                                />
+                            </div>
                         </>
                     )}
                 </div>

@@ -388,23 +388,23 @@ test.describe('the reveal', () => {
             expect(await focusedName(page)).toBe('');
             expect((await boardOf(page))[1]).toBe('.....');
 
-            // A button of the header still receives Enter.
-            await tabTo(page, 'Como jogar');
-            await screenKey(page, 'Como jogar').evaluate((button) => {
+            // A button of the header still receives Enter, also one that changes nothing.
+            await tabTo(page, 'Jogo livre');
+            await screenKey(page, 'Jogo livre').evaluate((button) => {
                 button.addEventListener('click', () => (document.title = 'clicked'));
             });
             await page.keyboard.press('Enter');
             await expect(page).toHaveTitle('clicked');
-            expect(await outline('Como jogar')).toBe('solid');
+            expect(await outline('Jogo livre')).toBe('solid');
 
             await finish(page);
             if (name === 'a guess') {
                 await expect(page.locator('[data-current]')).toHaveCount(5);
-                await expect(screenKey(page, 'Como jogar')).toBeFocused();
+                await expect(screenKey(page, 'Jogo livre')).toBeFocused();
             } else {
                 if (step === 'reveal') {
                     await expect(page.locator('[data-waving]')).toHaveCount(1);
-                    await expect(screenKey(page, 'Como jogar')).toBeFocused();
+                    await expect(screenKey(page, 'Jogo livre')).toBeFocused();
                     await finish(page);
                 }
                 await expect(title(page)).toBeFocused();

@@ -59,7 +59,7 @@ const stop = (animations: Animation[]) => {
  * Moves the board as an answer to the player, and says how much of the last guess the page shows
  * meanwhile. Only the animations decide when each step ends: held, they release nothing, and
  * cancelled, they release it at once. `board`: the element whose children are the rows. `covered`:
- * the language menu or the statistics are open, which ends what moves.
+ * the language menu or a dialog that the player opened covers it, which ends what moves.
  */
 export function useBoardMotion(
     game: Pick<GameSession, 'id' | 'status' | 'guesses' | 'typed' | 'refusal' | 'keyMarks'>,

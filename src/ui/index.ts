@@ -7,6 +7,8 @@ export { Button } from './Button';
 export { Dialog } from './Dialog';
 export { EndPanel } from './EndPanel';
 export { GamePage } from './GamePage';
+export { GiveUp } from './GiveUp';
+export { Help } from './Help';
 export { Icon } from './Icon';
 export { IconButton } from './IconButton';
 export { BackspaceKey, EnterKey, LetterKey } from './Key';
