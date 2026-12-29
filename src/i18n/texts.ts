@@ -25,6 +25,21 @@ export interface Texts {
         newWord: string;
         playNow: string;
     };
+    /** Of the dialog, whose title is the name of its button. */
+    statistics: {
+        /** The mode and the language whose numbers they are. */
+        slot: { daily: string; free: string };
+        games: string;
+        won: string;
+        streak: string;
+        best: string;
+        /** The title of the bars. */
+        bars: string;
+        /** A bar, for screen readers: how many games were won with this number of guesses. */
+        bar: (guesses: number, games: number) => string;
+    };
+    /** The name of the X of a dialog. */
+    close: string;
     /** The notice that the browser does not save. */
     notSaving: { title: string; text: string; close: string };
 }
