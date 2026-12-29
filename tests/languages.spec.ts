@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
     ANSWERS,
     ENGLISH_ANSWERS,
@@ -122,6 +122,29 @@ async function choose(page: Page, name: 'Português' | 'English') {
     await chooseNow(page, name);
     await expect(page.locator('[data-loading="true"]')).toHaveCount(0);
 }
+
+/** How much of the text color is mixed in the language button: none, hovered or pressed. */
+const colorOf = (page: Page) =>
+    button(page).evaluate((one) => {
+        const probe = document.createElement('i');
+        document.body.append(probe);
+        const found = ['0%', '8%', '15%'].find((part) => {
+            probe.style.color = `color-mix(in srgb, var(--background), var(--text) ${part})`;
+            return getComputedStyle(probe).color === mixed(one);
+        });
+        probe.remove();
+        return found;
+
+        /** In one form: at rest a browser gives `rgb()`, and a mix is `color()`. */
+        function mixed(element: Element) {
+            const other = document.createElement('i');
+            document.body.append(other);
+            other.style.color = `color-mix(in srgb, ${getComputedStyle(element).backgroundColor}, transparent 0%)`;
+            const { color } = getComputedStyle(other);
+            other.remove();
+            return color;
+        }
+    });
 
 /** Holds or refuses the lists of a language, and counts the requests. */
 async function hold(page: Page, language: 'pt' | 'en') {
@@ -641,6 +664,41 @@ test.describe('the menu with the mouse', () => {
     });
 });
 
+test('while the menu is open no button shows its label, and later only on arrival', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1200, height: 760 });
+    await openDaily(page);
+    await stopAt(page, '18:00:00');
+    const others = [theme(page), screenKey(page, 'Estatísticas'), screenKey(page, 'Como jogar')];
+    for (const other of others) {
+        // Already there when the menu opens.
+        await tabTo(page, 'Idioma: PT, português');
+        await other.hover();
+        await page.clock.runFor(400);
+        await expect(label(page)).toHaveCount(1);
+        await page.keyboard.press('Enter');
+        await expect(menu(page)).toBeVisible();
+        await expect(label(page)).toHaveCount(0);
+        // The pointer and the focus arrive while it is open.
+        await page.mouse.move(0, 0);
+        await other.hover();
+        await other.focus();
+        await page.clock.runFor(1000);
+        await expect(label(page)).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(menu(page)).toHaveCount(0);
+        await page.clock.runFor(1000);
+        await expect(label(page)).toHaveCount(0);
+        await page.mouse.move(0, 0);
+        await other.hover();
+        await page.clock.runFor(400);
+        await expect(label(page)).toHaveCount(1);
+        await page.mouse.move(0, 0);
+        await expect(label(page)).toHaveCount(0);
+    }
+});
+
 test.describe('the menu with the keyboard', () => {
     test('opened with a click and closed with Esc, Enter sends the guess', async ({ page }) => {
         await openDaily(page);
@@ -959,26 +1017,125 @@ test('a finished game that arrives under the menu shows its panel when it closes
 test('on a phone on its side, another language takes the page to its top', async ({ page }) => {
     await page.setViewportSize({ width: 740, height: 360 });
     await openDaily(page);
-    const scrollALittle = () =>
-        page.evaluate(() => {
-            window.scrollTo(0, 6);
-        });
+    await page.evaluate(() => {
+        window.scrollTo(0, 6);
+    });
     // By its place, because a click on an element may move the page.
-    const clickOn = async (name: 'Português' | 'English') => {
-        const { x, y } = await boxOf(option(page, name));
-        await page.mouse.click(x + 50, y + 22);
+    const clickOn = async (control: Locator) => {
+        const { x, y } = await boxOf(control);
+        await page.mouse.click(x + 22, y + 22);
     };
-    await button(page).click();
-    await scrollALittle();
-    await clickOn('Português');
+    await clickOn(button(page));
+    await clickOn(option(page, 'Português'));
     await expect(menu(page)).toHaveCount(0);
     expect(await scrollOf(page)).toBe(6);
     await later(page);
-    await button(page).click();
-    await scrollALittle();
-    await clickOn('English');
+    await clickOn(button(page));
+    await clickOn(option(page, 'English'));
     await expect(html(page)).toHaveAttribute('lang', 'en');
     expect(await scrollOf(page)).toBe(0);
+});
+
+test.describe('the page scrolls with the menu open', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width: 740, height: 360 });
+        await openDaily(page);
+        await type(page, 'LI');
+    });
+
+    const turnWheel = async (page: Page) => {
+        await page.mouse.move(100, 200);
+        await page.mouse.wheel(0, 90);
+    };
+    const openWithKeyboard = async (page: Page) => {
+        await tabTo(page, 'Idioma: PT, português');
+        await page.keyboard.press('Enter');
+        await expect(menu(page)).toBeVisible();
+    };
+    const expectNothingChosen = async (page: Page) => {
+        await expect(menu(page)).toHaveCount(0);
+        await expect(html(page)).toHaveAttribute('lang', 'pt-BR');
+        expect(await entry(page, CHOICES)).toBeNull();
+        await expectBoard(page, 'LI');
+    };
+
+    test('the wheel closes it, and the focus returns without moving the page', async ({ page }) => {
+        await openWithKeyboard(page);
+        await page.keyboard.press('ArrowDown');
+        await turnWheel(page);
+        await expectNothingChosen(page);
+        await expect.poll(() => scrollOf(page)).toBe(90);
+        await expect(button(page)).toBeFocused();
+
+        // A press before the wheel, on the space around the options, is not what closed it.
+        await page.evaluate(() => {
+            window.scrollTo(0, 0);
+        });
+        await later(page);
+        await page.keyboard.press('Enter');
+        const { x, y } = await boxOf(menu(page));
+        await page.mouse.click(x + 5, y + 55);
+        await turnWheel(page);
+        await expectNothingChosen(page);
+        await expect(button(page)).toBeFocused();
+    });
+
+    test('opened with a click, the wheel closes it, and Enter is for the game', async ({
+        page,
+    }) => {
+        await button(page).click();
+        await turnWheel(page);
+        await expectNothingChosen(page);
+        expect(await focusedTag(page)).toBe('BODY');
+        // As after any closing.
+        await page.evaluate(() => {
+            window.scrollTo(0, 0);
+        });
+        await theme(page).click();
+        expect(await entry(page, CHOICES)).toBeNull();
+        await page.keyboard.press('Enter');
+        await expect(screenKey(page, 'Faltam letras')).toBeVisible();
+    });
+
+    test('any other way closes it, also with an option pressed', async ({ page }) => {
+        await button(page).click();
+        await option(page, 'English').hover();
+        await page.mouse.down();
+        await page.evaluate(() => {
+            window.scrollBy(0, 20);
+        });
+        await expect(menu(page)).toHaveCount(0);
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+        await expectNothingChosen(page);
+        expect(await scrollOf(page)).toBe(20);
+    });
+
+    test('Esc in a page already scrolled gives the focus back and moves nothing', async ({
+        page,
+    }) => {
+        await tabTo(page, 'Idioma: PT, português');
+        await turnWheel(page);
+        await expect.poll(() => scrollOf(page)).toBe(90);
+        await expect(button(page)).not.toBeInViewport();
+        await page.keyboard.press('Enter');
+        await expect(menu(page)).toHaveCount(1);
+        // The event of that scroll is over.
+        await page.waitForTimeout(100);
+        await expect(menu(page)).toHaveCount(1);
+        await page.keyboard.press('Escape');
+        await expect(menu(page)).toHaveCount(0);
+        await expect(button(page)).toBeFocused();
+        await page.waitForTimeout(100);
+        expect(await scrollOf(page)).toBe(90);
+    });
+
+    test('a resize without scroll does not close it', async ({ page }) => {
+        await button(page).click();
+        await page.setViewportSize({ width: 900, height: 400 });
+        await page.waitForTimeout(100);
+        await expect(menu(page)).toBeVisible();
+    });
 });
 
 test.describe('the date', () => {
@@ -1272,6 +1429,60 @@ test.describe('fingers, as a touch screen sends them', () => {
         await expect.poll(() => scrollOf(page)).toBeGreaterThan(30);
     });
 
+    test('a finger that begins on an option and scrolls closes it, and chooses nothing', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 740, height: 360 });
+        await openDaily(page);
+        const { on, down, move, up } = await fingersOf(page);
+        await down(await on(0, 'Idioma: PT, português'));
+        await up();
+        await expect(menu(page)).toBeVisible();
+        const [, x, y] = await on(1, 'EN English');
+        await down([1, x, y]);
+        await expect(menu(page)).toBeVisible();
+        for (let far = 10; far <= 90; far += 10) {
+            await move([1, x, y - far]);
+        }
+        await expect(menu(page)).toHaveCount(0);
+        await up();
+        // The scroll goes on after the menu closed.
+        await expect.poll(() => scrollOf(page)).toBeGreaterThan(50);
+        await page.waitForTimeout(100);
+        await expect(html(page)).toHaveAttribute('lang', 'pt-BR');
+        expect(await entry(page, CHOICES)).toBeNull();
+        expect(await focusedTag(page)).toBe('BODY');
+    });
+
+    test('zoom with two fingers does not close it', async ({ page }) => {
+        await openDaily(page);
+        const { on, down, move, up } = await fingersOf(page);
+        await down(await on(0, 'Idioma: PT, português'));
+        await up();
+        const { x, y } = await boxOf(menu(page));
+        await down([1, x + 95, y + 55]);
+        await down([1, x + 95, y + 55], [2, x + 115, y + 55]);
+        for (let far = 5; far <= 60; far += 5) {
+            await move([1, x + 95 - far, y + 55], [2, x + 115 + far, y + 55]);
+        }
+        await up();
+        expect(await page.evaluate(() => window.visualViewport?.scale)).toBeGreaterThan(1.05);
+        await page.waitForTimeout(100);
+        await expect(menu(page)).toBeVisible();
+        await expect(html(page)).toHaveAttribute('lang', 'pt-BR');
+    });
+
+    test('the button keeps the color of hover while the menu is open', async ({ page }) => {
+        await openDaily(page);
+        const { on, down, up } = await fingersOf(page);
+        await down(await on(0, 'Idioma: PT, português'));
+        await up();
+        await expect(menu(page)).toBeVisible();
+        await expect.poll(() => colorOf(page)).toBe('8%');
+        await page.keyboard.press('Escape');
+        await expect.poll(() => colorOf(page)).toBe('0%');
+    });
+
     test('Backspace held by a finger when the physical keyboard opens it', async ({ page }) => {
         await openDaily(page);
         await type(page, 'LIMPO');
@@ -1358,6 +1569,35 @@ test.describe('the look of the menu', () => {
     for (const colorScheme of ['dark', 'light'] as const) {
         test.describe(colorScheme, () => {
             test.use({ colorScheme });
+
+            test('its button keeps the color of hover, and shows when it is pressed', async ({
+                page,
+            }) => {
+                await openDaily(page);
+                expect(await colorOf(page)).toBe('0%');
+                // With the keyboard, and the pointer far away.
+                await tabTo(page, 'Idioma: PT, português');
+                await page.keyboard.press('Enter');
+                await expect.poll(() => colorOf(page)).toBe('8%');
+                await page.keyboard.press('Escape');
+                await expect.poll(() => colorOf(page)).toBe('0%');
+                await later(page);
+                // With the mouse.
+                await button(page).click();
+                await expect(menu(page)).toBeVisible();
+                await option(page, 'English').hover();
+                await expect.poll(() => colorOf(page)).toBe('8%');
+                await later(page);
+                await button(page).hover();
+                await expect.poll(() => colorOf(page)).toBe('8%');
+                await page.mouse.down();
+                await expect.poll(() => colorOf(page)).toBe('15%');
+                await page.mouse.up();
+                await expect(menu(page)).toHaveCount(0);
+                await expect.poll(() => colorOf(page)).toBe('8%');
+                await page.mouse.move(0, 0);
+                await expect.poll(() => colorOf(page)).toBe('0%');
+            });
 
             test('its colors, and axe in both languages', async ({ page }) => {
                 await openDaily(page);

@@ -39,6 +39,7 @@ export function LanguageMenu({
                 ref={button}
                 name={texts.button}
                 expanded={open}
+                covered={open}
                 onClick={open ? onClose : onOpen}>
                 {current.toUpperCase()}
             </IconButton>
@@ -62,6 +63,8 @@ interface OptionsProps extends Pick<LanguageMenuProps, 'current' | 'onClose' | '
 
 function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
     const menu = useRef<HTMLDivElement>(null);
+    /** The last thing the pointer did was to turn its wheel, which is not a press. */
+    const wheel = useRef(false);
 
     useLayoutEffect(() => {
         const before = document.activeElement;
@@ -71,10 +74,9 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
         ignorePresses(button.current);
         return () => {
             // A press gives no control the focus, so it does not give it back either.
-            if (
-                document.documentElement.dataset.lastInput !== 'pointer' &&
-                before instanceof HTMLElement
-            ) {
+            const pressed =
+                document.documentElement.dataset.lastInput === 'pointer' && !wheel.current;
+            if (!pressed && before instanceof HTMLElement) {
                 before.focus({ preventScroll: true });
             }
             ignorePresses();
@@ -111,6 +113,7 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
             }
         };
         const onPointerDown = (event: PointerEvent) => {
+            wheel.current = false;
             const target = event.target as Node;
             if (!menu.current?.contains(target) && !button.current?.contains(target)) {
                 // It only closes the menu, which then ignores the rest of this press.
@@ -122,11 +125,25 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
             // The option with the focus keeps it.
             event.preventDefault();
         };
+        const onWheel = () => {
+            wheel.current = true;
+        };
+        // The event of a scroll from before the menu may arrive only now.
+        const { scrollX, scrollY } = window;
+        const onScroll = () => {
+            if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+                onClose();
+            }
+        };
         window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('wheel', onWheel, { passive: true });
+        window.addEventListener('scroll', onScroll);
         window.addEventListener('pointerdown', onPointerDown, true);
         window.addEventListener('mousedown', onMouseDown, true);
         return () => {
             window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('wheel', onWheel);
+            window.removeEventListener('scroll', onScroll);
             window.removeEventListener('pointerdown', onPointerDown, true);
             window.removeEventListener('mousedown', onMouseDown, true);
         };

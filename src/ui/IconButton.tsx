@@ -52,20 +52,23 @@ interface IconButtonProps {
     /** For screen readers, and shown in a label. */
     name: string;
     onClick: () => void;
-    /** Whether what it opens is open. Its label never shows over it. */
+    /** Whether what it opens is open. */
     expanded?: boolean;
+    /** The language menu is open: no label shows, and one hidden by it stays so when it closes. */
+    covered?: boolean;
     ref?: Ref<HTMLButtonElement>;
     /** An icon, or up to two letters. */
     children: ReactNode;
 }
 
-export function IconButton({ name, onClick, expanded, ref, children }: IconButtonProps) {
+export function IconButton({ name, onClick, expanded, covered, ref, children }: IconButtonProps) {
     const button = useId();
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
-    if (expanded && hovered) {
-        // As with Esc, until the pointer comes again. The focus leaves by itself.
+    if (covered && (hovered || focused)) {
+        // As with Esc, until the pointer or the focus comes again.
         setHovered(false);
+        setFocused(false);
     }
     // Apart, so that Esc on a hovered button does not hide the label of a later focus.
     const byPointer = useLasting(hovered, button);
@@ -91,7 +94,7 @@ export function IconButton({ name, onClick, expanded, ref, children }: IconButto
                 setFocused(false);
             }}>
             {children}
-            {(byPointer || byKeyboard) && (
+            {!covered && (byPointer || byKeyboard) && (
                 <span className={styles.label} aria-hidden="true">
                     {name}
                 </span>
