@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import type { PointerEvent, ReactNode } from 'react';
+import type { PointerEvent, ReactNode, Ref } from 'react';
 import { Control } from './Control';
 import styles from './IconButton.module.css';
 
@@ -52,14 +52,21 @@ interface IconButtonProps {
     /** For screen readers, and shown in a label. */
     name: string;
     onClick: () => void;
+    /** Whether what it opens is open. Its label never shows over it. */
+    expanded?: boolean;
+    ref?: Ref<HTMLButtonElement>;
     /** An icon, or up to two letters. */
     children: ReactNode;
 }
 
-export function IconButton({ name, onClick, children }: IconButtonProps) {
+export function IconButton({ name, onClick, expanded, ref, children }: IconButtonProps) {
     const button = useId();
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
+    if (expanded && hovered) {
+        // As with Esc, until the pointer comes again.
+        setHovered(false);
+    }
     // Apart, so that Esc on a hovered button does not hide the label of a later focus.
     const byPointer = useLasting(hovered, button);
     const byKeyboard = useLasting(focused, button);
@@ -67,7 +74,9 @@ export function IconButton({ name, onClick, children }: IconButtonProps) {
     return (
         <Control
             className={styles.button}
+            ref={ref}
             aria-label={name}
+            aria-expanded={expanded}
             onClick={onClick}
             onPointerEnter={(event: PointerEvent) => {
                 setHovered(event.pointerType !== 'touch');

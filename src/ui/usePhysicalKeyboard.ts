@@ -38,10 +38,11 @@ function usePointerWithoutFocus(covered: boolean) {
 }
 
 /**
- * The only listener of the physical keyboard, except in a dialog, which has its own. `onKey`
+ * The only listener of the physical keyboard, except in a dialog and in the language menu,
+ * which have their own. `onKey`
  * receives a capital letter, `enter` or `backspace`, except when Enter is for a control reached
  * with Tab. `playing`: a letter is for the game, so it takes the focus from a control, even where
- * `onKey` ignores it. `covered`: a dialog is open, so nothing here is for the page. `board`: which
+ * `onKey` ignores it. `covered`: one of them is open, so nothing here is for the page. `board`: which
  * one receives the keys, so that Backspace held for one never deletes from another.
  */
 export function usePhysicalKeyboard(

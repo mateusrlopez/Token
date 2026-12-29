@@ -62,6 +62,8 @@
 }
 
 .icons {
+    /* Where the language menu opens. */
+    position: relative;
     display: flex;
     justify-content: flex-end;
 }

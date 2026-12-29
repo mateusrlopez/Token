@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { TEXTS } from '../i18n';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { LANGUAGES, TEXTS } from '../i18n';
+import type { Texts } from '../i18n';
 import { letterOf, useGame } from '../session';
-import type { GameSession, Mode } from '../session';
+import type { GameSession, Language, Mode } from '../session';
 import { Board } from './Board';
 import { Dialog } from './Dialog';
 import { EndPanel } from './EndPanel';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Keyboard } from './Keyboard';
+import { LanguageMenu } from './LanguageMenu';
 import { Message } from './Message';
 import { ModeSwitch } from './ModeSwitch';
 import { PageFrame } from './PageFrame';
@@ -21,7 +23,6 @@ const MESSAGE_TIME = 2000;
 const PLACES = [0, 1, 2, 3, 4];
 const ROWS = [0, 1, 2, 3, 4, 5];
 
-const texts = TEXTS.pt;
 const doNothing = () => undefined;
 
 /** `04:12:36`. */
@@ -53,7 +54,7 @@ function rowsOf(
 }
 
 /** What the end panel says under the result, and its button. */
-function waitOf(nextWordIn: number | null) {
+function waitOf(texts: Texts, nextWordIn: number | null) {
     if (nextWordIn === null) {
         return { button: texts.end.playAgain };
     }
@@ -62,8 +63,18 @@ function waitOf(nextWordIn: number | null) {
         : { note: texts.end.newWord, button: texts.end.playNow };
 }
 
+/** The `lang` of the page follows the language on the screen. */
+function usePageLanguage(language: Language) {
+    useLayoutEffect(() => {
+        document.documentElement.lang =
+            LANGUAGES.find((one) => one.language === language)?.lang ?? language;
+    }, [language]);
+}
+
 export function GamePage() {
     const game = useGame();
+    const texts = TEXTS[game.language];
+    usePageLanguage(game.language);
     useChosenTheme(game.theme);
     const theme = useTheme();
     const { id, status, guesses, answer, refusal, press, dismissRefusal, playAgain } = game;
@@ -71,28 +82,43 @@ export function GamePage() {
     // Only the keyboard that takes the place of the button that was touched.
     const [replayed, setReplayed] = useState(false);
     const board = useRef<HTMLDivElement>(null);
-    const motion = useBoardMotion(game, board);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const closeMenu = useCallback(() => {
+        setMenuOpen(false);
+    }, []);
+    const motion = useBoardMotion(game, board, menuOpen);
     const { busy } = motion;
-    // The notice waits for the reveal and for the wave of a win.
-    const noticeOpen = game.savingRefused && !busy;
-    usePhysicalKeyboard(status === 'playing' || busy, noticeOpen, id, busy ? doNothing : press);
+    // The notice waits for the reveal, for the wave of a win and for the menu.
+    const noticeOpen = game.savingRefused && !busy && !menuOpen;
+    const covered = noticeOpen || menuOpen;
+    usePhysicalKeyboard(status === 'playing' || busy, covered, id, busy ? doNothing : press);
 
     // Only the game that was going on here can end: a saved one opens with its end panel, and so
-    // does the one of the other mode.
+    // does the one of another mode or language.
     const [playedHere, setPlayedHere] = useState<string | null>(null);
     if (status === 'playing' && playedHere !== id) {
         setPlayedHere(id);
     }
     const [switched, setSwitched] = useState(false);
-    const chooseMode = (mode: Mode) => {
-        if (mode === game.mode) {
-            return;
-        }
+    const switchGame = () => {
         setReplayed(false);
         setPlayedHere(null);
         setSwitched(true);
-        game.chooseMode(mode);
         window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    const chooseMode = (mode: Mode) => {
+        if (mode !== game.mode) {
+            switchGame();
+            game.chooseMode(mode);
+        }
+    };
+    const chooseLanguage = (language: Language) => {
+        closeMenu();
+        if (language !== game.language) {
+            switchGame();
+        }
+        // Also the current one: it is a choice, and its words may have failed to load.
+        game.chooseLanguage(language);
     };
 
     useEffect(() => {
@@ -111,9 +137,16 @@ export function GamePage() {
                 name="Token"
                 actions={
                     <>
-                        <IconButton name={texts.actions.language} onClick={doNothing}>
-                            PT
-                        </IconButton>
+                        <LanguageMenu
+                            current={game.language}
+                            texts={{ button: texts.actions.language, menu: texts.languages }}
+                            open={menuOpen}
+                            onOpen={() => {
+                                setMenuOpen(true);
+                            }}
+                            onClose={closeMenu}
+                            onChoose={chooseLanguage}
+                        />
                         <IconButton
                             name={
                                 theme === 'dark'
@@ -161,7 +194,7 @@ export function GamePage() {
                             marks={motion.keyMarks}
                             texts={texts.keys}
                             loading={status === 'loading'}
-                            locked={busy || noticeOpen}
+                            locked={busy || covered}
                             deafStart={replayed}
                             board={id}
                             onKey={press}
@@ -176,8 +209,8 @@ export function GamePage() {
                             }
                             word={status === 'lost'}
                             reason={playedHere === id ? 'end' : switched ? 'switch' : 'opening'}
-                            covered={noticeOpen}
-                            {...waitOf(nextWordIn)}
+                            covered={covered}
+                            {...waitOf(texts, nextWordIn)}
                             onButton={() => {
                                 setReplayed(true);
                                 playAgain();

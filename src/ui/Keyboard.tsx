@@ -10,7 +10,7 @@ interface KeyboardProps {
     texts: { enter: string; backspace: string };
     /** While the words load, the keyboard does not answer. */
     loading: boolean;
-    /** During a reveal or under a dialog: no key answers, looking as usual. */
+    /** During a reveal, or under a dialog or the language menu: no key answers, looking as usual. */
     locked?: boolean;
     /** It took the place of "Jogar de novo" just now, so it ignores touches at first. */
     deafStart?: boolean;

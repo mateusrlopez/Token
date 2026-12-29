@@ -11,6 +11,7 @@ export { Icon } from './Icon';
 export { IconButton } from './IconButton';
 export { BackspaceKey, EnterKey, LetterKey } from './Key';
 export { Keyboard } from './Keyboard';
+export { LanguageMenu } from './LanguageMenu';
 export { Message } from './Message';
 export { ModeSwitch } from './ModeSwitch';
 export { Piece } from './Piece';

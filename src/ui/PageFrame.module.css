@@ -39,6 +39,8 @@
 
 .actions {
     grid-area: actions;
+    /* The language menu opens under it, aligned to its right edge. */
+    position: relative;
     display: flex;
 }
 
