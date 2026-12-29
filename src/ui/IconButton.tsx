@@ -55,7 +55,7 @@ interface IconButtonProps {
     onClick: () => void;
     /** Whether what it opens is open. */
     expanded?: boolean;
-    /** The language menu is open: no label shows, and one hidden by it stays so when it closes. */
+    /** Something is open over the page: no label shows, and one hidden by it stays so when it closes. */
     covered?: boolean;
     ref?: Ref<HTMLButtonElement>;
     /** An icon, or up to two letters. */
