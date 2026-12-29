@@ -27,10 +27,15 @@ export const test = base.extend({
 /** Stops the clock of the page, an hour later. From then on it moves only with `runFor`. */
 export const stopClock = (page: Page) => page.clock.pauseAt(NOW + 3_600_000);
 
-/** Opens a page and waits for its fonts. */
+/**
+ * Opens a page and waits for its fonts, also the one that only dialogs use: browsers ask for it as
+ * the first one opens, and until it arrives the texts have other widths. A test may refuse them.
+ */
 export async function open(page: Page, url: string) {
     await page.goto(url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+        await Promise.allSettled(Array.from(document.fonts, (font) => font.load()));
+    });
 }
 
 export async function axeViolations(page: Page) {
