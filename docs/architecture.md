@@ -75,7 +75,7 @@ Older versions are converted, never erased. An entry of a newer version, left by
 
 The entry of a game holds its identifier, its date (daily only) and, beside them, the game of `src/game/`: its answer, its accepted guesses in the form shown and whether it was given up. The identifier and the date never go inside that game. The identifier comes from `crypto.getRandomValues`, because `crypto.randomUUID` does not exist on `http`, and tests replace `Math.random`. Words are stored with composed accents (NFC), and a winning guess in the form of the answer. Marks are calculated again when read, never stored. A finished game is counted once: the statistics of free play keep the totals, both streaks and the identifier of the last game counted. Those of the daily word keep the result of every date played, one character per date since the first, and everything shown is worked out from it and the current date. So the order in which games end does not matter, and no date counts twice.
 
-**Two tabs:** when another tab saves the same slot, this one shows the saved game. The exception is an unfinished daily game: its tab ignores saves of another date, finishes it, counts it, and does not overwrite the game of the newer date. Before each write, and when the page becomes visible again, the saved data is read again: only what changed is replaced, and a game already finished or replaced in another tab is not brought back. Language, theme and mode chosen in one tab reach the others when they load.
+**Two tabs** (comes with slice 13; until then each tab writes what it knows, without reading again): when another tab saves the same slot, this one shows the saved game. The exception is an unfinished daily game: its tab ignores saves of another date, finishes it, counts it, and does not overwrite the game of the newer date. Before each write, and when the page becomes visible again, the saved data is read again: only what changed is replaced, and a game already finished or replaced in another tab is not brought back. Language, theme and mode chosen in one tab reach the others when they load.
 
 ## Limits
 
@@ -99,13 +99,13 @@ The page frame reaches the edges of the screen (`viewport-fit=cover`) and keeps 
 
 | What fails | What the player sees |
 |---|---|
-| The word list does not load | A message with "try again". The board does not accept letters. The language can still be changed, and a new language is saved as the choice only after its list loads |
+| The word list does not load | From slice 13, a message with "try again". The board does not accept letters. The language can still be changed, and a new language is saved as the choice only after its list loads |
 | Storage is refused or full | The game works, with one notice that progress will not be kept. The statistics go on growing until the page closes |
 | Saved data is damaged | That entry starts again, and the others are untouched. Statistics that start again count the finished game saved in their slot |
-| Saved data is of a newer version | It is left as it is, and the game works with one notice that progress will not be kept |
+| Saved data is of a newer version | From slice 13, it is left as it is, and the game works with one notice that progress will not be kept |
 | The answer of a saved game left the lists | It is still accepted as a guess in that game |
 | Copying the result | The text appears, to be copied by hand |
-| An unexpected error in a screen | A message with a button to reload. Saved data is kept. If it happens again after the reload, a second button starts the current game again and keeps the statistics |
+| An unexpected error in a screen | From slice 13, a message with a button to reload. Saved data is kept. If it happens again after the reload, a second button starts the current game again and keeps the statistics |
 | The clock of the device goes back | The daily word of that date is shown, or offered when there is a game with guesses on the screen. Back at the date of a finished game, the time left returns. Dates already counted are not counted again |
 
 ## Word lists
@@ -121,7 +121,7 @@ The page loads `src/words/pt.txt` or `en.txt` with `fetch`, because browsers may
 | Level | Tool | Covers |
 |---|---|---|
 | Rules | Vitest | `game`, `stats`, `daily`, `words`, `storage`. Most of the tests are here |
-| Components | Testing Library, on Vitest | Dialogs, keyboard, messages, both languages |
+| Components | Testing Library, on Vitest | Keyboard, labels, messages. Dialogs and the game in English are tested in the browsers |
 | Whole game | Playwright, with axe | Main paths: a win, a loss, reload, switching slots, Enter after clicking a key, 320 px without sideways scroll, accessibility in both themes |
 
 Whole-game tests run in Chromium, Firefox and WebKit (the engine of Safari), in phone and computer sizes. Playwright does not officially support Arch Linux, the author's system, so WebKit does not start there: `npm run check:webkit` runs it inside the Docker image of Playwright, and it has to pass on GitHub. Tests set the date and the random choice themselves (`tests/helpers.ts` gives every page its own clock), and never depend on the date or on how fast the machine is. Some let time pass for real, to see that nothing happens or that a whole motion ends. The random choice is `Math.random`, replaced by a constant, because React calls it too: the build has no other door for tests. Two fingers, sliding, and a held or cancelled touch are tested with real touches, which Playwright gives only in Chromium. An event made by a script does not count as proof of them. What was copied is pasted into a field that accepts formatting, which a plain one would hide. Chromium has the permission `clipboard-write`, only in its own project, because the others refuse to start with it. The browser of the tests prefers Portuguese, except where a test says another language, as in `tests/languages.spec.ts`. Every test runs with reduced motion, except those of `tests/motion.spec.ts` and the groups with motion of `tests/saving.spec.ts`, `tests/daily.spec.ts`, `tests/languages.spec.ts`, `tests/statistics.spec.ts`, `tests/giving-up.spec.ts`, `tests/help.spec.ts` and `tests/sharing.spec.ts`, which hold the animations at a chosen time or let them run.
