@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import styles from './StatesPage.module.css';
 import {
@@ -11,6 +11,7 @@ import {
     Icon,
     IconButton,
     Keyboard,
+    LanguageMenu,
     LetterKey,
     Message,
     ModeSwitch,
@@ -78,6 +79,12 @@ export function StatesPage() {
     const other = theme === 'dark' ? 'light' : 'dark';
     const [mode, setMode] = useState<'daily' | 'free'>('daily');
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [language, setLanguage] = useState<'pt' | 'en'>('pt');
+    const [menuOpen, setMenuOpen] = useState(false);
+
+    const closeMenu = useCallback(() => {
+        setMenuOpen(false);
+    }, []);
 
     return (
         <main className={styles.page}>
@@ -193,6 +200,24 @@ export function StatesPage() {
                     <IconButton name="Como jogar" onClick={doNothing}>
                         <Icon name="help" />
                     </IconButton>
+                </div>
+            </Section>
+
+            <Section title="Language menu">
+                <div className={styles.icons}>
+                    <LanguageMenu
+                        current={language}
+                        texts={{ button: `Language menu: ${language}`, menu: 'Language' }}
+                        open={menuOpen}
+                        onOpen={() => {
+                            setMenuOpen(true);
+                        }}
+                        onClose={closeMenu}
+                        onChoose={(chosen) => {
+                            setLanguage(chosen);
+                            closeMenu();
+                        }}
+                    />
                 </div>
             </Section>
 

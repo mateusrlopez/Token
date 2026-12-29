@@ -805,6 +805,21 @@ test.describe('AC-INPUT-05: with the notice open', () => {
         await expectBoard(page, 'MILHO', 'AB');
     });
 
+    test('the physical Backspace held across it goes on deleting', async ({ page }) => {
+        await openWithClock(page);
+        await send(page, 'MILHO');
+        await expect(notice(page)).toBeVisible();
+        await page.keyboard.down('Backspace');
+        await page.clock.runFor(500);
+        await page.keyboard.press('Escape');
+        await expect(notice(page)).toHaveCount(0);
+        await type(page, 'LIMP');
+        await page.keyboard.down('Backspace');
+        await expectBoard(page, 'MILHO', 'LIM');
+        await page.keyboard.down('Backspace');
+        await expectBoard(page, 'MILHO', 'LI');
+    });
+
     test('at 740 x 360 the page behind does not scroll', async ({ page }) => {
         await page.setViewportSize({ width: 740, height: 360 });
         await openWithClock(page);

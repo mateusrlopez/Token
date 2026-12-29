@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { dateOf, positionOf, secondsLeft } from '../daily';
 import { bestMarks, marksOf, statusOf, type Mark, type Status } from '../game';
+import { preferredLanguage } from '../i18n';
 import {
     readChoices,
     readGame,
     writeChoices,
     writeGame,
     type Choices,
+    type Language,
     type Mode,
     type Theme,
 } from '../storage';
@@ -21,8 +23,15 @@ export interface MarkedLetter {
 
 /** What the screens show of the current game, and what they can do with it. */
 export interface GameSession {
+    /** Of the words and of the texts. */
+    language: Language;
+    /**
+     * Also the current one, which the player then keeps. It is saved only once its words arrive, and
+     * they are requested again if they had failed.
+     */
+    chooseLanguage: (language: Language) => void;
     mode: Mode;
-    /** Each mode has its own game, which is shown as it was left. */
+    /** Each mode has its own game in each language, which is shown as it was left. */
     chooseMode: (mode: Mode) => void;
     /** `loading` until the words arrive. If they do not, it stays so. */
     status: 'loading' | Status;
@@ -51,20 +60,21 @@ export interface GameSession {
     /** The theme the player chose, or null while it follows the system. */
     theme: Theme | null;
     chooseTheme: (theme: Theme) => void;
-    /** The browser did not save the game or the theme. True once per visit, until dismissed. */
+    /** The browser did not save the game or a choice. True once per visit, until dismissed. */
     savingRefused: boolean;
     dismissSavingRefused: () => void;
 }
 
 /** What is on the screen. */
 interface Shown {
+    language: Language;
     mode: Mode;
     /** Null while the words load. */
     play: Play | null;
     nextWordIn: number | null;
 }
 
-/** The game of each mode in Portuguese, one of them on the screen: the one saved, or a new one. */
+/** The game of each language and mode, one of them on the screen: the one saved, or a new one. */
 export function useGame(): GameSession {
     const [opening] = useState(readChoices);
     const choices = useRef<Choices>(opening.saved ?? {});
@@ -72,28 +82,45 @@ export function useGame(): GameSession {
     const [refused, setRefused] = useState(opening.refused);
     const [dismissed, setDismissed] = useState(false);
 
-    const [shown, setShown] = useState<Shown>({
+    const [shown, setShown] = useState<Shown>(() => ({
+        language: opening.saved?.language ?? preferredLanguage(navigator.languages),
         mode: opening.saved?.mode ?? 'daily',
         play: null,
         nextWordIn: null,
-    });
+    }));
     /** What is true now, for what comes before the next render. */
     const mode = useRef(shown.mode);
-    const loaded = useRef<Words | null>(null);
+    const language = useRef(shown.language);
+    /** The player chose a language in this visit, so the one on the screen is to be saved. */
+    const languageChosen = useRef(false);
+    /** The words of each language, or `coming` while they are on their way. */
+    const lists = useRef(new Map<Language, Words | 'coming'>());
     /** The games already shown since the page loaded. */
-    const plays = useRef<Record<Mode, Play | null>>({ daily: null, free: null });
+    const plays = useRef<Record<Language, Record<Mode, Play | null>>>({
+        pt: { daily: null, free: null },
+        en: { daily: null, free: null },
+    });
+
+    /** The words of the language on the screen, or null while they are not here. */
+    const wordsNow = useCallback((): Words | null => {
+        const list = lists.current.get(language.current);
+        return list === undefined || list === 'coming' ? null : list;
+    }, []);
 
     const show = useCallback(() => {
-        const now = mode.current;
-        const play = plays.current[now];
+        const now = { language: language.current, mode: mode.current };
+        const play = plays.current[now.language][now.mode];
         const nextWordIn =
             play?.date !== undefined && statusOf(play.game) !== 'playing'
                 ? secondsLeft(Date.now(), play.date)
                 : null;
         setShown((before) =>
-            before.mode === now && before.play === play && before.nextWordIn === nextWordIn
+            before.language === now.language &&
+            before.mode === now.mode &&
+            before.play === play &&
+            before.nextWordIn === nextWordIn
                 ? before
-                : { mode: now, play, nextWordIn }
+                : { ...now, play, nextWordIn }
         );
     }, []);
 
@@ -101,10 +128,12 @@ export function useGame(): GameSession {
     const act = useCallback(
         (action: Action, alreadySaved = false) => {
             const now = mode.current;
-            const before = plays.current[now];
+            const games = plays.current[language.current];
+            const before = games[now];
             const after = reduce(before, action);
-            plays.current[now] = after;
-            if (after && after.game !== before?.game && !alreadySaved && !writeGame(now, after)) {
+            games[now] = after;
+            const changed = after && after.game !== before?.game && !alreadySaved;
+            if (changed && !writeGame(language.current, now, after)) {
                 setRefused(true);
             }
             show();
@@ -132,8 +161,8 @@ export function useGame(): GameSession {
      */
     const update = useCallback((): boolean => {
         const now = mode.current;
-        const play = plays.current[now];
-        const words = loaded.current;
+        const play = plays.current[language.current][now];
+        const words = wordsNow();
         const today = dateOf(Date.now());
         const stays =
             play && (now === 'free' || play.date === today || play.game.guesses.length > 0);
@@ -142,7 +171,7 @@ export function useGame(): GameSession {
             return false;
         }
         if (!play) {
-            const { saved, refused: notRead } = readGame(now);
+            const { saved, refused: notRead } = readGame(language.current, now);
             if (notRead) {
                 setRefused(true);
             }
@@ -158,25 +187,40 @@ export function useGame(): GameSession {
         }
         startNew(words, today);
         return true;
-    }, [act, show, startNew]);
+    }, [act, show, startNew, wordsNow]);
 
-    useEffect(() => {
-        let wanted = true;
-        loadWords('pt').then(
+    const choose = useCallback((chosen: Choices) => {
+        choices.current = { ...choices.current, ...chosen };
+        if (!writeChoices(choices.current)) {
+            setRefused(true);
+        }
+    }, []);
+
+    /** Requests the words of the language on the screen, unless they are here or on their way. */
+    const request = useCallback(() => {
+        const wanted = language.current;
+        if (lists.current.has(wanted)) {
+            return;
+        }
+        lists.current.set(wanted, 'coming');
+        loadWords(wanted).then(
             (words) => {
-                if (wanted) {
-                    loaded.current = words;
+                lists.current.set(wanted, words);
+                // The player may have chosen another meanwhile.
+                if (language.current === wanted) {
+                    if (languageChosen.current) {
+                        choose({ language: wanted });
+                    }
                     update();
                 }
             },
             () => {
                 // The page stays as it is while loading. The message is slice 13.
+                lists.current.delete(wanted);
             }
         );
-        return () => {
-            wanted = false;
-        };
-    }, [update]);
+    }, [choose, update]);
+    useEffect(request, [request]);
 
     // The date may change while the daily word is on the screen. `flushSync`, so that a press
     // going on is cancelled before anything else can finish it on the new board.
@@ -224,22 +268,16 @@ export function useGame(): GameSession {
         act({ type: 'dismiss' });
     }, [act]);
     const playAgain = useCallback(() => {
-        const words = loaded.current;
+        const words = wordsNow();
         const today = dateOf(Date.now());
         // The clock of the device may have gone back to the date of the game that ended.
-        if (words && plays.current[mode.current]?.date !== today) {
+        if (words && plays.current[language.current][mode.current]?.date !== today) {
             startNew(words, today);
         } else {
             show();
         }
-    }, [show, startNew]);
+    }, [show, startNew, wordsNow]);
 
-    const choose = useCallback((chosen: Choices) => {
-        choices.current = { ...choices.current, ...chosen };
-        if (!writeChoices(choices.current)) {
-            setRefused(true);
-        }
-    }, []);
     const chooseTheme = useCallback(
         (chosen: Theme) => {
             setTheme(chosen);
@@ -260,12 +298,34 @@ export function useGame(): GameSession {
         },
         [act, choose, update]
     );
+    const chooseLanguage = useCallback(
+        (chosen: Language) => {
+            const switches = chosen !== language.current;
+            if (switches) {
+                // The message is of the board that leaves.
+                act({ type: 'dismiss' });
+                language.current = chosen;
+            }
+            languageChosen.current = true;
+            if (wordsNow()) {
+                choose({ language: chosen });
+            } else {
+                request();
+            }
+            if (switches) {
+                update();
+            }
+        },
+        [act, choose, request, update, wordsNow]
+    );
     const dismissSavingRefused = useCallback(() => {
         setDismissed(true);
     }, []);
 
     const { play, nextWordIn } = shown;
     const always = {
+        language: shown.language,
+        chooseLanguage,
         mode: shown.mode,
         chooseMode,
         nextWordIn,

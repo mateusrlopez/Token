@@ -12,10 +12,10 @@ interface EndPanelProps {
     /**
      * Why it appears. `end`: the game ended just now, so the title takes the focus, the page shows
      * the whole panel, and the button ignores touches at first. `opening`: a saved game, so the
-     * page only shows the panel. `switch`: the game of the other mode, so nothing moves.
+     * page only shows the panel. `switch`: the game of another mode or language, so nothing moves.
      */
     reason: 'end' | 'opening' | 'switch';
-    /** Under a dialog. What the page does for the panel waits until it is not. */
+    /** Under a dialog or the language menu. What the page does for the panel waits until it is not. */
     covered?: boolean;
     /** The time until the next word, or what takes its place. Only in the daily word. */
     note?: string;

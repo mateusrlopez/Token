@@ -13,9 +13,10 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: Boolean(process.env.CI),
     reporter: 'list',
-    // The tests about motion ask for it: tests/motion.spec.ts, and groups of tests/saving.spec.ts
-    // and tests/daily.spec.ts.
-    use: { baseURL: url, reducedMotion: 'reduce' },
+    // The tests about motion ask for it: tests/motion.spec.ts, and groups of tests/saving.spec.ts,
+    // tests/daily.spec.ts and tests/languages.spec.ts.
+    // The game opens in the language of the browser. tests/languages.spec.ts has the others.
+    use: { baseURL: url, reducedMotion: 'reduce', locale: 'pt-BR' },
     projects: [
         { name: 'browser-chromium', testIgnore: size, use: devices['Desktop Chrome'] },
         { name: 'browser-firefox', testIgnore: size, use: devices['Desktop Firefox'] },

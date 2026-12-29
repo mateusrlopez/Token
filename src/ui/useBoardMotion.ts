@@ -58,21 +58,24 @@ const stop = (animations: Animation[]) => {
 /**
  * Moves the board as an answer to the player, and says how much of the last guess the page shows
  * meanwhile. Only the animations decide when each step ends: held, they release nothing, and
- * cancelled, they release it at once. `board`: the element whose children are the rows.
+ * cancelled, they release it at once. `board`: the element whose children are the rows. `covered`:
+ * the language menu is open, which ends what moves.
  */
 export function useBoardMotion(
     game: Pick<GameSession, 'id' | 'status' | 'guesses' | 'typed' | 'refusal' | 'keyMarks'>,
-    board: RefObject<HTMLElement | null>
+    board: RefObject<HTMLElement | null>,
+    covered = false
 ): BoardMotion {
     const { id, status, typed, refusal, keyMarks } = game;
     const reduced = useReducedMotion();
+    const stopped = reduced || covered;
     const row = game.guesses.length;
     const [shown, setShown] = useState(() => still(null, 0, {}));
 
     // One guess more in the game that is shown was just sent. Another game appears still.
     const { step } = shown;
     const sentNow = id === shown.id && row === shown.guesses + 1;
-    const busy = sentNow && step !== 'over' && !reduced;
+    const busy = sentNow && step !== 'over' && !stopped;
     if (!busy && (id !== shown.id || row !== shown.guesses)) {
         setShown(still(id, row, keyMarks));
     }
@@ -137,7 +140,7 @@ export function useBoardMotion(
         for (let place = typed.length; place < last.typed.length; place++) {
             stop(current.children[place]?.getAnimations() ?? []);
         }
-        if (reduced) {
+        if (stopped) {
             return;
         }
         for (let place = last.typed.length; place < typed.length; place++) {
@@ -151,14 +154,14 @@ export function useBoardMotion(
             stop(current.getAnimations());
             move(current, SHAKE);
         }
-    }, [board, id, row, typed, refusal, reduced]);
+    }, [board, id, row, typed, refusal, stopped]);
 
-    // A motion going on when the device asks for none.
+    // A motion going on when the device asks for none, or when the menu opens.
     useLayoutEffect(() => {
-        if (reduced) {
+        if (stopped) {
             stop(board.current?.getAnimations({ subtree: true }) ?? []);
         }
-    }, [board, reduced]);
+    }, [board, stopped]);
 
     return {
         busy,

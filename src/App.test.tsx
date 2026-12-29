@@ -7,6 +7,7 @@ let systemChanged: () => void;
 
 beforeEach(() => {
     systemIsDark = true;
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
     vi.stubGlobal('matchMedia', (query: string) => ({
         get matches() {
             return query.includes('dark') && systemIsDark;
@@ -22,6 +23,7 @@ beforeEach(() => {
 
 afterEach(() => {
     delete document.documentElement.dataset.theme;
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 

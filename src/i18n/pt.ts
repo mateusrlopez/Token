@@ -2,6 +2,7 @@ import type { Texts } from './texts';
 
 export const pt: Texts = {
     modes: { daily: 'Palavra do dia', free: 'Jogo livre' },
+    languages: 'Idioma',
     actions: {
         language: 'Idioma: PT, português',
         lightTheme: 'Usar tema claro',
