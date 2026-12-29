@@ -20,7 +20,7 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 
 **Parallel slices:** slices run in parallel whenever everything they depend on is merged and they share no module (approved on 2026-12-28). Shared files get only small additions. After each merge, the other open branches take in `master` and pass CI again before they merge.
 
-**GitHub:** an implementer may push the branch of its slice and open its pull request. The coordinator may do the same with a `docs/` branch that changes only documents (approved on 2026-12-27). Nobody pushes to `master`, forces a push, or creates tags. Reviewers push nothing and comment nothing there.
+**GitHub:** an implementer may push the branch of its slice and open its pull request. The coordinator may do the same with a `docs/` branch that changes only documents (approved on 2026-12-27). Every pull request opens as a draft (`gh pr create --draft`), which GitHub does not merge. Only the coordinator marks it as ready (`gh pr ready`), when CI is green and no review, correction or question is left (approved on 2026-12-29). Nobody pushes to `master`, forces a push, or creates tags. Reviewers push nothing and comment nothing there.
 
 **What enforces it** (approved on 2026-12-28): GitHub accepts in `master` only a pull request with a green `check`, for everyone. `.claude/settings.json` stops Claude Code before that. Another tool gets the same rules in its own file, such as `.codex/rules/`, when it is first used. The difference between the roles is only in this document.
 
@@ -34,14 +34,11 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 
 In doubt, take the higher class. Never build what is out of scope.
 
-**Merge:** the user, except for low-risk slices, which the coordinator may merge (approved on 2026-12-27).
-
-- **Low risk** is only what does not change the game: documents, tests and configuration, with no new dependency. A document that changes a requirement, the architecture or the design, a test that is weakened, and a change in what is built or in these rules are not low risk.
-- The coordinator merges only with green CI, an approving review and no open question for the user. In doubt, the user merges.
+**Merge:** always the user (decided on 2026-12-29).
 
 ## Screens
 
-No screen is built or changed in layout before the user approves its mockups, drawn from `docs/design.md` in every width, theme and state. The mockup of a component shows the whole page where it appears, with everything it may cover or touch, and really answers to the mouse, the keyboard and touch when the component does. The PR has captures of the running app, with no real data, attached with `gh pr edit NN --attach './win-375-dark.png#Win at 375 x 740, dark'`. Up to 50 files for each command, and the text after `#` describes the image.
+No screen is built or changed in layout before the user approves its mockups, drawn from `docs/design.md` in every width, theme and state. The mockup of a component shows the whole page where it appears, with everything it may cover or touch, and really answers to the mouse, the keyboard and touch when the component does. Before asking for the approval, the coordinator compares the mockup with `docs/design.md` and settles every difference. If one is found later, or the document does not say what the mockup shows, the implementer asks. The test that compares the page with the mockup covers the size, weight and color of the texts, not only the boxes (approved on 2026-12-29). The PR has captures of the running app, with no real data, attached with `gh pr edit NN --attach './win-375-dark.png#Win at 375 x 740, dark'`. Up to 50 files for each command, and the text after `#` describes the image.
 
 ## Commands
 
