@@ -27,7 +27,7 @@ import {
 test.use({ viewport: { width: 375, height: 740 }, colorScheme: 'light' });
 
 const LOSS = 'Ela conta como derrota.';
-const DAILY = `${LOSS} A próxima palavra do dia chega à meia-noite de Brasília.`;
+const DAILY = `${LOSS} A próxima palavra do dia chega à meia-\u2060noite de Brasília.`;
 const NOT_COUNTED = 'Ela não entra nas estatísticas.';
 /** The title of the end panel. */
 const GAVE_UP = 'Você desistiu. A palavra era LIMÃO';
@@ -893,8 +893,8 @@ for (const locale of ['pt-BR', 'en-US'] as const) {
                     const lines = Array.from(range.getClientRects());
                     return lines.at(-1)?.width ?? 0;
                 });
-                // "de Brasília." takes up to 85 px, and "noite de Brasília." about 120.
-                expect(last, String(width)).toBeGreaterThan(105);
+                // "noite de Brasília." takes up to 125 px, and the whole words 140 or more.
+                expect(last, String(width)).toBeGreaterThan(130);
             }
             await later(page);
             await page.keyboard.press('Tab');
