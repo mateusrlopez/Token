@@ -8,11 +8,11 @@ on:
 permissions:
     contents: read
 
+# The checks of `npm run check`, in parts that run at the same time. ci.test.ts fails when one is missing.
 jobs:
-    check:
+    code:
         runs-on: ubuntu-latest
-        # When a normal run gets close to 20 minutes, split it, one part for each browser.
-        timeout-minutes: 25
+        timeout-minutes: 5
         steps:
             - uses: actions/checkout@v7
             - uses: actions/setup-node@v7
@@ -20,5 +20,39 @@ jobs:
                   node-version-file: package.json
                   cache: npm
             - run: npm ci
-            - run: npx playwright install --with-deps chromium firefox webkit
-            - run: npm run check
+            - run: npm run check:format
+            - run: npm run check:code
+            - run: npm run check:boundaries
+            - run: npm run check:unit
+
+    page:
+        strategy:
+            fail-fast: false
+            matrix:
+                browser: [chromium, firefox, webkit]
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: package.json
+                  cache: npm
+            - run: npm ci
+            - run: npx playwright install --with-deps ${{ matrix.browser }}
+            # Not `npm run check:page -- --project=...`, which adds to the browsers of the script.
+            - run: npx playwright test --project=browser-${{ matrix.browser }}
+            - if: matrix.browser == 'chromium'
+              run: npm run check:size
+
+    # The only job that `master` requires, by this name. GitHub takes a skipped job as green,
+    # so this one always runs, and fails unless every part succeeded.
+    check:
+        if: always()
+        needs: [code, page]
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - run: jq --exit-status 'all(.[]; .result == "success")' <<< "$PARTS"
+              env:
+                  PARTS: ${{ toJSON(needs) }}
