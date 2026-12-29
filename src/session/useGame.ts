@@ -66,7 +66,10 @@ export interface GameSession {
     /** The theme the player chose, or null while it follows the system. */
     theme: Theme | null;
     chooseTheme: (theme: Theme) => void;
-    /** The browser did not save the game, the statistics or a choice. True once per visit, until dismissed. */
+    /**
+     * The browser did not save the game, the statistics or a choice. True once per visit, until
+     * dismissed.
+     */
     savingRefused: boolean;
     dismissSavingRefused: () => void;
 }
