@@ -40,7 +40,18 @@ const FREE_WIN = text('Token 1/6, jogo livre em português', WON);
 const DAILY_WIN = text(`Token 1/6, palavra do dia em português, ${written(TODAY)}`, WON);
 const DAILY_LOSS = text(`Token X/6, palavra do dia em português, ${written(TODAY)}`, ...LINES);
 
+/** The path of the icon of a copy that worked. */
+const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+
 const buttons = (page: Page) => page.locator('main [data-tight] button');
+/** Which of them stands out. */
+const expectKinds = async (page: Page, ...kinds: string[]) => {
+    expect(
+        await buttons(page).evaluateAll((all) =>
+            all.map((one) => (one as HTMLElement).dataset.kind)
+        )
+    ).toEqual(kinds);
+};
 const share = (page: Page) =>
     page.locator('main').getByRole('button', { name: /^(Compartilhar|Share)$/ });
 const statistics = (page: Page) =>
@@ -207,8 +218,11 @@ test.describe('AC-SHARE-01: what the button copies', () => {
         await openFree(page);
         await send(page, 'LIMAO');
         await later(page);
+        await expect(buttons(page)).toHaveText(['Jogar de novo', 'Compartilhar']);
+        await expectKinds(page, 'main', 'secondary');
         await share(page).click();
-        await expect(message(page)).toBeVisible();
+        // With a check, and not with the attention icon.
+        await expect(message(page).locator('path')).toHaveAttribute('d', CHECK);
         expect(await pasted(page)).toEqual(plainly(FREE_WIN));
     });
 
@@ -273,8 +287,10 @@ test.describe('the date changes', () => {
         await openToday(page, '23:59:58');
         await send(page, 'LIMAO');
         await expect(buttons(page)).toHaveText(['Compartilhar', 'Estatísticas']);
+        await expectKinds(page, 'main', 'secondary');
         await page.clock.runFor(2000);
         await expect(buttons(page)).toHaveText(['Jogar agora', 'Compartilhar']);
+        await expectKinds(page, 'main', 'secondary');
         // They have just appeared.
         await page.clock.runFor(499);
         await share(page).click();
@@ -545,6 +561,18 @@ test.describe('AC-SHARE-02: the copy fails', () => {
                 }
             });
             await copied();
+        });
+
+        test('Ctrl+A paints only the text, and not the title or the phrase', async ({ page }) => {
+            const others = [dialog(page).locator('h2'), dialog(page).locator('p')];
+            const looks = async () => Promise.all(others.map((one) => one.screenshot()));
+            const before = await looks();
+            await page.keyboard.press('ControlOrMeta+A');
+            expect(await selected(page)).toContain(DAILY_LOSS);
+            const after = await looks();
+            expect(after.map((one, index) => one.equals(before[index] ?? one.subarray(1)))).toEqual(
+                [true, true]
+            );
         });
 
         test('after it closes, the page copies as always', async ({ page }) => {
@@ -848,11 +876,13 @@ test.describe('the look', () => {
             expect(Math.abs(contents.height - tall)).toBeLessThanOrEqual(1);
             expect(contents.width).toBeLessThanOrEqual(440);
             const styles = await box(page).evaluate((one) => {
-                const { fontSize, lineHeight, padding, borderRadius } = getComputedStyle(one);
-                return { fontSize, lineHeight, padding, borderRadius };
+                const { fontSize, fontWeight, lineHeight, padding, borderRadius } =
+                    getComputedStyle(one);
+                return { fontSize, fontWeight, lineHeight, padding, borderRadius };
             });
             expect(styles).toEqual({
                 fontSize: '15px',
+                fontWeight: '700',
                 lineHeight: '21px',
                 padding: '14px 16px',
                 borderRadius: '24px',
@@ -891,7 +921,7 @@ test.describe('the look', () => {
         await expect(region('End panel, won').getByRole('button')).toHaveCount(2);
         await expect(region('End panel, given up').getByRole('button')).toHaveCount(1);
         const check = message(page).locator('path');
-        await expect(check).toHaveAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+        await expect(check).toHaveAttribute('d', CHECK);
         await page.getByRole('button', { name: 'Copy failed, six lines' }).click();
         await expect(dialog(page)).toBeVisible();
         expect(await selected(page)).toContain('Token X/6');

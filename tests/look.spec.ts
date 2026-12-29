@@ -248,7 +248,7 @@ for (const theme of ['dark', 'light'] as const) {
         });
 
         test('the page has every color of docs/design.md', async ({ page }) => {
-            expect(DESIGN.size).toBe(15);
+            expect(DESIGN.size).toBe(17);
             for (const name of DESIGN.keys()) {
                 const actual = await page.evaluate(
                     (variable) => {
@@ -294,13 +294,39 @@ for (const theme of ['dark', 'light'] as const) {
             }
         });
 
-        test('"Jogar de novo" and "Jogar agora" are main buttons', async ({ page }) => {
-            for (const name of ['End panel, won', 'End panel, lost', 'End panel, new word, won']) {
-                const style = await styleOf(region(page, name).getByRole('button').first());
-                expectColor(style.background, role('piece'), name);
-                expectColor(style.text, role('on piece'), name);
-                expect(style.borderWidth).toBe(0);
+        test('the first button of the end panel is the main one, and the other is not', async ({
+            page,
+        }) => {
+            for (const [name, texts] of [
+                ['End panel, won', ['Jogar de novo', 'Compartilhar']],
+                ['End panel, lost', ['Jogar de novo', 'Compartilhar']],
+                ['End panel, daily word, won', ['Compartilhar', 'Estatísticas']],
+                ['End panel, new word, won', ['Jogar agora', 'Compartilhar']],
+            ] as const) {
+                const both = region(page, name).getByRole('button');
+                await expect(both).toHaveText([...texts]);
+                const main = await styleOf(both.first());
+                expectColor(main.background, role('piece'), name);
+                expectColor(main.text, role('on piece'), name);
+                expect(main.borderWidth).toBe(0);
+                const secondary = await styleOf(both.last());
+                expectColor(secondary.background, role('background'), name);
+                expectColor(secondary.text, role('text'), name);
+                expectColor(secondary.border, role('soft text'), name);
+                expect(secondary.borderWidth).toBe(2);
             }
+        });
+
+        test('the text to be copied by hand, in its box and selected', async ({ page }) => {
+            await page.getByRole('button', { name: 'Copy failed, six lines' }).click();
+            const box = page.getByRole('dialog').locator('p + div');
+            const style = await styleOf(box);
+            expectColor(style.background, role('sunken'), 'box');
+            expectColor(style.text, role('text'), 'text');
+            expect(style.fontWeight).toBe(700);
+            const selected = await styleOf(box, '::selection');
+            expectColor(selected.background, role('selection'), 'selection');
+            expectColor(selected.text, role('on selection'), 'selected text');
         });
 
         test('the end panel has the approved sizes of text', async ({ page }) => {

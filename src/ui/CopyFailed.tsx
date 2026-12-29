@@ -44,7 +44,7 @@ export function CopyFailed({ texts, closeName, shared, onClose }: CopyFailedProp
     }, [shared]);
 
     return (
-        <Dialog title={texts.title} closeName={closeName} onClose={onClose}>
+        <Dialog title={texts.title} closeName={closeName} unselectable onClose={onClose}>
             <p className={styles.text}>{texts.text}</p>
             {/* `user-select: all` selects nothing here, because the dialog prevents `mousedown`. */}
             <div ref={box} className={styles.shared} onClick={select}>

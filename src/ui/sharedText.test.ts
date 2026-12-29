@@ -52,6 +52,28 @@ test.each([
     expect(shared(guesses, { gaveUp, language: 'en', date: '2027-01-05' })).toBe(daily);
 });
 
+test('AC-SHARE-01: the twelve months in English', () => {
+    const dates = Array.from({ length: 12 }, (_, month) => {
+        const date = `2027-${String(month + 1).padStart(2, '0')}-09`;
+        const [first = ''] = shared(['LIMÃO'], { date, language: 'en' }).split('\n');
+        return first.replace('Token 1/6, daily word in English, ', '');
+    });
+    expect(dates).toEqual([
+        'Jan 9, 2027',
+        'Feb 9, 2027',
+        'Mar 9, 2027',
+        'Apr 9, 2027',
+        'May 9, 2027',
+        'Jun 9, 2027',
+        'Jul 9, 2027',
+        'Aug 9, 2027',
+        'Sep 9, 2027',
+        'Oct 9, 2027',
+        'Nov 9, 2027',
+        'Dec 9, 2027',
+    ]);
+});
+
 test.each([
     ['2027-01-05', '05/01/2027', 'Jan 5, 2027'],
     ['2026-12-29', '29/12/2026', 'Dec 29, 2026'],

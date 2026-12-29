@@ -7,6 +7,7 @@
     border-radius: 24px;
     background: var(--sunken);
     font-size: 15px;
+    font-weight: 700;
     line-height: 1.4;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -17,6 +18,6 @@
 }
 
 .shared::selection {
-    background: var(--piece);
-    color: var(--on-piece);
+    background: var(--selection);
+    color: var(--on-selection);
 }
