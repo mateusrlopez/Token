@@ -27,7 +27,7 @@ Slices run in parallel whenever the rule in [AGENTS.md](../AGENTS.md) allows it.
 | 08 | Daily word | Daily word and free play, each with its own game, and the change of date | 07 | `daily/`, `session/`, `ui/` | MODE-01 to 06, MODE-08 to 10 | done (#15) |
 | 09 | Languages | English and the choice of language. `lang` of the page follows the language | 08 | `i18n/`, `session/`, `ui/` | PREF-01, PREF-02, PREF-04, DATA-02 | done (#16) |
 | 10 | Statistics | Numbers, streaks and bars for each slot | 09 | `stats/`, `storage/`, `session/`, `ui/` | STAT-01, STAT-02 | done (#18) |
-| 11 | Help and giving up | Help explains the rules when the player asks, and a game can be given up in both modes | 10 | `session/`, `ui/` | HELP-01, MODE-07 | todo |
+| 11 | Help and giving up | Help explains the rules when the player asks, and a game can be given up in both modes | 10 | `session/`, `ui/` | HELP-01, MODE-07 | done (#19) |
 | 12 | Sharing | The result is copied without giving the word away | 11 | `ui/`, `session/` | SHARE-01, SHARE-02 | todo |
 
 ## Phase 3: finish
