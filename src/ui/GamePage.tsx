@@ -93,6 +93,8 @@ export function GamePage() {
     }, []);
     const [statisticsOpen, setStatisticsOpen] = useState(false);
     const openStatistics = () => {
+        // As when the mode switches: it was about the board, which the dialog covers.
+        dismissRefusal();
         game.readStatistics();
         setStatisticsOpen(true);
     };

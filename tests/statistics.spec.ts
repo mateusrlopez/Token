@@ -269,6 +269,8 @@ test.describe('AC-STAT-01: the numbers of the slot on the screen', () => {
                 - listitem: "5 tentativas: 4"
                 - listitem: "6 tentativas: 1"
         `);
+        // Browsers say it is a list even without the role, except Safari with VoiceOver.
+        await expect(dialog(page).locator('ol')).toHaveAttribute('role', 'list');
     });
 });
 
@@ -504,6 +506,21 @@ test.describe('the button of the end panel of the daily word', () => {
 });
 
 test.describe('counted in the step that saves the end', () => {
+    test('the game is saved first, and then counted', async ({ page }) => {
+        await openDaily(page);
+        await page.evaluate(() => {
+            // eslint-disable-next-line @typescript-eslint/unbound-method
+            const { setItem } = Storage.prototype;
+            document.title = '';
+            Storage.prototype.setItem = function (key, value) {
+                document.title += ` ${key}`;
+                setItem.call(this, key, value);
+            };
+        });
+        await send(page, 'LIMAO');
+        await expect(page).toHaveTitle(`${GAME.daily} ${DAILY}`);
+    });
+
     test('two tabs with the same free game', async ({ page, context }) => {
         await openGame(page);
         await send(page, 'MILHO');
@@ -744,6 +761,28 @@ test.describe('with motion', () => {
     }
 });
 
+for (const [text, letters] of [
+    ['Faltam letras', 'LI'],
+    ['Essa palavra não está na lista', 'ZZZZZ'],
+] as const) {
+    test(`opening them removes "${text}", and closing does not bring it back`, async ({ page }) => {
+        await openToday(page);
+        const message = screenKey(page, text);
+        // By the icon: the button of the end panel is not there during a game.
+        await send(page, letters);
+        await expect(message).toBeVisible();
+        await icon(page).click();
+        await expect(dialog(page)).toBeVisible();
+        await expect(page.getByText(text)).toHaveCount(0);
+        await leave(page);
+        await expect(message).toHaveCount(0);
+        await expectBoard(page, letters);
+        // The next one appears as always.
+        await page.keyboard.press('Enter');
+        await expect(message).toBeVisible();
+    });
+}
+
 test.describe('the dialog and the keyboard', () => {
     test('opened with it: the outline and the label on the X, where Tab stays', async ({
         page,
@@ -946,8 +985,65 @@ test.describe('in English, at 320 x 568', () => {
 });
 
 test.describe('the approved sizes', () => {
+    for (const [width, size] of [
+        [320, 22],
+        [374, 22],
+        [375, 25],
+    ] as const) {
+        test(`a first win at ${String(width)} px: "100%" is far from the next number`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 568 });
+            await open(page, STATES);
+            await screenKey(page, 'Statistics after the first win').click();
+            await expectNothingCut(page);
+            const numbers = dialog(page).locator('dd');
+            await expect(numbers).toHaveText(['1', '100%', '1', '1']);
+            await expect(numbers.nth(1)).toHaveCSS('font-size', `${String(size)}px`);
+            const gap = await numbers.nth(1).evaluate((one) => {
+                const text = document.createRange();
+                text.selectNodeContents(one);
+                const next = one.closest('dl')?.querySelectorAll('dd')[2];
+                return (next?.getBoundingClientRect().x ?? 0) - text.getBoundingClientRect().right;
+            });
+            expect(gap).toBeGreaterThanOrEqual(8);
+        });
+    }
+
+    test('the digits of the rows are on one axis, only one in a circle', async ({ page }) => {
+        await open(page, STATES);
+        await screenKey(page, 'Statistics after a win').click();
+        const rows = await dialog(page)
+            .locator('li > span:nth-child(2)')
+            .evaluateAll((all) =>
+                all.map((one) => {
+                    const text = document.createRange();
+                    text.selectNodeContents(one);
+                    const { left, right } = text.getBoundingClientRect();
+                    const { color, backgroundColor, fontSize, fontWeight, borderRadius } =
+                        getComputedStyle(one);
+                    const circle = [color, backgroundColor, fontSize, fontWeight, borderRadius];
+                    return { axis: (left + right) / 2, circle };
+                })
+            );
+        for (const { axis } of rows) {
+            expect(axis).toBeCloseTo(rows[0]?.axis ?? NaN, 0);
+        }
+        expect(rows.map(({ circle }) => circle[1])).toEqual(
+            rows.map((_, index) => (index === 3 ? 'rgb(13, 117, 80)' : 'rgba(0, 0, 0, 0)'))
+        );
+        expect(rows[3]?.circle).toEqual([
+            'rgb(255, 255, 255)',
+            'rgb(13, 117, 80)',
+            '14px',
+            '800',
+            '50%',
+        ]);
+    });
+
     // Measured in the mockup, after a win in 4 of 22 games: the sheet, the X, the first of the
-    // four numbers, the title of the bars, and the first and the largest bars.
+    // four numbers, the title of the bars, and the first and
+    // the largest bars, 5 px further to the right than there, after the circle of the largest.
     for (const [width, height, ...expected] of [
         [
             375,
@@ -956,8 +1052,9 @@ test.describe('the approved sizes', () => {
             [325, 370.2, 44, 44],
             [16, 450.4, 82.8, 60],
             [16, 524.4, 343, 21.6],
-            [36, 558, 26, 16],
-            [36, 642, 260.7, 16],
+            [41, 558, 26, 16],
+            [41, 642, 260.7, 16],
+            [11, 639, 22, 22],
         ],
         [
             1200,
@@ -966,8 +1063,9 @@ test.describe('the approved sizes', () => {
             [762, 201.1, 44, 44],
             [404, 281.3, 95, 60],
             [404, 355.3, 392, 21.6],
-            [424, 388.9, 26, 16],
-            [424, 472.9, 297.9, 16],
+            [429, 388.9, 26, 16],
+            [429, 472.9, 297.9, 16],
+            [399, 469.9, 22, 22],
         ],
     ] as const) {
         test(`at ${String(width)} x ${String(height)}`, async ({ page }) => {
@@ -983,6 +1081,7 @@ test.describe('the approved sizes', () => {
                     dialog(page).locator('h3'),
                     bars.first(),
                     bars.nth(3),
+                    highlighted(page).locator('span').nth(1),
                 ].map(boxOf)
             );
             for (const [index, box] of expected.entries()) {

@@ -34,7 +34,13 @@ describe('AC-STAT-01: the numbers', () => {
         });
     });
 
-    test('21 wins in 22 games are 95%, rounded down', () => {
+    test('2 wins in 3 games are 66%, rounded down', () => {
+        expect(summaryOf(free(3, null, 3), day(1), null).won).toBe(66);
+        const stats = daily([day(1), 3], [day(2), null], [day(3), 3]);
+        expect(summaryOf(stats, day(3), null).won).toBe(66);
+    });
+
+    test('21 wins in 22 games are 95%', () => {
         const wins = [0, 2, 6, 8, 4, 1];
         const stats = { last: 'one', wins, losses: 1, streak: 5, best: 12 };
         expect(summaryOf(stats, day(1), null)).toEqual({

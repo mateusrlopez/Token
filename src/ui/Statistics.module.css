@@ -34,6 +34,13 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Room for "100%" before the next number. */
+@media (max-width: 374px) {
+    .number dd {
+        font-size: 22px;
+    }
+}
+
 .title {
     margin: 0 0 6px;
     font-size: 16px;
@@ -66,8 +73,15 @@
     white-space: nowrap;
 }
 
+/* Its digits are on one vertical axis, also the one inside the circle, which leaves the texts. */
 .guesses {
-    width: 12px;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-left: -5px;
+    border-radius: 50%;
 }
 
 /* Zero is still a pill, and the largest leaves room for its number. */
@@ -80,6 +94,13 @@
 
 .row[aria-current] {
     font-weight: 800;
+}
+
+.row[aria-current] .guesses {
+    background: var(--correct);
+    color: var(--on-correct);
+    font-size: 14px;
+    line-height: 1;
 }
 
 .row[aria-current] .bar {
