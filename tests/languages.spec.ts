@@ -1036,6 +1036,37 @@ test('on a phone on its side, another language takes the page to its top', async
     expect(await scrollOf(page)).toBe(0);
 });
 
+test.describe('the wheel where the page does not scroll', () => {
+    test.beforeEach(async ({ page }) => {
+        await openDaily(page);
+        await type(page, 'LI');
+        await tabTo(page, 'Idioma: PT, português');
+        await page.keyboard.press('Enter');
+        await page.mouse.move(100, 300);
+        await page.mouse.wheel(0, 90);
+        await page.waitForTimeout(200);
+    });
+
+    test('leaves the menu open, with its focus', async ({ page }) => {
+        await expect(menu(page)).toBeVisible();
+        await expect(option(page, 'Português')).toBeFocused();
+        expect(await scrollOf(page)).toBe(0);
+        await page.keyboard.press('Escape');
+        await expect(menu(page)).toHaveCount(0);
+        await expect(button(page)).toBeFocused();
+    });
+
+    test('then a press outside closes it, and Enter is for the game', async ({ page }) => {
+        await page.mouse.click(100, 300);
+        await expect(menu(page)).toHaveCount(0);
+        expect(await focusedTag(page)).toBe('BODY');
+        await type(page, 'MAO');
+        await page.keyboard.press('Enter');
+        await expect(title(page)).toHaveText('Você acertou em 1 tentativa');
+        await expect(menu(page)).toHaveCount(0);
+    });
+});
+
 test.describe('the page scrolls with the menu open', () => {
     test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: 740, height: 360 });
@@ -1361,7 +1392,7 @@ test.describe('at 320 x 568, in English', () => {
         await expect(title(page)).toHaveText('You got it in 2 guesses');
         expect(await wrong()).toEqual([]);
         for (const name of ['Language: EN, English', 'Use dark theme', 'Statistics']) {
-            await page.getByRole('button', { name }).hover();
+            await page.locator('header').getByRole('button', { name }).hover();
             await page.clock.runFor(400);
             await expect(label(page)).toHaveText(name);
             const { x, right } = await boxOf(label(page));

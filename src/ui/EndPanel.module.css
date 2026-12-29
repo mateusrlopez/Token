@@ -55,8 +55,3 @@
     line-height: 20px;
     font-variant-numeric: tabular-nums;
 }
-
-/* The room of the button, also while there is none, so that the texts never move. */
-.place {
-    height: 48px;
-}

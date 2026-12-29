@@ -1,23 +1,34 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
-import type { MouseEvent, PointerEvent } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Button } from './Button';
 import styles from './Dialog.module.css';
+import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { ignorePresses } from './ignorePresses';
 import './lastInput';
 import { useDeafStart } from './useDeafStart';
 
-interface DialogProps {
+type DialogProps = {
     title: string;
-    text: string;
-    /** The text of its only button, which closes it. */
-    button: string;
     onClose: () => void;
-}
+} & (
+    | {
+          text: string;
+          /** The text of its only button, which closes it. */
+          button: string;
+      }
+    | {
+          /** The name of its X. */
+          closeName: string;
+          children: ReactNode;
+      }
+);
 
 /** Over the page while it is rendered. How it closes: docs/design.md, Dialog. */
-export function Dialog({ title, text, button, onClose }: DialogProps) {
+export function Dialog({ title, onClose, ...contents }: DialogProps) {
     const id = useId();
     const dialog = useRef<HTMLDialogElement>(null);
+    /** The one with the focus: its main button, or the X. */
     const main = useRef<HTMLButtonElement>(null);
     const answers = useDeafStart(true);
     /** Whether the press going on began on the veil. */
@@ -51,6 +62,8 @@ export function Dialog({ title, text, button, onClose }: DialogProps) {
                 return;
             }
             if (key === 'Tab') {
+                // Again, so that an X opened with the pointer shows its label.
+                main.current?.blur();
                 main.current?.focus();
             } else if (closes && !event.repeat && answers()) {
                 onClose();
@@ -62,12 +75,17 @@ export function Dialog({ title, text, button, onClose }: DialogProps) {
         };
     }, [answers, onClose]);
 
+    const heading = (
+        <h2 id={`${id}title`} className={styles.title}>
+            {title}
+        </h2>
+    );
     return (
         <dialog
             ref={dialog}
             className={styles.dialog}
             aria-labelledby={`${id}title`}
-            aria-describedby={`${id}text`}
+            aria-describedby={'text' in contents ? `${id}text` : undefined}
             // The gesture that goes back, on a phone.
             onCancel={(event) => {
                 event.preventDefault();
@@ -95,15 +113,32 @@ export function Dialog({ title, text, button, onClose }: DialogProps) {
                     onClose();
                 }
             }}>
-            <div className={styles.sheet}>
+            <div className={styles.sheet} data-with-x={'closeName' in contents}>
                 <div className={styles.contents}>
-                    <h2 id={`${id}title`} className={styles.title}>
-                        {title}
-                    </h2>
-                    <p id={`${id}text`} className={styles.text}>
-                        {text}
-                    </p>
-                    <Button ref={main} kind="main" text={button} onClick={onClose} />
+                    {'closeName' in contents ? (
+                        <>
+                            <div className={styles.top}>
+                                {heading}
+                                <IconButton ref={main} name={contents.closeName} onClick={onClose}>
+                                    <Icon name="close" />
+                                </IconButton>
+                            </div>
+                            {contents.children}
+                        </>
+                    ) : (
+                        <>
+                            {heading}
+                            <p id={`${id}text`} className={styles.text}>
+                                {contents.text}
+                            </p>
+                            <Button
+                                ref={main}
+                                kind="main"
+                                text={contents.button}
+                                onClick={onClose}
+                            />
+                        </>
+                    )}
                 </div>
             </div>
         </dialog>

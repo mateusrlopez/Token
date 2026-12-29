@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { PointerEvent, ReactNode, Ref } from 'react';
 import { Control } from './Control';
 import styles from './IconButton.module.css';
+import { lastInputWasKeyboard } from './lastInput';
 
 const DELAY = 400;
 
@@ -87,8 +88,9 @@ export function IconButton({ name, onClick, expanded, covered, ref, children }: 
             onPointerLeave={() => {
                 setHovered(false);
             }}
-            onFocus={(event) => {
-                setFocused(event.currentTarget.matches(':focus-visible'));
+            onFocus={() => {
+                // `:focus-visible` does not tell for a focus given by a script, as in a dialog.
+                setFocused(lastInputWasKeyboard());
             }}
             onBlur={() => {
                 setFocused(false);

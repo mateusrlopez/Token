@@ -650,7 +650,7 @@ test.describe('AC-MODE-04: the end of the daily word', () => {
             const ended = async () => {
                 await expect(title(page)).toHaveText(text);
                 await expect(note(page)).toHaveText('Próxima palavra em 04:12:36');
-                await expect(page.locator('main button')).toHaveCount(0);
+                await expect(page.locator('main button')).toHaveText(['Estatísticas']);
                 await expectBoard(page, ...shown);
             };
             await ended();

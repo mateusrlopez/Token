@@ -7,5 +7,7 @@ const says = (input: string) => () => {
     document.documentElement.dataset.lastInput = input;
 };
 
+export const lastInputWasKeyboard = () => document.documentElement.dataset.lastInput === 'keyboard';
+
 window.addEventListener('keydown', says('keyboard'), true);
 window.addEventListener('pointerdown', says('pointer'), true);
