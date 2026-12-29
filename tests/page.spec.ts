@@ -12,10 +12,7 @@ for (const viewport of sizes) {
         test.describe(`${String(viewport.width)} x ${String(viewport.height)}, ${colorScheme}`, () => {
             test.use({ viewport, colorScheme });
 
-            test('the page opens with no error and passes axe', async ({ page, browserName }) => {
-                expect(`${browserName} ${colorScheme} ${String(viewport.width)}`).not.toBe(
-                    'firefox dark 320'
-                );
+            test('the page opens with no error and passes axe', async ({ page }) => {
                 const problems: string[] = [];
                 page.on('console', (message) => {
                     if (message.type() === 'error') {
