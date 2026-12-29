@@ -62,7 +62,8 @@ export function usePhysicalKeyboard(
         [board]
     );
 
-    useEffect(() => {
+    // In the step that draws the board: a letter typed as soon as its outline is there counts.
+    useLayoutEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             const { key, repeat } = event;
             if (key === 'Backspace' && !repeat) {
