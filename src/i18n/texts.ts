@@ -1,6 +1,8 @@
 /** Every text of the game in one language: docs/design.md, Words. */
 export interface Texts {
     modes: { daily: string; free: string };
+    /** The name of the language menu. */
+    languages: string;
     /** The names of the icon buttons. */
     actions: {
         language: string;
