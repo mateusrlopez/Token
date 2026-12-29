@@ -111,6 +111,10 @@ const key = (page: Page, letter: string) =>
     region(page, 'Keys').getByRole('button', { name: letter, exact: true });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
+/** The end panels have buttons with the same names. */
+const iconButton = (page: Page, name: string) =>
+    region(page, 'Icon buttons').getByRole('button', { name, exact: true });
+
 /** A key of a whole keyboard, which knows when it is pressed. */
 const liveKey = (page: Page, name: string) =>
     region(page, 'Keyboard').getByRole('button', { name, exact: true });
@@ -180,7 +184,7 @@ const CONTROLS: {
     },
     {
         name: 'icon button',
-        find: (page) => button(page, 'Estatísticas'),
+        find: (page) => iconButton(page, 'Estatísticas'),
         surface: 'background',
         text: 'text',
         mixed: 'text',
@@ -430,7 +434,7 @@ for (const theme of ['dark', 'light'] as const) {
             const dot = await styleOf(piece(page, 'empty'), '::after');
             expect(contrast(dot.background, background), 'dot').toBeGreaterThanOrEqual(3);
 
-            const icon = button(page, 'Estatísticas');
+            const icon = iconButton(page, 'Estatísticas');
             await icon.hover();
             const label = icon.getByText('Estatísticas');
             await expect(label).toBeVisible();
