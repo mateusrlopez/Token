@@ -53,6 +53,23 @@ describe('what is counted', () => {
         expect(localStorage).toHaveLength(2);
     });
 
+    test('AC-MODE-07: given up, it is a loss, except a free game without guesses', () => {
+        const givenUp = (guesses: string[], date?: string): SavedGame => ({
+            ...won('given up', date),
+            game: { answer: 'LIMÃO', guesses, gaveUp: true },
+        });
+        const records = openRecords(vi.fn());
+        records.count('pt', 'free', won('one'));
+        const before = entry(FREE);
+        records.count('pt', 'free', givenUp([]));
+        expect(entry(FREE)).toEqual(before);
+        records.count('pt', 'free', givenUp(['MILHO']));
+        expect(entry(FREE)).toMatchObject({ last: 'given up', losses: 1, streak: 0 });
+        records.count('pt', 'daily', givenUp([], '2027-01-05'));
+        records.count('pt', 'daily', givenUp(['MILHO'], '2027-01-06'));
+        expect(entry(DAILY)).toEqual({ version: 1, first: '2027-01-05', results: 'XX' });
+    });
+
     test('what another tab counted before is kept', () => {
         const [one, other] = [openRecords(vi.fn()), openRecords(vi.fn())];
         one.count('pt', 'free', won('one'));

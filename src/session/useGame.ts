@@ -54,6 +54,10 @@ export interface GameSession {
     dismissRefusal: () => void;
     /** Another free game, or the daily word of the current date. */
     playAgain: () => void;
+    /** Ends the game as a loss, unless the date has just put another in its place. */
+    giveUp: () => void;
+    /** The daily word on the screen, not finished, is of a date that is no longer the current one. */
+    ofPastDate: boolean;
     /**
      * The seconds until the next daily word, or 0 when there is already another. Null when there
      * is nothing to wait for: in free play, and until the daily game ends.
@@ -185,8 +189,8 @@ export function useGame(): GameSession {
 
     /**
      * Compares the game on the screen with the current date: the first time it is shown, opens the
-     * one saved, or a new one, and later moves a daily board without guesses to the word of today.
-     * Returns whether another game took its place.
+     * one saved, or a new one, and later moves an unfinished daily board without guesses to the
+     * word of today. Returns whether another game took its place.
      */
     const update = useCallback((): boolean => {
         const now = mode.current;
@@ -194,7 +198,11 @@ export function useGame(): GameSession {
         const words = wordsNow();
         const today = dateOf(Date.now());
         const stays =
-            play && (now === 'free' || play.date === today || play.game.guesses.length > 0);
+            play &&
+            (now === 'free' ||
+                play.date === today ||
+                play.game.guesses.length > 0 ||
+                statusOf(play.game) !== 'playing');
         if (!words || stays) {
             show();
             return false;
@@ -204,8 +212,7 @@ export function useGame(): GameSession {
             if (notRead) {
                 setRefused(true);
             }
-            // The daily word has no way to give up.
-            if (saved && canBePlayed(saved.game) && !(now === 'daily' && saved.game.gaveUp)) {
+            if (saved && canBePlayed(saved.game)) {
                 // Its end may have been saved without being counted, also on an earlier date.
                 records.count(language.current, now, saved);
                 if (now === 'free' || saved.date === today) {
@@ -296,6 +303,12 @@ export function useGame(): GameSession {
     const dismissRefusal = useCallback(() => {
         act({ type: 'dismiss' });
     }, [act]);
+    const giveUp = useCallback(() => {
+        // The player gave up the board that is no longer there.
+        if (!update()) {
+            act({ type: 'giveUp' });
+        }
+    }, [act, update]);
     const playAgain = useCallback(() => {
         const words = wordsNow();
         const today = dateOf(Date.now());
@@ -369,6 +382,8 @@ export function useGame(): GameSession {
         press,
         dismissRefusal,
         playAgain,
+        giveUp,
+        ofPastDate: openDate !== null && openDate !== today,
         statistics,
         readStatistics,
         theme,

@@ -95,6 +95,26 @@ describe('a game being played', () => {
     });
 });
 
+describe('AC-MODE-07: giving up', () => {
+    const giveUp = (play: Play) => reduce(play, { type: 'giveUp' });
+
+    test.each(['', 'AUDIO!'])('after "%s", it is lost, and the letters typed leave', (keys) => {
+        const play = press(start(), `${keys}LI!`);
+        const after = giveUp(play);
+        expect(after).toMatchObject({ typed: '', refusal: null, id: play.id });
+        expect(after?.game).toEqual({ ...play.game, gaveUp: true });
+        expect(statusOf(after?.game ?? play.game)).toBe('lost');
+        // Nothing more is accepted.
+        expect(press(after ?? play, 'A!')).toBe(after);
+    });
+
+    test('a finished game stays as it is, and before the words nothing happens', () => {
+        const won = press(start(), 'LIMAO!');
+        expect(giveUp(won)).toBe(won);
+        expect(reduce(null, { type: 'giveUp' })).toBeNull();
+    });
+});
+
 describe('AC-MODE-06: the draw of free play', () => {
     const answers = ['A', 'B', 'C', 'D', 'E'];
 

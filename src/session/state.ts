@@ -21,6 +21,7 @@ export type Action =
     | { type: 'start'; words: Words; saved: SavedGame }
     /** A capital letter, `enter` or `backspace`. */
     | { type: 'press'; key: string }
+    | { type: 'giveUp' }
     | { type: 'dismiss' };
 
 /** Different from every other, also where Math.random is a constant. */
@@ -96,6 +97,9 @@ export function reduce(play: Play | null, action: Action): Play | null {
     }
     if (statusOf(play.game) !== 'playing') {
         return play;
+    }
+    if (action.type === 'giveUp') {
+        return { ...play, game: giveUp(play.game), typed: '', refusal: null };
     }
     switch (action.key) {
         case 'enter':

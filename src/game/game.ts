@@ -43,10 +43,7 @@ export function addGuess(game: Game, guess: string): Game {
     return { ...game, guesses: [...game.guesses, wins ? game.answer : guess.normalize('NFC')] };
 }
 
-/**
- * Ends the game as lost. The caller has checked that the mode allows it. A finished game is
- * returned as it is.
- */
+/** Ends the game as lost. A finished game is returned as it is. */
 export function giveUp(game: Game): Game {
     return statusOf(game) === 'playing' ? { ...game, gaveUp: true } : game;
 }

@@ -19,7 +19,10 @@ export interface Records {
     known: (language: Language, mode: Mode) => Stats | null;
     /** Reads those that the browser saved, unless it has already refused. */
     read: (language: Language, mode: Mode) => void;
-    /** Counts a finished game, once. Any other is ignored. */
+    /**
+     * Counts a finished game, once. Any other is ignored, and so is a free game given up without
+     * a guess.
+     */
     count: (language: Language, mode: Mode, saved: SavedGame) => void;
 }
 
@@ -60,7 +63,9 @@ export function openRecords(onRefused: () => void): Records {
         known: (language, mode) => recordOf(language, mode).stats,
         read,
         count: (language, mode, saved) => {
-            if (statusOf(saved.game) === 'playing') {
+            const { game } = saved;
+            const nothingPlayed = mode === 'free' && game.gaveUp && game.guesses.length === 0;
+            if (statusOf(game) === 'playing' || nothingPlayed) {
                 return;
             }
             // Another tab may have counted it.
