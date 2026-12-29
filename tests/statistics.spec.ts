@@ -574,7 +574,9 @@ test.describe('counted in the step that saves the end', () => {
     }) => {
         await openDaily(page);
         await send(page, 'LIMAO');
-        await free(page).click();
+        // The switch ignores the pointer at first.
+        await free(page).focus();
+        await page.keyboard.press('Enter');
         await put(page, FREE, '{"version":1,"last":"x","wins":[3');
         const other = { version: 1, first: day(1), results: '4---1' };
         await put(page, DAILY, other);

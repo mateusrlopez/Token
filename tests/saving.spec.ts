@@ -555,6 +555,8 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await expect(title(page)).toBeFocused();
         // One notice for both modes, each with its game in memory.
         await nextAnswer(page, 'SABIÁ', 'LIMÃO');
+        // The switch is deaf at first, because the flag has left.
+        await page.waitForTimeout(500);
         await screenKey(page, 'Jogo livre').click();
         await expectBoard(page);
         await send(page, 'SABIA');
@@ -563,6 +565,7 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await again(page).click();
         await send(page, 'MILHO');
         await expectBoard(page, 'MILHO');
+        await page.waitForTimeout(500);
         await screenKey(page, 'Palavra do dia').click();
         await expectBoard(page, 'MILHO', 'LIMÃO');
         await expect(notice(page)).toHaveCount(0);

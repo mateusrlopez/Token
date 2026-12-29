@@ -8,6 +8,9 @@ const ICON_BUTTONS = ['Idioma: PT, português', 'Usar tema escuro', 'Estatístic
 const letterKeys = (page: Page) => page.getByRole('button', { name: LETTERS });
 const track = (page: Page) => page.getByRole('button', { name: 'Palavra do dia' }).locator('..');
 
+/** The mode switch and its flag. */
+const both = (page: Page) => track(page).locator('..');
+
 const scrolls = (page: Page) =>
     page.evaluate(() => {
         const { scrollWidth, scrollHeight, clientWidth, clientHeight } = document.documentElement;
@@ -62,7 +65,7 @@ for (const { width, height, layout, down } of sizes) {
 
             // Inside the page sideways, and nothing over anything else.
             const all = [...board, ...(await boxesOf(page.getByRole('button')))];
-            expect(all).toHaveLength(30 + 28 + 4 + 2);
+            expect(all).toHaveLength(30 + 28 + 4 + 2 + 1);
             for (const [index, a] of all.entries()) {
                 expect(a.x, a.text).toBeGreaterThanOrEqual(0);
                 expect(a.right, a.text).toBeLessThanOrEqual(width);
@@ -78,7 +81,7 @@ for (const { width, height, layout, down } of sizes) {
 
             // The mode switch is under the name on a phone, and beside it on a computer.
             const name = await boxOf(page.getByRole('heading'));
-            const modes = await boxOf(track(page));
+            const modes = await boxOf(both(page));
             expect(modes.y >= name.bottom ? 'phone' : 'computer').toBe(layout);
             expect(modes.width).toBeLessThanOrEqual(layout === 'phone' ? 440 : 368);
             expect(modes.x + modes.width / 2).toBeCloseTo(width / 2, 0);
@@ -257,7 +260,7 @@ test('letters with accents are inside the piece, on the baseline of the others',
 test.describe('labels of the game page', () => {
     test.use({ viewport: { width: 320, height: 568 }, colorScheme: 'light' });
 
-    for (const name of ICON_BUTTONS) {
+    for (const name of [...ICON_BUTTONS, 'Desistir']) {
         test(`${name}: whole, inside the page, and moves nothing`, async ({ page }) => {
             await open(page, './');
             const before = await boxesOf(page.locator('button, [data-state]'));
@@ -292,7 +295,7 @@ test.describe('labels of the game page', () => {
     }) => {
         await open(page, './');
         const reached: string[] = [];
-        for (let press = 0; press < 34; press++) {
+        for (let press = 0; press < 35; press++) {
             await page.keyboard.press('Tab');
             const focused = page.locator(':focus');
             const name = await focused.evaluate((element) => element.ariaLabel);
@@ -305,6 +308,7 @@ test.describe('labels of the game page', () => {
             ...ICON_BUTTONS,
             'Palavra do dia',
             'Jogo livre',
+            'Desistir',
             ...Array.from('QWERTYUIOPASDFGHJKL'),
             'Enviar',
             ...Array.from('ZXCVBNM'),
@@ -349,7 +353,7 @@ for (const { width, height, piece, across, down, keyboard, modes, name, enter } 
         across: 8,
         down: 6,
         keyboard: 359,
-        modes: 351,
+        modes: 303,
         name: 24,
         enter: 13,
     },
@@ -360,7 +364,7 @@ for (const { width, height, piece, across, down, keyboard, modes, name, enter } 
         across: 10,
         down: 10,
         keyboard: 640,
-        modes: 368,
+        modes: 320,
         name: 30,
         enter: 16,
     },
@@ -397,6 +401,9 @@ for (const { width, height, piece, across, down, keyboard, modes, name, enter } 
 
         const track_ = await boxOf(track(page));
         expect([track_.width, track_.height]).toEqual([modes, 44]);
+        const flag = await boxOf(button('Desistir'));
+        expect([flag.x - track_.right, flag.y - track_.y]).toEqual([4, 0]);
+        expect([flag.width, flag.height]).toEqual([44, 44]);
         await expect(button('Palavra do dia')).toHaveCSS('font-size', '15px');
         await expect(page.getByRole('heading')).toHaveCSS('font-size', `${String(name)}px`);
         await expect(button('Q')).toHaveCSS('font-size', '19px');
@@ -421,6 +428,7 @@ test.describe('on a touch screen', () => {
         await page.getByRole('button', { name: 'Como jogar' }).tap();
         // Longer than the 0.4 s after which a pointer would show it.
         await page.waitForTimeout(700);
-        await expect(page.getByText('Como jogar')).toHaveCount(0);
+        await expect(page.getByRole('dialog', { name: 'Como jogar' })).toBeVisible();
+        await expect(page.locator('button > span[aria-hidden]')).toHaveCount(0);
     });
 });
