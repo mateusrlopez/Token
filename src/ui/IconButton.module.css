@@ -8,6 +8,11 @@
     border-radius: 50%;
 }
 
+/* As the keys, while the words load. */
+.button:disabled {
+    opacity: 0.5;
+}
+
 /* Also with touch. Pressed, it has the color of any control. */
 .button[aria-expanded='true'] {
     background: var(--hovered);

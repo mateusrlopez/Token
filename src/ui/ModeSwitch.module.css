@@ -1,5 +1,16 @@
+.both {
+    display: flex;
+    gap: 4px;
+}
+
+.both > button {
+    flex: none;
+}
+
 .track {
     display: flex;
+    flex: 1;
+    min-width: 0;
     height: 44px;
     padding: 4px;
     border-radius: 99px;

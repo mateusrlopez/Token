@@ -8,6 +8,8 @@ import {
     Dialog,
     EndPanel,
     EnterKey,
+    GiveUp,
+    Help,
     Icon,
     IconButton,
     Keyboard,
@@ -66,6 +68,46 @@ const STATISTICS_TEXTS = {
     bar: (guesses: number, games: number) =>
         `${String(guesses)} ${guesses === 1 ? 'tentativa' : 'tentativas'}: ${String(games)}`,
 };
+
+const HELP_TEXTS = {
+    goal: 'Descubra a palavra de cinco letras em até seis tentativas. Digite sem acentos: o jogo os coloca para você.',
+    example: 'MILHO',
+    marks: {
+        correct: { letters: 'IO', text: 'As letras I e O estão no lugar certo.' },
+        misplaced: { letters: 'ML', text: 'M e L existem na palavra, em outro lugar.' },
+        absent: { letters: 'H', text: 'A letra H não está na palavra.' },
+    },
+    rules: [
+        'Só valem palavras da lista. Letras repetidas são marcadas só quantas vezes aparecem na resposta.',
+        'Todo dia há uma palavra nova, à meia-noite de Brasília. No jogo livre, você joga quantas vezes quiser.',
+    ],
+};
+
+const GIVE_UP_TEXTS = {
+    title: 'Desistir desta partida?',
+    loss: 'Ela conta como derrota.',
+    untilNextWord: 'Você só joga de novo quando chegar a próxima palavra.',
+    notCounted: 'Ela não entra nas estatísticas.',
+    keepPlaying: 'Continuar jogando',
+};
+
+const GIVE_UP = [
+    { caption: 'the daily word', mode: 'daily', guessed: true, ofPastDate: false },
+    { caption: 'a past daily word', mode: 'daily', guessed: true, ofPastDate: true },
+    { caption: 'a free game', mode: 'free', guessed: true, ofPastDate: false },
+    { caption: 'a free game with no guess', mode: 'free', guessed: false, ofPastDate: false },
+] as const;
+
+const MODES = [
+    { mode: 'daily', text: 'Palavra do dia' },
+    { mode: 'free', text: 'Jogo livre' },
+] as const;
+
+const FLAGS = [
+    ['Mode switch', undefined],
+    ['Mode switch, with the flag', { name: 'Desistir', onClick: doNothing }],
+    ['Mode switch, loading', { name: 'Desistir', disabled: true, onClick: doNothing }],
+] as const;
 
 /** What each one shows, and the guesses of the game on the screen, when it was won. */
 const STATISTICS = [
@@ -126,6 +168,8 @@ export function StatesPage() {
     const [mode, setMode] = useState<'daily' | 'free'>('daily');
     const [dialogOpen, setDialogOpen] = useState(false);
     const [statistics, setStatistics] = useState<(typeof STATISTICS)[number] | null>(null);
+    const [helpOpen, setHelpOpen] = useState(false);
+    const [givingUp, setGivingUp] = useState<(typeof GIVE_UP)[number] | null>(null);
     const [language, setLanguage] = useState<'pt' | 'en'>('pt');
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -392,16 +436,68 @@ export function StatesPage() {
                 )}
             </Section>
 
-            <Section title="Mode switch">
-                <ModeSwitch
-                    options={[
-                        { mode: 'daily', text: 'Palavra do dia' },
-                        { mode: 'free', text: 'Jogo livre' },
-                    ]}
-                    selected={mode}
-                    onSelect={setMode}
+            <Section title="Help">
+                <Button
+                    kind="secondary"
+                    text="Open the help"
+                    onClick={() => {
+                        setHelpOpen(true);
+                    }}
                 />
+                {helpOpen && (
+                    <Help
+                        title="Como jogar"
+                        closeName="Fechar"
+                        texts={HELP_TEXTS}
+                        onClose={() => {
+                            setHelpOpen(false);
+                        }}
+                    />
+                )}
             </Section>
+
+            <Section title="Giving up">
+                <div className={styles.buttons}>
+                    {GIVE_UP.map((state) => (
+                        <Button
+                            key={state.caption}
+                            kind="secondary"
+                            text={`Give up ${state.caption}`}
+                            onClick={() => {
+                                setGivingUp(state);
+                            }}
+                        />
+                    ))}
+                </div>
+                {givingUp && (
+                    <GiveUp
+                        name="Desistir"
+                        texts={GIVE_UP_TEXTS}
+                        mode={givingUp.mode}
+                        guessed={givingUp.guessed}
+                        ofPastDate={givingUp.ofPastDate}
+                        onGiveUp={() => {
+                            setGivingUp(null);
+                        }}
+                        onClose={() => {
+                            setGivingUp(null);
+                        }}
+                    />
+                )}
+            </Section>
+
+            {FLAGS.map(([title, flag]) => (
+                <Section key={title} title={title}>
+                    <div className={styles.modes}>
+                        <ModeSwitch
+                            options={MODES}
+                            selected={mode}
+                            onSelect={setMode}
+                            flag={flag}
+                        />
+                    </div>
+                </Section>
+            ))}
         </main>
     );
 }

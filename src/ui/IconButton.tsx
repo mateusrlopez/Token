@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import type { PointerEvent, ReactNode, Ref } from 'react';
+import type { ComponentProps, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Control } from './Control';
 import styles from './IconButton.module.css';
 import { lastInputWasKeyboard } from './lastInput';
@@ -49,20 +49,32 @@ function useLasting(active: boolean, button: string): boolean {
     return lasting;
 }
 
-interface IconButtonProps {
+interface IconButtonProps extends Pick<
+    ComponentProps<'button'>,
+    'ref' | 'disabled' | 'onPointerDown'
+> {
     /** For screen readers, and shown in a label. */
     name: string;
-    onClick: () => void;
+    onClick: (event: MouseEvent) => void;
     /** Whether what it opens is open. */
     expanded?: boolean;
     /** The language menu is open: no label shows, and one hidden by it stays so when it closes. */
-    covered?: boolean;
-    ref?: Ref<HTMLButtonElement>;
+    covered?: boolean | undefined;
+    /** The press going on does not count, so it does not show. */
+    ignoresPress?: boolean;
     /** An icon, or up to two letters. */
     children: ReactNode;
 }
 
-export function IconButton({ name, onClick, expanded, covered, ref, children }: IconButtonProps) {
+export function IconButton({
+    name,
+    expanded,
+    covered,
+    ignoresPress = false,
+    disabled = false,
+    children,
+    ...rest
+}: IconButtonProps) {
     const button = useId();
     const [hovered, setHovered] = useState(false);
     const [focused, setFocused] = useState(false);
@@ -72,16 +84,17 @@ export function IconButton({ name, onClick, expanded, covered, ref, children }: 
         setFocused(false);
     }
     // Apart, so that Esc on a hovered button does not hide the label of a later focus.
-    const byPointer = useLasting(hovered, button);
+    const byPointer = useLasting(hovered && !disabled, button);
     const byKeyboard = useLasting(focused, button);
 
     return (
         <Control
+            {...rest}
             className={styles.button}
-            ref={ref}
+            disabled={disabled}
             aria-label={name}
             aria-expanded={expanded}
-            onClick={onClick}
+            data-pressed={ignoresPress ? false : undefined}
             onPointerEnter={(event: PointerEvent) => {
                 setHovered(event.pointerType !== 'touch');
             }}

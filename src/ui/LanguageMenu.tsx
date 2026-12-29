@@ -33,6 +33,15 @@ export function LanguageMenu({
     onChoose,
 }: LanguageMenuProps) {
     const button = useRef<HTMLButtonElement>(null);
+    const wasOpen = useRef(open);
+
+    useLayoutEffect(() => {
+        if (open !== wasOpen.current) {
+            wasOpen.current = open;
+            ignorePresses(open ? button.current : null);
+        }
+    }, [open]);
+
     return (
         <>
             <IconButton
@@ -71,7 +80,6 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
         menu.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({
             preventScroll: true,
         });
-        ignorePresses(button.current);
         return () => {
             // A press gives no control the focus, so it does not give it back either.
             const pressed =
@@ -79,9 +87,8 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
             if (!pressed && before instanceof HTMLElement) {
                 before.focus({ preventScroll: true });
             }
-            ignorePresses();
         };
-    }, [button]);
+    }, []);
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {

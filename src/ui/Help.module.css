@@ -1,0 +1,52 @@
+.help {
+    --piece-size: 44px;
+
+    display: grid;
+    gap: 12px;
+}
+
+.help p {
+    margin: 0;
+    text-wrap: pretty;
+}
+
+.example {
+    display: flex;
+    gap: 6px;
+}
+
+.marks {
+    display: grid;
+    gap: 10px;
+    /* The sentences are apart from the paragraph after them. */
+    margin: 0 0 2px;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+}
+
+.mark {
+    display: grid;
+    /* The sentences begin at the same place in every width. */
+    grid-template-columns: 46px 1fr;
+    gap: 12px;
+    align-items: center;
+    text-wrap: pretty;
+}
+
+@media (max-width: 374px) {
+    .help {
+        gap: 8px;
+        font-size: 14.5px;
+    }
+
+    .marks {
+        gap: 6px;
+        margin: 0;
+        font-size: 14.5px;
+    }
+
+    .piece {
+        --piece-size: 36px;
+    }
+}

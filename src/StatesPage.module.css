@@ -55,6 +55,10 @@
     gap: 8px;
 }
 
+.modes {
+    max-width: 440px;
+}
+
 .messages {
     display: grid;
     gap: 8px;

@@ -6,6 +6,8 @@ import type { GameSession, Language, Mode } from '../session';
 import { Board } from './Board';
 import { Dialog } from './Dialog';
 import { EndPanel } from './EndPanel';
+import { GiveUp } from './GiveUp';
+import { Help } from './Help';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Keyboard } from './Keyboard';
@@ -23,6 +25,9 @@ import { usePhysicalKeyboard } from './usePhysicalKeyboard';
 const MESSAGE_TIME = 2000;
 const PLACES = [0, 1, 2, 3, 4];
 const ROWS = [0, 1, 2, 3, 4, 5];
+
+/** What the player opens over the page, and closes. */
+type Opened = 'statistics' | 'help' | 'giveUp';
 
 const doNothing = () => undefined;
 
@@ -91,16 +96,28 @@ export function GamePage() {
     const closeMenu = useCallback(() => {
         setMenuOpen(false);
     }, []);
-    const [statisticsOpen, setStatisticsOpen] = useState(false);
-    const openStatistics = () => {
+    /** The dialog, and the game that was on the screen. */
+    const [dialog, setDialog] = useState<{ opened: Opened; id: string | null } | null>(null);
+    if (dialog?.opened === 'giveUp' && dialog.id !== id) {
+        // The date put another in its place, which is not the one to give up.
+        setDialog(null);
+    }
+    const openDialog = (which: Opened) => () => {
         // As when the mode switches: it was about the board, which the dialog covers.
         dismissRefusal();
-        game.readStatistics();
-        setStatisticsOpen(true);
+        if (which === 'statistics') {
+            game.readStatistics();
+        }
+        setDialog({ opened: which, id });
     };
-    const opened = menuOpen || statisticsOpen;
+    const closeDialog = useCallback(() => {
+        setDialog(null);
+    }, []);
+    const opened = menuOpen || dialog !== null;
     const motion = useBoardMotion(game, board, opened);
     const { busy } = motion;
+    // The page shows the end only after the reveal and the wave.
+    const playing = answer === null || busy;
     // The notice waits for the reveal, for the wave of a win and for what the player opened.
     const noticeOpen = game.savingRefused && !busy && !opened;
     const covered = noticeOpen || opened;
@@ -176,13 +193,13 @@ export function GamePage() {
                         <IconButton
                             covered={menuOpen}
                             name={texts.actions.statistics}
-                            onClick={openStatistics}>
+                            onClick={openDialog('statistics')}>
                             <Icon name="statistics" />
                         </IconButton>
                         <IconButton
                             covered={menuOpen}
                             name={texts.actions.help}
-                            onClick={doNothing}>
+                            onClick={openDialog('help')}>
                             <Icon name="help" />
                         </IconButton>
                     </>
@@ -195,6 +212,18 @@ export function GamePage() {
                         ]}
                         selected={game.mode}
                         onSelect={chooseMode}
+                        flag={
+                            playing
+                                ? {
+                                      name: texts.actions.giveUp,
+                                      disabled: status === 'loading',
+                                      locked: busy,
+                                      covered: menuOpen,
+                                      board: id,
+                                      onClick: openDialog('giveUp'),
+                                  }
+                                : undefined
+                        }
                     />
                 }
                 message={
@@ -210,7 +239,7 @@ export function GamePage() {
                     />
                 }
                 keyboard={
-                    answer === null || busy ? (
+                    playing ? (
                         <Keyboard
                             marks={motion.keyMarks}
                             texts={texts.keys}
@@ -238,13 +267,13 @@ export function GamePage() {
                                           setReplayed(true);
                                           playAgain();
                                       }
-                                    : openStatistics
+                                    : openDialog('statistics')
                             }
                         />
                     )
                 }
             />
-            {statisticsOpen && (
+            {dialog?.opened === 'statistics' && (
                 <Statistics
                     title={texts.actions.statistics}
                     closeName={texts.close}
@@ -252,9 +281,29 @@ export function GamePage() {
                     slot={texts.statistics.slot[game.mode]}
                     texts={texts.statistics}
                     current={status === 'won' ? guesses.length : null}
-                    onClose={() => {
-                        setStatisticsOpen(false);
+                    onClose={closeDialog}
+                />
+            )}
+            {dialog?.opened === 'help' && (
+                <Help
+                    title={texts.actions.help}
+                    closeName={texts.close}
+                    texts={texts.help}
+                    onClose={closeDialog}
+                />
+            )}
+            {dialog?.opened === 'giveUp' && (
+                <GiveUp
+                    name={texts.actions.giveUp}
+                    texts={texts.giveUp}
+                    mode={game.mode}
+                    guessed={guesses.length > 0}
+                    ofPastDate={game.ofPastDate}
+                    onGiveUp={() => {
+                        game.giveUp();
+                        closeDialog();
                     }}
+                    onClose={closeDialog}
                 />
             )}
             {noticeOpen && (
