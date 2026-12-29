@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Button } from './Button';
 import styles from './EndPanel.module.css';
@@ -19,8 +19,8 @@ interface EndPanelProps {
     covered?: boolean;
     /** The time until the next word, or what takes its place. Only in the daily word. */
     note?: string;
-    /** Without one, its room is empty. */
-    button: string | null;
+    /** One of the other kind, in its place, is another button. */
+    button: { kind: 'main' | 'secondary'; text: string };
     onButton: () => void;
 }
 
@@ -37,24 +37,41 @@ export function EndPanel({
     const heading = useRef<HTMLHeadingElement>(null);
     /** Only once: after another dialog the page and the focus are where they were. */
     const shown = useRef(false);
-    /** The button was not there when the panel appeared, or left it for a while. */
-    const [waited, setWaited] = useState(false);
-    if (button === null && !waited) {
-        setWaited(true);
+    /** What had the focus in the panel when something covered it, which will give it back. */
+    const held = useRef<Element | null>(null);
+    /** The button is not the one that appeared with the panel. */
+    const [first] = useState(button.kind);
+    const [changed, setChanged] = useState(false);
+    if (button.kind !== first && !changed) {
+        setChanged(true);
     }
+    const focusTitle = useCallback(() => {
+        heading.current?.focus({ preventScroll: true });
+    }, []);
 
     // Before the browser draws the panel, so that the page is never seen elsewhere.
     useLayoutEffect(() => {
-        if (!covered && !shown.current) {
+        if (covered) {
+            // The dialog comes later in the page, so it has not taken the focus yet.
+            const focused = document.activeElement;
+            held.current = panel.current?.contains(focused) ? focused : null;
+            return;
+        }
+        if (held.current && !held.current.isConnected) {
+            // The focus has nowhere to return to.
+            focusTitle();
+        }
+        held.current = null;
+        if (!shown.current) {
             shown.current = true;
             if (reason === 'end') {
-                heading.current?.focus({ preventScroll: true });
+                focusTitle();
             }
             if (reason !== 'switch') {
                 panel.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
             }
         }
-    }, [reason, covered]);
+    }, [reason, covered, focusTitle]);
 
     return (
         <div ref={panel} className={styles.panel} data-tight={word && note !== undefined}>
@@ -67,34 +84,47 @@ export function EndPanel({
                 </h2>
                 {note !== undefined && <p className={styles.note}>{note}</p>}
             </div>
-            <div className={styles.place}>
-                {button !== null && (
-                    <PanelButton
-                        text={button}
-                        deafStart={reason === 'end' || waited}
-                        onPress={onButton}
-                    />
-                )}
-            </div>
+            <PanelButton
+                key={button.kind}
+                {...button}
+                deafStart={reason === 'end' || changed}
+                onPress={onButton}
+                onFocusLost={focusTitle}
+            />
         </div>
     );
 }
 
 interface PanelButtonProps {
+    kind: 'main' | 'secondary';
     text: string;
     /** It took the place of what the player was touching, or appeared where nothing was. */
     deafStart: boolean;
     onPress: () => void;
+    /** It leaves with the focus. */
+    onFocusLost: () => void;
 }
 
-function PanelButton({ text, deafStart, onPress }: PanelButtonProps) {
+function PanelButton({ kind, text, deafStart, onPress, onFocusLost }: PanelButtonProps) {
+    const button = useRef<HTMLButtonElement>(null);
     const answers = useDeafStart(deafStart);
     /** Whether the pointer went down on the button when it already answered. */
     const pressed = useRef(false);
 
+    useLayoutEffect(() => {
+        const element = button.current;
+        return () => {
+            // It is still on the page.
+            if (element === document.activeElement) {
+                onFocusLost();
+            }
+        };
+    }, [onFocusLost]);
+
     return (
         <Button
-            kind="main"
+            ref={button}
+            kind={kind}
             text={text}
             onPointerDown={() => {
                 pressed.current = answers();

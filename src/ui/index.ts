@@ -16,4 +16,5 @@ export { Message } from './Message';
 export { ModeSwitch } from './ModeSwitch';
 export { Piece } from './Piece';
 export type { PieceContent } from './Piece';
+export { Statistics } from './Statistics';
 export { useTheme } from './theme';

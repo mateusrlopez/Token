@@ -16,6 +16,7 @@ import {
     Message,
     ModeSwitch,
     Piece,
+    Statistics,
     useTheme,
 } from './ui';
 import type { PieceContent } from './ui';
@@ -56,6 +57,51 @@ const MARKS = {
     O: 'correct',
 } as const;
 
+const STATISTICS_TEXTS = {
+    games: 'Jogos',
+    won: 'Vitórias',
+    streak: 'Sequência',
+    best: 'Melhor sequência',
+    bars: 'Vitórias por número de tentativas',
+    bar: (guesses: number, games: number) =>
+        `${String(guesses)} ${guesses === 1 ? 'tentativa' : 'tentativas'}: ${String(games)}`,
+};
+
+/** What each one shows, and the guesses of the game on the screen, when it was won. */
+const STATISTICS = [
+    {
+        caption: 'after a win',
+        summary: { games: 22, won: 95, streak: 5, best: 12, wins: [0, 2, 6, 8, 4, 1] },
+        current: 4,
+    },
+    {
+        caption: 'with no game',
+        summary: { games: 0, won: 0, streak: 0, best: 0, wins: [0, 0, 0, 0, 0, 0] },
+        current: null,
+    },
+    {
+        caption: 'after the first win',
+        summary: { games: 1, won: 100, streak: 1, best: 1, wins: [0, 0, 0, 1, 0, 0] },
+        current: 4,
+    },
+    {
+        caption: 'after a loss',
+        summary: { games: 22, won: 90, streak: 0, best: 12, wins: [0, 2, 6, 7, 4, 1] },
+        current: null,
+    },
+    {
+        caption: 'with large numbers',
+        summary: {
+            games: 1248,
+            won: 95,
+            streak: 365,
+            best: 412,
+            wins: [12, 148, 402, 389, 187, 48],
+        },
+        current: 4,
+    },
+];
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section aria-label={title}>
@@ -79,6 +125,7 @@ export function StatesPage() {
     const other = theme === 'dark' ? 'light' : 'dark';
     const [mode, setMode] = useState<'daily' | 'free'>('daily');
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [statistics, setStatistics] = useState<(typeof STATISTICS)[number] | null>(null);
     const [language, setLanguage] = useState<'pt' | 'en'>('pt');
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -240,7 +287,7 @@ export function StatesPage() {
                 <EndPanel
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     reason="switch"
-                    button="Jogar de novo"
+                    button={{ kind: 'main', text: 'Jogar de novo' }}
                     onButton={doNothing}
                 />
             </Section>
@@ -250,7 +297,7 @@ export function StatesPage() {
                     title={{ line: 'A palavra era', large: 'LIMÃO' }}
                     word
                     reason="switch"
-                    button="Jogar de novo"
+                    button={{ kind: 'main', text: 'Jogar de novo' }}
                     onButton={doNothing}
                 />
             </Section>
@@ -260,7 +307,7 @@ export function StatesPage() {
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     reason="switch"
                     note="Próxima palavra em 04:12:36"
-                    button={null}
+                    button={{ kind: 'secondary', text: 'Estatísticas' }}
                     onButton={doNothing}
                 />
             </Section>
@@ -271,7 +318,7 @@ export function StatesPage() {
                     word
                     reason="switch"
                     note="Próxima palavra em 04:12:36"
-                    button={null}
+                    button={{ kind: 'secondary', text: 'Estatísticas' }}
                     onButton={doNothing}
                 />
             </Section>
@@ -281,7 +328,7 @@ export function StatesPage() {
                     title={{ line: 'Você acertou em', large: '4 tentativas' }}
                     reason="switch"
                     note="A palavra de hoje já chegou"
-                    button="Jogar agora"
+                    button={{ kind: 'main', text: 'Jogar agora' }}
                     onButton={doNothing}
                 />
             </Section>
@@ -292,7 +339,7 @@ export function StatesPage() {
                     word
                     reason="switch"
                     note="A palavra de hoje já chegou"
-                    button="Jogar agora"
+                    button={{ kind: 'main', text: 'Jogar agora' }}
                     onButton={doNothing}
                 />
             </Section>
@@ -312,6 +359,34 @@ export function StatesPage() {
                         button="Entendi"
                         onClose={() => {
                             setDialogOpen(false);
+                        }}
+                    />
+                )}
+            </Section>
+
+            <Section title="Statistics">
+                <div className={styles.buttons}>
+                    {STATISTICS.map((state) => (
+                        <Button
+                            key={state.caption}
+                            kind="secondary"
+                            text={`Statistics ${state.caption}`}
+                            onClick={() => {
+                                setStatistics(state);
+                            }}
+                        />
+                    ))}
+                </div>
+                {statistics && (
+                    <Statistics
+                        title="Estatísticas"
+                        closeName="Fechar"
+                        slot="Palavra do dia, em português"
+                        texts={STATISTICS_TEXTS}
+                        summary={statistics.summary}
+                        current={statistics.current}
+                        onClose={() => {
+                            setStatistics(null);
                         }}
                     />
                 )}

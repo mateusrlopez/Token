@@ -1,0 +1,87 @@
+.slot {
+    margin: 0 0 10px;
+    color: var(--soft-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 0 14px;
+}
+
+/* The number is above its name, which is read first. */
+.number {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+}
+
+.number dt {
+    color: var(--soft-text);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.number dd {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.bars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+}
+
+/* For screen readers. */
+.spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.guesses {
+    width: 12px;
+}
+
+/* Zero is still a pill, and the largest leaves room for its number. */
+.bar {
+    width: calc(26px + (76% - 26px) * var(--part));
+    height: 16px;
+    border-radius: 99px;
+    background: var(--dot);
+}
+
+.row[aria-current] {
+    font-weight: 800;
+}
+
+.row[aria-current] .bar {
+    background: var(--correct);
+}

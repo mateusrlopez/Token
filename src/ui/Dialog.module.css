@@ -47,9 +47,23 @@
     background: var(--background);
 }
 
+/* The X is as high as its row, which has less room above it. */
+.sheet[data-with-x='true'] {
+    padding-top: 12px;
+}
+
 .contents {
     max-width: 440px;
     margin: 0 auto;
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    /* The lines of the X, and not its 44 px, end with the contents. */
+    margin: 0 -10px 6px 0;
 }
 
 .title {
@@ -73,7 +87,7 @@
 
 :root[data-last-input='keyboard'] .contents button:focus {
     outline: 3px solid var(--text);
-    outline-offset: 2px;
+    outline-offset: var(--outline-offset);
 }
 
 @media (max-width: 374px) {
@@ -93,6 +107,10 @@
         width: 440px;
         padding: 24px;
         border-radius: 24px;
+    }
+
+    .sheet[data-with-x='true'] {
+        padding-top: 16px;
     }
 }
 

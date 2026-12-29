@@ -14,6 +14,7 @@ import { Message } from './Message';
 import { ModeSwitch } from './ModeSwitch';
 import { PageFrame } from './PageFrame';
 import type { PieceContent } from './Piece';
+import { Statistics } from './Statistics';
 import { useChosenTheme, useTheme } from './theme';
 import { useBoardMotion } from './useBoardMotion';
 import type { BoardMotion } from './useBoardMotion';
@@ -53,14 +54,18 @@ function rowsOf(
     });
 }
 
-/** What the end panel says under the result, and its button. */
+/** What the end panel says under the result, and its button: the main one starts another game. */
 function waitOf(texts: Texts, nextWordIn: number | null) {
+    const main = (text: string) => ({ kind: 'main', text }) as const;
     if (nextWordIn === null) {
-        return { button: texts.end.playAgain };
+        return { button: main(texts.end.playAgain) };
     }
     return nextWordIn > 0
-        ? { note: texts.end.nextWord(clockOf(nextWordIn)), button: null }
-        : { note: texts.end.newWord, button: texts.end.playNow };
+        ? {
+              note: texts.end.nextWord(clockOf(nextWordIn)),
+              button: { kind: 'secondary', text: texts.actions.statistics } as const,
+          }
+        : { note: texts.end.newWord, button: main(texts.end.playNow) };
 }
 
 /** The `lang` of the page follows the language on the screen. */
@@ -86,11 +91,18 @@ export function GamePage() {
     const closeMenu = useCallback(() => {
         setMenuOpen(false);
     }, []);
-    const motion = useBoardMotion(game, board, menuOpen);
+    const [statisticsOpen, setStatisticsOpen] = useState(false);
+    const openStatistics = () => {
+        game.readStatistics();
+        setStatisticsOpen(true);
+    };
+    const opened = menuOpen || statisticsOpen;
+    const motion = useBoardMotion(game, board, opened);
     const { busy } = motion;
-    // The notice waits for the reveal, for the wave of a win and for the menu.
-    const noticeOpen = game.savingRefused && !busy && !menuOpen;
-    const covered = noticeOpen || menuOpen;
+    // The notice waits for the reveal, for the wave of a win and for what the player opened.
+    const noticeOpen = game.savingRefused && !busy && !opened;
+    const covered = noticeOpen || opened;
+    const wait = waitOf(texts, nextWordIn);
     usePhysicalKeyboard(status === 'playing' || busy, covered, id, busy ? doNothing : press);
 
     // Only the game that was going on here can end: a saved one opens with its end panel, and so
@@ -162,7 +174,7 @@ export function GamePage() {
                         <IconButton
                             covered={menuOpen}
                             name={texts.actions.statistics}
-                            onClick={doNothing}>
+                            onClick={openStatistics}>
                             <Icon name="statistics" />
                         </IconButton>
                         <IconButton
@@ -217,15 +229,32 @@ export function GamePage() {
                             word={status === 'lost'}
                             reason={playedHere === id ? 'end' : switched ? 'switch' : 'opening'}
                             covered={covered}
-                            {...waitOf(texts, nextWordIn)}
-                            onButton={() => {
-                                setReplayed(true);
-                                playAgain();
-                            }}
+                            {...wait}
+                            onButton={
+                                wait.button.kind === 'main'
+                                    ? () => {
+                                          setReplayed(true);
+                                          playAgain();
+                                      }
+                                    : openStatistics
+                            }
                         />
                     )
                 }
             />
+            {statisticsOpen && (
+                <Statistics
+                    title={texts.actions.statistics}
+                    closeName={texts.close}
+                    summary={game.statistics}
+                    slot={texts.statistics.slot[game.mode]}
+                    texts={texts.statistics}
+                    current={status === 'won' ? guesses.length : null}
+                    onClose={() => {
+                        setStatisticsOpen(false);
+                    }}
+                />
+            )}
             {noticeOpen && (
                 <Dialog
                     title={texts.notSaving.title}
