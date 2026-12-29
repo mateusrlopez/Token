@@ -52,7 +52,7 @@ export const en: Texts = {
     giveUp: {
         title: 'Give up this game?',
         loss: 'It counts as a loss.',
-        nextWord: 'The next daily word comes at midnight\u00a0in\u00a0Brasília.',
+        nextWord: 'The next daily word comes at midnight in Brasília.',
         notCounted: 'It will not count in your statistics.',
         keepPlaying: 'Keep playing',
     },

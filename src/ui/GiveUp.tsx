@@ -24,6 +24,7 @@ export function GiveUp({ name, texts, mode, guessed, ofPastDate, onGiveUp, onClo
         <Dialog
             title={texts.title}
             text={mode === 'free' ? free : daily}
+            balanced={mode === 'daily'}
             other={{ text: name, onClick: onGiveUp }}
             button={texts.keepPlaying}
             onClose={onClose}

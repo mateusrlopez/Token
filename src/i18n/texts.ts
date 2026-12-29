@@ -57,7 +57,6 @@ export interface Texts {
         title: string;
         loss: string;
         /** Only of the daily word, while its date is the current one. */
-        /** Its last words never part, so that no short one is alone in the last line. */
         nextWord: string;
         /** Free play, without guesses. */
         notCounted: string;

@@ -80,6 +80,10 @@
     text-wrap: pretty;
 }
 
+.text[data-balanced='true'] {
+    text-wrap: balance;
+}
+
 /* Each one as wide as its text asks, sharing what is left. Larger text puts them in two lines. */
 .buttons {
     display: flex;

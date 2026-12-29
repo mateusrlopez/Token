@@ -14,6 +14,8 @@ type DialogProps = {
 } & (
     | {
           text: string;
+          /** Its lines have similar widths, so that no short word is alone in the last one. */
+          balanced?: boolean;
           /** The text of its main button, which closes it. */
           button: string;
           /** Another button, before that one. Closing the dialog is up to it. */
@@ -145,7 +147,10 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
                     ) : (
                         <>
                             {heading}
-                            <p id={`${id}text`} className={styles.text}>
+                            <p
+                                id={`${id}text`}
+                                className={styles.text}
+                                data-balanced={contents.balanced}>
                                 {contents.text}
                             </p>
                             <div className={styles.buttons}>

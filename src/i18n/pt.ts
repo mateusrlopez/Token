@@ -53,7 +53,7 @@ export const pt: Texts = {
     giveUp: {
         title: 'Desistir desta partida?',
         loss: 'Ela conta como derrota.',
-        nextWord: 'A próxima palavra do dia chega à meia-\u2060noite\u00a0de\u00a0Brasília.',
+        nextWord: 'A próxima palavra do dia chega à meia-noite de Brasília.',
         notCounted: 'Ela não entra nas estatísticas.',
         keepPlaying: 'Continuar jogando',
     },
