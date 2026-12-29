@@ -80,16 +80,16 @@
     text-wrap: pretty;
 }
 
-/* Each one as wide as its text asks, sharing what is left. */
+/* Each one as wide as its text asks, sharing what is left. Larger text puts them in two lines. */
 .buttons {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
 .buttons > button {
     flex: 1 1 auto;
     width: auto;
-    white-space: nowrap;
 }
 
 /* Only when the last thing the player used was the keyboard: see lastInput. */

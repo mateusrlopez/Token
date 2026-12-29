@@ -22,6 +22,7 @@ export const pt: Texts = {
     end: {
         won: (guesses) => ({ line: 'Você acertou em', large: guessesOf(guesses) }),
         lost: 'A palavra era',
+        gaveUp: 'Você desistiu. A palavra era',
         playAgain: 'Jogar de novo',
         nextWord: (time) => `Próxima palavra em ${time}`,
         newWord: 'A palavra de hoje já chegou',
@@ -52,7 +53,7 @@ export const pt: Texts = {
     giveUp: {
         title: 'Desistir desta partida?',
         loss: 'Ela conta como derrota.',
-        untilNextWord: 'Você só joga de novo quando chegar a próxima palavra.',
+        nextWord: 'A próxima palavra do dia chega à meia-noite\u00a0de\u00a0Brasília.',
         notCounted: 'Ela não entra nas estatísticas.',
         keepPlaying: 'Continuar jogando',
     },

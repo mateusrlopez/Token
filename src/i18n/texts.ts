@@ -19,6 +19,8 @@ export interface Texts {
         won: (attempts: number) => { line: string; large: string };
         /** The line above the answer. */
         lost: string;
+        /** The same, after giving up. */
+        gaveUp: string;
         playAgain: string;
         /** Under the end of a daily game: the time in hours, minutes and seconds. */
         nextWord: (time: string) => string;
@@ -55,7 +57,8 @@ export interface Texts {
         title: string;
         loss: string;
         /** Only of the daily word, while its date is the current one. */
-        untilNextWord: string;
+        /** With no-break spaces at the end, for no last line with a short word alone. */
+        nextWord: string;
         /** Free play, without guesses. */
         notCounted: string;
         keepPlaying: string;

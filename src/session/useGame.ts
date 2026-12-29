@@ -47,6 +47,8 @@ export interface GameSession {
     keyMarks: Readonly<Partial<Record<string, Mark>>>;
     /** Null until the game ends. */
     answer: string | null;
+    /** The player ended it as a loss. */
+    gaveUp: boolean;
     /** Why the last guess was refused, until it is dismissed or a guess is accepted. */
     refusal: Refusal | null;
     /** Receives a capital letter, `enter` or `backspace`. Ignored out of a game. */
@@ -399,6 +401,7 @@ export function useGame(): GameSession {
             typed: '',
             keyMarks: {},
             answer: null,
+            gaveUp: false,
             refusal: null,
             ...always,
         };
@@ -419,6 +422,7 @@ export function useGame(): GameSession {
         typed,
         keyMarks: bestMarks(game),
         answer: status === 'playing' ? null : game.answer,
+        gaveUp: game.gaveUp,
         refusal,
         ...always,
     };

@@ -258,7 +258,10 @@ export function GamePage() {
                             title={
                                 status === 'won'
                                     ? texts.end.won(guesses.length)
-                                    : { line: texts.end.lost, large: answer }
+                                    : {
+                                          line: game.gaveUp ? texts.end.gaveUp : texts.end.lost,
+                                          large: answer,
+                                      }
                             }
                             word={status === 'lost'}
                             reason={playedHere === id ? 'end' : switched ? 'switch' : 'opening'}

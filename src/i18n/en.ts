@@ -21,6 +21,7 @@ export const en: Texts = {
     end: {
         won: (guesses) => ({ line: 'You got it in', large: guessesOf(guesses) }),
         lost: 'The word was',
+        gaveUp: 'You gave up. The word was',
         playAgain: 'Play again',
         nextWord: (time) => `Next word in ${time}`,
         newWord: "Today's word is here",
@@ -51,7 +52,7 @@ export const en: Texts = {
     giveUp: {
         title: 'Give up this game?',
         loss: 'It counts as a loss.',
-        untilNextWord: 'You can play again when the next word comes.',
+        nextWord: 'The next daily word comes at midnight\u00a0in\u00a0Brasília.',
         notCounted: 'It will not count in your statistics.',
         keepPlaying: 'Keep playing',
     },

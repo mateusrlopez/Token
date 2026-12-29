@@ -1002,7 +1002,7 @@ test.describe('AC-DATA-04: a saved daily game that is not accepted', () => {
         await put(page, DAILY, { version: 1, id: 'one', date: TODAY, game });
         await reload(page);
         await expectBoard(page, 'ÁUDIO');
-        await expect(title(page)).toHaveText('A palavra era LIMÃO');
+        await expect(title(page)).toHaveText('Você desistiu. A palavra era LIMÃO');
         await expect(note(page)).toContainText('Próxima palavra em');
         expect(await entry(page, DAILY)).toMatchObject({ id: 'one', game });
     });
