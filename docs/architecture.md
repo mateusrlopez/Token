@@ -55,12 +55,14 @@ What the check does not see is left to review:
 
 ## Saved data
 
-In `localStorage`, in JSON. For each slot, one entry with the current game and another with the statistics. One more for the choices (language, theme, last mode, help already seen). Each has a version number. So far there are five:
+In `localStorage`, in JSON. For each slot, one entry with the current game and another with the statistics. One more for the choices (language, theme, last mode, help already seen). Each has a version number:
 
 | Entry | Content |
 |---|---|
 | `token.game.free.pt`, `token.game.free.en` | `{ version: 1, id, game }`, saved when the game starts and at each accepted guess |
 | `token.game.daily.pt`, `token.game.daily.en` | `{ version: 1, id, date, game }`, saved in the same moments. The date is the one in Brasília, as `2027-01-05` |
+| `token.stats.free.pt`, `token.stats.free.en` | `{ version: 1, last, wins, losses, streak, best }`. `last` is the identifier of the last game counted, and `wins` has six numbers, by number of guesses. Valid: a `last` that is not empty, whole numbers from 0 up, and `streak` ≤ `best` ≤ all the wins |
+| `token.stats.daily.pt`, `token.stats.daily.en` | `{ version: 1, first, results }`. `first` is a date, and `results` has one character for each date from it on: `1` to `6` for a win, `X` for a loss, `-` for none. Valid: at least one result, no other character, and no `-` at either end. A date before `first` is added at the beginning |
 | `token.choices` | `{ version: 1, language, theme, mode }`, each one only after the player chooses it. `language` is `pt` or `en`, and `mode` is `daily` or `free`. One that is not valid counts as absent, and the others are kept |
 
 A saved game is checked in two steps. `storage` checks the entry: JSON, version, types, words in capitals and NFC, and a date that exists. `session` plays the game again with the rules, giving up included, and refuses it when they throw or give a different game, or when a daily game was given up. A daily game of today goes on with its own answer, even when the list has another. A refused entry counts as absent, and a new game takes its place. Saving is refused when reading or writing throws.
@@ -78,7 +80,7 @@ The entry of a game holds its identifier, its date (daily only) and, beside them
 | Accepted words, without counting accents | 8,896 (Portuguese) and 6,506 (English), measured |
 | List of one language, compressed (gzip) | up to 25,000 bytes, checked by `npm run check:unit`. Measured: 24,253 (Portuguese) and 17,907 (English). In Portuguese there is room for about 200 more words |
 | First load, compressed (gzip), with one language | up to 200 KB (200,000 bytes, checked by `npm run check:size`): React 69, fonts 67, list 25, and 39 for the code and styles of the game |
-| Saved data | under 20 KB in total, far below what browsers allow. Daily results take less than 1 KB a year for both languages |
+| Saved data | under 20 KB in total, far below what browsers allow. Daily results take less than 1 KB a year for both languages. A daily game finished with the clock of the device decades away fills the years between, about 20 KB for 1970, and is accepted |
 | Reveal of a guess | up to 2 seconds, and typing the next guess is accepted as soon as it ends |
 
 ## Styles
