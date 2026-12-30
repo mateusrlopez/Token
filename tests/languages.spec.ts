@@ -443,6 +443,35 @@ test.describe('a list that takes long', () => {
         await ready(page);
         expect(await entry(page, CHOICES)).toEqual({ version: 1, language: 'pt' });
     });
+
+    test('it arrives with a finished game, and the wider switch ignores presses for 500 ms', async ({
+        page,
+    }) => {
+        const english = await hold(page, 'en');
+        await openDaily(page);
+        const game = { answer: IN_ENGLISH, guesses: [IN_ENGLISH], gaveUp: false };
+        await put(page, ENTRIES.en.daily, { version: 1, id: 'one', date: TODAY, game });
+        await stopAt(page, '18:00:00');
+        await chooseNow(page, 'English');
+        await expect(screenKey(page, 'Give up')).toBeDisabled();
+        const { width } = await boxOf(free(page));
+        // The menu that closed no longer ignores anything.
+        await later(page);
+        english.arrive();
+        await expect(panel(page)).toBeVisible();
+        await expect(screenKey(page, 'Give up')).toHaveCount(0);
+        expect((await boxOf(free(page))).width).toBeGreaterThan(width);
+
+        for (const time of [0, 400]) {
+            await page.clock.runFor(time);
+            await free(page).click();
+            await page.waitForTimeout(50);
+            await expect(daily(page)).toHaveAttribute('aria-pressed', 'true');
+        }
+        await page.clock.runFor(100);
+        await free(page).click();
+        await expect(free(page)).toHaveAttribute('aria-pressed', 'true');
+    });
 });
 
 test.describe('a list that fails', () => {

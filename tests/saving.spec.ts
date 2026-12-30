@@ -534,6 +534,39 @@ test.describe('AC-PREF-03 and AC-PREF-04: the theme', () => {
 });
 
 test.describe('AC-DATA-03: the browser refuses to save', () => {
+    for (const [mode, openIt] of [
+        ['free', openGame],
+        ['daily', openDaily],
+    ] as const) {
+        test(`a ${mode} game going on is only read as the page opens: no notice`, async ({
+            page,
+        }) => {
+            await openIt(page);
+            await send(page, 'MILHO');
+            await page.addInitScript(() => {
+                const written: string[] = [];
+                Object.assign(window, { written });
+                Storage.prototype.setItem = (name) => {
+                    written.push(name);
+                    throw new DOMException('Full', 'QuotaExceededError');
+                };
+            });
+            const written = () =>
+                page.evaluate(() => (window as unknown as { written: string[] }).written);
+            await reload(page);
+            await ready(page);
+            await expectBoard(page, 'MILHO');
+            await page.waitForTimeout(100);
+            await expect(notice(page)).toHaveCount(0);
+            expect(await written()).toEqual([]);
+
+            // The browser does refuse: the next guess is written.
+            await send(page, 'AUDIO');
+            await expect(notice(page)).toBeVisible();
+            expect(await written()).toEqual([`token.game.${mode}.pt`]);
+        });
+    }
+
     test('even to read: one notice, and the game can be played to the end', async ({ page }) => {
         const errors = errorsOf(page);
         await refuseAll(page);
