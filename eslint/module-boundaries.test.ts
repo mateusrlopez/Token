@@ -321,6 +321,15 @@ describe('the page of the game and the store', () => {
         }
     );
 
+    test('what follows the path of a file does not hide which one it is', () => {
+        for (const query of ['?raw', '#a']) {
+            expect(problems(PAGE, `import a from '${STORES}/useGame.ts${query}'`)).toEqual([]);
+            expect(problems(PAGE, `import a from '${STORES}/gameSession.ts${query}'`)).toEqual([
+                'onlyTypes',
+            ]);
+        }
+    });
+
     test('the store goes on using its own files', () => {
         expect(problems(`${F}/session/stores/a.ts`, `import { g } from './games'`)).toEqual([]);
     });
