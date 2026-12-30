@@ -53,7 +53,7 @@ A part may use itself. What is not here is refused. "Shared" is the three folder
 |---|---|
 | `game/model`, `daily/model`, `i18n/model` | nothing |
 | `stats/model` | types of `game/model` |
-| `words/model` | the plain form, `game/model/plain.ts`, and `words/assets` |
+| `words/model` | `game/model/plain.ts`, and `words/assets` |
 | `storage/model` | types of `game/model` and `stats/model` |
 | `session/model` | `game/model`, types of `storage/model` and `words/model` |
 | `session/stores` | every `model` |
@@ -66,22 +66,22 @@ A part may use itself. What is not here is refused. "Shared" is the three folder
 | `shared/components` | `shared/hooks`, `shared/utils` |
 | `shared/utils` | `shared/hooks` |
 | `shared/hooks` | nothing |
-| `app/pages` | shared, `i18n/model`, every part of `session`, the components of `game` and `stats`, types of `game/model` |
-| `app/states` | shared, `app/styles`, the components of `game`, `stats` and `session`, `session/hooks` |
+| `app/pages` | shared, `i18n/model`, every part of `session` but `session/stores`, of which only `useGame.ts` and the types of `gameSession.ts`, the components of `game` and `stats`, types of `game/model` |
+| `app/states` | shared, `app/styles`, `i18n/model`, the components of `game`, `stats` and `session`, `session/hooks` |
 | `app`, the files right in it | `app/pages`, `app/styles` |
-| `tools/words` | the plain form, `game/model/plain.ts` |
+| `tools/words` | `game/model/plain.ts` |
 | `tools/webkit` | nothing |
 
 So, apart from types, only `session/stores` reaches what is saved, the words, the date and the counting, and only the page of the game may use it.
 
-`npm run check:boundaries` fails when a part uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds this table, so both change together. A new part, or a new line of what one may use, is approved by the user, as any change in the architecture (decided on 2026-12-30, in place of the freeze of 2026-12-28). Code in a folder that is not in the table is refused, also in `words/assets` and `app/styles`, which hold none. Test files are exempt, so no other file may import them. No `model` may use React. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else. A file or folder that could be loaded in its place (`plain.mts`, `plain/`) is refused.
+`npm run check:boundaries` fails when a part uses one it may not. Its rule, `eslint/module-boundaries.ts`, reads this table in `eslint/may-use.ts`, so both change together. A new part, or a new line of what one may use, is approved by the user, as any change in the architecture (decided on 2026-12-30, in place of the freeze of 2026-12-28). Code in a folder that is not in the table is refused, also in `words/assets` and `app/styles`, which hold none. Test files are exempt, so no other file may import them. No `model` may use React. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `plain.ts` has the plain form and the check of the five letters. It imports no file and no package, not even types, so whoever uses it gets nothing else. A file or folder that could be loaded in place of one that the table names (`plain.mts`, `useGame/`) is refused.
 
 What the check does not see is left to review:
 
 - Scripts inside `index.html`
 - Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, `import.meta.resolve`, `/// <reference>`, `declare module`, a `file://` address and a `#` alias of `package.json`
 - Code inside a folder named `node_modules`, which ESLint skips
-- What the page takes from `session/stores`: it needs only `useGame`, and the types of `gameSession.ts`
+- What `useGame.ts` exports again from the other files of `session/stores`, because the rule reads paths and not names
 - The use of the browser or of the clock in the pure rules (`game`, `stats`, `daily`)
 - Styles, fonts and tests out of place, because the check reads only code, and tests are exempt
 
@@ -184,7 +184,7 @@ Whole-game tests run in Chromium, Firefox and WebKit (the engine of Safari), in 
 
 Vite builds, npm installs, ESLint and Prettier check, typescript-eslint and eslint-plugin-react-hooks included, and GitHub Actions runs everything on each pull request. TypeScript stays on version 6.0 while typescript-eslint does not accept 7 (checked on 2026-12-27). The tools named in this document are approved dependencies, with these support packages, used only in development (approved on 2026-12-27): `@vitejs/plugin-react`, `jsdom`, `@testing-library/dom`, `@types/react`, `@types/react-dom`, `@types/node`, `@eslint/js` and `globals`. Any other needs the user.
 
-**Limits of the code.** `npm run check:code` refuses in `src/`, apart from the tests, what is over these limits (approved on 2026-12-30). Why these: [ADR 0005](adr/0005-code-guards.md).
+**Limits of the code.** `npm run check:code` refuses in `src/`, `tools/` and `eslint/`, apart from the tests, what is over these limits (approved on 2026-12-30). Why these: [ADR 0005](adr/0005-code-guards.md).
 
 | Limit | Value |
 |---|---|
@@ -194,4 +194,10 @@ Vite builds, npm installs, ESLint and Prettier check, typescript-eslint and esli
 | `max-depth` | 3 |
 | `max-params` | 4 |
 
-The same code follows the recommended rules of two more development dependencies, approved on the same day: `eslint-plugin-sonarjs` and `eslint-plugin-react-you-might-not-need-an-effect`. It writes nothing to the console and has no type assertion that TypeScript cannot check. In all of `src/`, tests included, no comment turns a rule off. The two rules that are off have the reason beside them, in `eslint.config.js`.
+The same code follows the recommended rules of `eslint-plugin-sonarjs`, and has no type assertion that TypeScript cannot check. `src/` also follows those of `eslint-plugin-react-you-might-not-need-an-effect`, and writes nothing to the console. The unit tests follow the recommended rules of `@vitest/eslint-plugin`, and the page tests those of `eslint-plugin-playwright`: no test without an `expect`, and none left alone with `.only`. Every rule is an error, and no comment turns one off anywhere. Those that are off have the reason beside them, in `eslint.config.js`.
+
+**Unused and copied code.** `npm run check:unused` runs knip: no file, export or dependency that nothing uses. What only a test uses counts as used. `npm run check:copies` runs jscpd on the `ts`, `tsx` and `css` of `src/`, `tools/` and `eslint/`, without the tests, and refuses a copy of 50 tokens or more. Its `boundaries` also refuse code of a `model/` that appears out of its folder, copied or with other names. That adds to the limits between modules, which see who imports and not who copies. A path there that matches no file protects nothing, and jscpd only warns.
+
+**Mistakes that no test notices.** `npm run check:mutation` runs Stryker by hand: it puts one mistake at a time in `game/model`, `stats/model`, `daily/model` and `storage/model`, and lists those with which the unit tests still pass. It has no minimum. Its files are in `.stryker/`, ignored by Git and by the other checks, and the next run tries only what changed.
+
+These development dependencies were approved on 2026-12-30: the plugins of ESLint above, `knip`, `jscpd`, `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`.

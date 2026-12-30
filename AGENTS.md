@@ -14,7 +14,7 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 
 - **Coordinator:** writes documents and specs, starts agents, brings decisions to the user. Writes no product code.
 - **Implementer:** one slice, in its own worktree, only in the modules of its spec.
-- **Reviewer:** another agent, with a clean context. Verifies by running and breaking. Reports, never fixes.
+- **Reviewer:** another agent, with a clean context. Verifies by running and breaking. Reports, never fixes. When the slice changes the `model/` of `game`, `stats`, `daily` or `storage`, runs `check:mutation` and reports what survives.
 
 **Agents:** since 2026-12-27 the coordinator may start readers of documents, implementers and reviewers without asking, when the process calls for them, and tells the user. One at a time for each slice. Implementers only after the user approved the plan. Any other kind: ask first.
 
@@ -48,17 +48,20 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 |---|---|
 | `npm run dev` | Opens the game for development |
 | `npm run check` | Every check below, in order, stopping at the first failure. CI runs the same checks in parts, at the same time |
-| `npm run check:fast` | The checks without a browser: format, code, boundaries and unit tests. A new one goes here, and CI runs it too |
+| `npm run check:fast` | The checks without a browser: format, code, boundaries, unused code, copies and unit tests. A new one goes here, and CI runs it too |
 | `npm run words` | Builds the word lists from their sources. By hand, not in CI |
 | `npm run format` | Formats the code |
 | `npm run check:format` | Prettier, without changing files |
 | `npm run check:code` | ESLint and TypeScript |
 | `npm run check:boundaries` | What each folder of a module may use, and that no code is out of them |
+| `npm run check:unused` | knip: files, exports and dependencies that nothing uses |
+| `npm run check:copies` | jscpd: copied code, and the rules of a domain copied out of their `model/` |
 | `npm run check:unit` | Vitest |
 | `npm run build` | Builds into `dist/` |
 | `npm run check:page` | Playwright and axe, on a new build served under a subpath |
 | `npm run check:size` | Size of the first load, on a new build |
 | `npm run check:webkit` | The page tests in WebKit, the engine of Safari, on a new build, inside the Docker image of Playwright. Needs Docker on Linux, because it uses the `node_modules` of the machine, and is not part of `check`. One file: `npm run check:webkit -- tests/motion.spec.ts` |
+| `npm run check:mutation` | Stryker: the mistakes in the `model/` of `game`, `stats`, `daily` and `storage` that no unit test notices. By hand, and not part of `check`. It uses the whole machine, so never at the same time as the page tests |
 
 WebKit runs in CI. Run `check:webkit` before the first push of a slice that changes a page, and in its review. Where WebKit starts without Docker, `npx playwright install webkit` and then `WEBKIT=1 npm run check:page` do the same. `check:page` and `check:size` use ports 4319 (the build) and 4320 (the development server, for the page with every state, `states.html`), so only one of them runs at a time on a machine. Stop `npm run dev` before them: Vite accepts one development server for each copy of the project.
 
