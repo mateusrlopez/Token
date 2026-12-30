@@ -48,6 +48,7 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 |---|---|
 | `npm run dev` | Opens the game for development |
 | `npm run check` | Every check below, in order, stopping at the first failure. CI runs the same checks in parts, at the same time |
+| `npm run check:fast` | The checks without a browser: format, code, boundaries and unit tests. A new one goes here, and CI runs it too |
 | `npm run words` | Builds the word lists from their sources. By hand, not in CI |
 | `npm run format` | Formats the code |
 | `npm run check:format` | Prettier, without changing files |
@@ -66,6 +67,7 @@ WebKit runs in CI. Run `check:webkit` before the first push of a slice that chan
 - Everything in the repository is in English, except the texts of the game in Portuguese and the controls of `docs/design/reference-screens.html`. Conversation with the user is in Portuguese
 - Branches: `slice/NN-name`, and `docs/name` for changes only in documents
 - Tests cite the ID of the criterion they verify
+- Before writing a test that guards a configuration, try to change the configuration so that the mistake cannot happen. If the test is still needed, the PR says why (approved on 2026-12-30)
 - Never send or log data about the player
 
 ## Done

@@ -8,7 +8,10 @@ on:
 permissions:
     contents: read
 
-# The checks of `npm run check`, in parts that run at the same time. ci.test.ts fails when one is missing.
+# The checks of `npm run check`, in parts that run at the same time. A new check without a browser
+# goes in `check:fast`, which both run. Nothing warns when one of these is missing here: a new browser
+# of playwright.config.ts, in the matrix; any other new check, in a job; a new job, in the needs of
+# `check`.
 jobs:
     code:
         runs-on: ubuntu-latest
@@ -20,10 +23,7 @@ jobs:
                   node-version-file: package.json
                   cache: npm
             - run: npm ci
-            - run: npm run check:format
-            - run: npm run check:code
-            - run: npm run check:boundaries
-            - run: npm run check:unit
+            - run: npm run check:fast
 
     page:
         strategy:
