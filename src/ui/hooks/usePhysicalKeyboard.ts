@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { letterOf } from '../session';
+import { letterOf } from '../../session';
 
 const buttonOf = (target: EventTarget | null) =>
     target instanceof Element ? target.closest('button') : null;

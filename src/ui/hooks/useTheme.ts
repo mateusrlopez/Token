@@ -1,5 +1,5 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
-import type { Theme } from '../session';
+import type { Theme } from '../../session';
 
 const systemIsDark = () => window.matchMedia('(prefers-color-scheme: dark)');
 

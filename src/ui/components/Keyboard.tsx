@@ -1,7 +1,7 @@
-import type { Mark } from '../game';
+import type { Mark } from '../../game';
 import { BackspaceKey, EnterKey, LetterKey } from './Key';
 import styles from './Keyboard.module.css';
-import { useKeyPresses } from './useKeyPresses';
+import { useKeyPresses } from '../hooks/useKeyPresses';
 
 interface KeyboardProps {
     /** The mark of each letter already used, by its capital letter. */

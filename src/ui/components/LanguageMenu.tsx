@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
-import { LANGUAGES } from '../i18n';
-import type { Language } from '../session';
+import { LANGUAGES } from '../../i18n';
+import type { Language } from '../../session';
 import { Control } from './Control';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import styles from './LanguageMenu.module.css';
-import { ignorePresses } from './ignorePresses';
-import './lastInput';
+import { ignorePresses } from '../utils/ignorePresses';
+import '../utils/lastInput';
 
 interface LanguageMenuProps {
     current: Language;

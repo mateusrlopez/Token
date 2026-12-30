@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import type { Texts } from '../i18n';
-import type { GameSession } from '../session';
+import type { Texts } from '../../i18n';
+import type { GameSession } from '../../session';
 import { Dialog } from './Dialog';
 import styles from './Statistics.module.css';
 

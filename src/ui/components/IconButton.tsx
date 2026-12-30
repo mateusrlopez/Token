@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { ComponentProps, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Control } from './Control';
 import styles from './IconButton.module.css';
-import { lastInputWasKeyboard } from './lastInput';
+import { lastInputWasKeyboard } from '../utils/lastInput';
 
 const DELAY = 400;
 

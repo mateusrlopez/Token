@@ -1,5 +1,5 @@
-import { TEXTS } from '../i18n';
-import type { GameSession } from '../session';
+import { TEXTS } from '../../i18n';
+import type { GameSession } from '../../session';
 
 const SYMBOLS = { correct: '🟢', misplaced: '🟡', absent: '⚫' } as const;
 

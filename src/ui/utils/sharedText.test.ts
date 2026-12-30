@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addGuess, giveUp, marksOf, startGame, statusOf } from '../game';
+import { addGuess, giveUp, marksOf, startGame, statusOf } from '../../game';
 import { sharedText } from './sharedText';
 
 const LOSS = ['ÁUDIO', 'MILHO', 'LIMPO', 'LENÇO', 'LINHO', 'LIMBO'];

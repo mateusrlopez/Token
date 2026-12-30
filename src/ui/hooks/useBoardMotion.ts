@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import type { GameSession } from '../session';
+import type { GameSession } from '../../session';
 import {
     HOP,
     SHAKE,
@@ -13,7 +13,7 @@ import {
     move,
     over,
     useReducedMotion,
-} from './motion';
+} from '../utils/motion';
 
 type Marks = GameSession['keyMarks'];
 

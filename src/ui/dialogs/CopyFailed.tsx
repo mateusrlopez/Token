@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import type { Texts } from '../i18n';
+import type { Texts } from '../../i18n';
 import styles from './CopyFailed.module.css';
 import { Dialog } from './Dialog';
 

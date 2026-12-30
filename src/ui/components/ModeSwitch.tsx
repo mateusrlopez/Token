@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react';
 import { Control } from './Control';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
-import { ignorePresses } from './ignorePresses';
+import { ignorePresses } from '../utils/ignorePresses';
 import styles from './ModeSwitch.module.css';
 
 interface FlagProps {

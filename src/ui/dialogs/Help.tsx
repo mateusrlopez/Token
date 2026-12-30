@@ -1,7 +1,7 @@
-import type { Texts } from '../i18n';
+import type { Texts } from '../../i18n';
 import { Dialog } from './Dialog';
 import styles from './Help.module.css';
-import { Piece } from './Piece';
+import { Piece } from '../components/Piece';
 
 const MARKS = ['correct', 'misplaced', 'absent'] as const;
 

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { Button, EndPanel, IconButton, Keyboard, Message, ModeSwitch } from '.';
+import { Button, EndPanel, IconButton, Keyboard, Message, ModeSwitch } from '..';
 
 /** Lets the time pass, with the clock of the tests. */
 function wait(time: number) {

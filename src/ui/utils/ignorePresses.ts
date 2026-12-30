@@ -1,4 +1,4 @@
-import { DEAF_FOR } from './useDeafStart';
+import { DEAF_FOR } from '../hooks/useDeafStart';
 
 /** Until when the whole page ignores presses, and until when each place that does it alone. */
 let pageFrom = 0;

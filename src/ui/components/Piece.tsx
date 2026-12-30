@@ -1,4 +1,4 @@
-import type { Mark } from '../game';
+import type { Mark } from '../../game';
 import styles from './Piece.module.css';
 
 export type PieceContent =

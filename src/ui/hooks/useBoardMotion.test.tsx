@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Mark } from '../game';
+import type { Mark } from '../../game';
 import { useBoardMotion } from './useBoardMotion';
 
 type Game = Parameters<typeof useBoardMotion>[0];

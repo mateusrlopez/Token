@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Button } from './Button';
 import styles from './EndPanel.module.css';
-import { useDeafStart } from './useDeafStart';
+import { useDeafStart } from '../hooks/useDeafStart';
 
 interface PanelButtonOf {
     kind: 'main' | 'secondary';

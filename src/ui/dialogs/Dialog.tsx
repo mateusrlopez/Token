@@ -1,12 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
-import { Button } from './Button';
+import { Button } from '../components/Button';
 import styles from './Dialog.module.css';
-import { Icon } from './Icon';
-import { IconButton } from './IconButton';
-import { ignorePresses } from './ignorePresses';
-import { onEveryPress } from './lastInput';
-import { useDeafStart } from './useDeafStart';
+import { Icon } from '../components/Icon';
+import { IconButton } from '../components/IconButton';
+import { ignorePresses } from '../utils/ignorePresses';
+import { onEveryPress } from '../utils/lastInput';
+import { useDeafStart } from '../hooks/useDeafStart';
 
 type DialogProps = {
     title: string;

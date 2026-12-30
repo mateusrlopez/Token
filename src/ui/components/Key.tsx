@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import type { Mark } from '../game';
+import type { Mark } from '../../game';
 import { Control } from './Control';
 import { Icon } from './Icon';
 import styles from './Key.module.css';

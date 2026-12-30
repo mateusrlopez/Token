@@ -1,5 +1,5 @@
-import type { Texts } from '../i18n';
-import type { Mode } from '../session';
+import type { Texts } from '../../i18n';
+import type { Mode } from '../../session';
 import { Dialog } from './Dialog';
 
 interface GiveUpProps {
