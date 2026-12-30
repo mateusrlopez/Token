@@ -104,6 +104,21 @@ async function styleOf(locator: Locator, pseudo?: string) {
     };
 }
 
+/** The focus outline of a control, `offset` px away from it. */
+async function expectFocusOutline(control: Locator, offset: number, color: Color) {
+    const outline = await control.evaluate((element) => {
+        const { outlineColor, outlineOffset, outlineStyle, outlineWidth } =
+            getComputedStyle(element);
+        return { outlineColor, outlineOffset, outlineStyle, outlineWidth };
+    });
+    expect(outline).toMatchObject({
+        outlineStyle: 'solid',
+        outlineWidth: '3px',
+        outlineOffset: `${String(offset)}px`,
+    });
+    expectColor(parse(outline.outlineColor), color, 'focus');
+}
+
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const piece = (page: Page, state: string) =>
     region(page, 'Pieces').locator(`[data-state="${state}"]:not([data-current])`);
@@ -436,20 +451,47 @@ for (const theme of ['dark', 'light'] as const) {
                 await expect(control).not.toBeFocused();
                 await page.keyboard.press('Tab');
                 await expect(control).toBeFocused();
-
-                const outline = await control.evaluate((element) => {
-                    const { outlineColor, outlineOffset, outlineStyle, outlineWidth } =
-                        getComputedStyle(element);
-                    return { outlineColor, outlineOffset, outlineStyle, outlineWidth };
-                });
-                expect(outline).toMatchObject({
-                    outlineStyle: 'solid',
-                    outlineWidth: '3px',
-                    outlineOffset: `${String(offset)}px`,
-                });
-                expectColor(parse(outline.outlineColor), role('text'), 'focus');
+                await expectFocusOutline(control, offset, role('text'));
             });
         }
+
+        test('the track of the mode switch', async ({ page }) => {
+            const track = await styleOf(mode(page, 'Jogo livre').locator('..'));
+            expectColor(track.background, role('sunken'), 'track');
+        });
+
+        test('the language menu: its border, its focus and its options hovered', async ({
+            page,
+        }) => {
+            await button(page, 'Language menu: pt').focus();
+            await page.keyboard.press('Enter');
+            const menu = page.getByRole('group', { name: 'Language', exact: true });
+            const border = await styleOf(menu);
+            expectColor(border.border, role('text'), 'border');
+            expect(border.borderWidth).toBe(2);
+
+            const current = menu.getByRole('button', { name: 'Português' });
+            await expect(current).toBeFocused();
+            await expectFocusOutline(current, 2, role('text'));
+
+            for (const [name, surface, mixed] of [
+                ['Português', 'piece', 'background'],
+                ['English', 'background', 'text'],
+            ] as const) {
+                const option = menu.getByRole('button', { name });
+                await option.hover();
+                const { background } = await styleOf(option);
+                expectColor(background, mix(role(surface), role(mixed), 0.08), name);
+            }
+        });
+
+        test('the focus in a dialog opened with the keyboard', async ({ page }) => {
+            await button(page, 'Open the dialog').focus();
+            await page.keyboard.press('Enter');
+            const main = page.getByRole('dialog').getByRole('button', { name: 'Entendi' });
+            await expect(main).toBeFocused();
+            await expectFocusOutline(main, 2, role('text'));
+        });
 
         test('contrast of text, letters and borders (rule 3)', async ({ page }) => {
             const background = (await styleOf(page.locator('html'))).background;
