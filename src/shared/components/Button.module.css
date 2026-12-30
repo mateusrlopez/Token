@@ -1,0 +1,19 @@
+/* As wide as its place, so that its size does not depend on the font. */
+.button {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 99px;
+}
+
+.button[data-kind='main'] {
+    --surface: var(--piece);
+    --on-surface: var(--on-piece);
+    --mix: var(--background);
+}
+
+.button[data-kind='secondary'] {
+    --surface: var(--background);
+    --on-surface: var(--text);
+
+    border: 2px solid var(--soft-text);
+}

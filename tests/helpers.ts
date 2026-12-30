@@ -38,6 +38,15 @@ export async function open(page: Page, url: string) {
     });
 }
 
+/**
+ * Until the words arrive and the keys answer. That nothing was requested for a while does not tell:
+ * on a slow machine, the page may not have asked for them yet.
+ */
+async function takesKeys(page: Page) {
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.locator('[data-loading=true]')).toHaveCount(0);
+}
+
 export async function axeViolations(page: Page) {
     await page.addScriptTag({ path: axePath });
     return page.evaluate(async () => {
@@ -74,7 +83,7 @@ export const boxesOf = (locator: Locator) =>
     );
 
 const answersIn = (file: string) =>
-    readFileSync(path.join(import.meta.dirname, '../src/words', file), 'utf8')
+    readFileSync(path.join(import.meta.dirname, '../src/features/words/assets', file), 'utf8')
         .trim()
         .split('\n\n')[1]
         ?.split('\n') ?? [];
@@ -112,6 +121,7 @@ export async function openGame(page: Page, answer = 'LIMÃO') {
         }
     });
     await open(page, './');
+    await takesKeys(page);
 }
 
 /** The date of an answer: the first one is of 2027-01-01. */
@@ -127,6 +137,7 @@ export function dateOf(answer: string): string {
 export async function openDaily(page: Page, clock = `${dateOf('LIMÃO')}T12:00:00`) {
     await page.clock.install({ time: inBrasilia(clock) });
     await open(page, './');
+    await takesKeys(page);
 }
 
 /** Chooses the answer of the next free game. The daily word is that of `NOW`, or the one given. */

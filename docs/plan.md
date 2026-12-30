@@ -34,9 +34,9 @@ Slices run in parallel whenever the rule in [AGENTS.md](../AGENTS.md) allows it.
 
 | # | Slice | Goal | Depends on | Modules | Criteria | Status |
 |---|---|---|---|---|---|---|
-| 13 | Hard cases | Two tabs, damaged or newer data, lists that do not load, repeated errors | 12 | `storage/`, `session/`, `ui/` | DATA-04 | todo |
-| 14 | Reading and small screens | High contrast mode of the system, text enlarged by the browser, small windows | 13 | `ui/` | UI-06 | todo |
-| 15 | Access and real devices | Screen reader, keyboard only, Safari, real phone | 14 | `ui/` | UI-01, UI-04 | todo |
+| 13 | Hard cases | Two tabs, damaged or newer data, lists that do not load, repeated errors | 12 | `storage/`, `session/`, `app/` | DATA-04 | todo |
+| 14 | Reading and small screens | High contrast mode of the system, text enlarged by the browser, small windows | 13 | `game/`, `stats/`, `session/`, `shared/`, `app/` | UI-06 | todo |
+| 15 | Access and real devices | Screen reader, keyboard only, Safari, real phone | 14 | `game/`, `stats/`, `session/`, `shared/`, `app/` | UI-01, UI-04 | todo |
 | 16 | README | A visitor understands the project, sees it, and runs it, in one page | 15 | `README.md` | - | todo |
 
 ### Points left by earlier slices
@@ -71,6 +71,6 @@ Each one moves to the spec of its slice, and leaves this list then.
 - On a real phone, two thumbs typing fast lose no letter: so far only simulated
 - Copying the result by hand worked on one phone on 2026-12-29, model and browser not noted. Try it on another system
 
-Status: todo, doing, done (with the PR), dropped. Details are in the spec while the slice is open, and in its PR afterwards.
+In the slices done, `ui/` is the module that #24 divided among the domains, `shared/` and `app/`. Status: todo, doing, done (with the PR), dropped. Details are in the spec while the slice is open, and in its PR afterwards.
 
 **Waits for the user inside a slice:** approval of mockups before the code (04 to 14, only what is not drawn yet), and the review of the Portuguese answers (03).

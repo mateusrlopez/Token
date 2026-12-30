@@ -1,4 +1,4 @@
-import { plainForm } from '../../src/game/plain.ts';
+import { plainForm } from '../../src/features/game/model/plain.ts';
 
 // Checked before the capitals, which would turn "ß" into "SS" and "ſ" into "S".
 const FIVE_LETTERS = /^(?:[a-z][\u0300-\u036f]*){5}$/;

@@ -10,32 +10,86 @@ At runtime the only libraries are React and React DOM. State, translation and st
 
 ## Modules
 
-| Module | Responsibility | May use |
-|---|---|---|
-| `src/game/` | Rules of one game: plain form, marks, attempts, win, loss, giving up. Pure functions, no browser and no React | nothing |
-| `src/stats/` | Statistics and streaks from finished games. Pure | `game` types |
-| `src/daily/` | Current date in Brasília, time left, answer of a date. Pure: receives the time | nothing |
-| `src/words/` | The lists of each language, loaded on demand: is it accepted, its accented form, its answers | `game`: only the plain form, `plain.ts` |
-| `src/storage/` | Reads, checks and writes saved data. The only place that touches `localStorage`, except the script of the theme in `index.html` (see Styles) | types of `game` and `stats` |
-| `src/i18n/` | Texts in both languages and the choice of language | nothing |
-| `src/session/` | Joins the modules above for the current slot, and offers it to the screens as React hooks | all above |
-| `src/ui/` | Screens, dialogs, theme, motion, sharing | `session`, `i18n`, `game` types |
-| `tools/words/` | Builds the word lists from their sources. Runs by hand, never in the browser | nothing in `src/` except the plain form, `src/game/plain.ts` |
-| `tools/webkit/` | Runs the page tests in WebKit, inside the Docker image of Playwright. Runs by hand | nothing |
+The code is divided by domain, after [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md), with stricter limits: they are set for each **part**, a folder of a domain, and not for the whole domain. So the screens of a domain may use buttons and texts while its rules still use nothing. Why, and when to choose another structure: [ADR 0004](adr/0004-code-by-domain.md).
 
-Arrows go one way only. `npm run check:boundaries` fails when a module uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds the "May use" column, so both change together. Apart from that column, the rule is frozen (decided on 2026-12-28): it grows only when a real mistake gets past it. The files at the root of `src/` may use only `ui`, a folder that is not in the table is refused, and test files are exempt, so no other file may import them. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `src/game/plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else. A file or folder that could be loaded in its place (`plain.mts`, `plain/`) is refused.
+Everything goes one way: `src/shared/` → `src/features/` → `src/app/`.
+
+### What each one is
+
+| Module | Responsibility |
+|---|---|
+| `src/features/game/` | One game: plain form, marks, attempts, win, loss, giving up. Its board, keyboard, end panel and help |
+| `src/features/stats/` | Statistics and streaks from finished games, and their dialog |
+| `src/features/daily/` | Current date in Brasília, time left, answer of a date. Receives the time |
+| `src/features/words/` | The lists of each language, loaded on demand: is it accepted, its accented form, its answers |
+| `src/features/storage/` | Reads, checks and writes saved data. The only place that touches `localStorage`, except the script of the theme in `index.html` (see Styles) |
+| `src/features/i18n/` | Texts in both languages and the choice of language |
+| `src/features/session/` | Joins the domains above for the current slot, and offers it to the screens. What the player chooses, how the game moves, and what is shared |
+| `src/shared/` | Buttons, dialog, icons and input, which know nothing of the game |
+| `src/app/` | The entry, the page of the game, the page with every state, and the styles of the whole page |
+| `tools/words/` | Builds the word lists from their sources. Runs by hand, never in the browser |
+| `tools/webkit/` | Runs the page tests in WebKit, inside the Docker image of Playwright. Runs by hand |
+
+### What goes in each folder
+
+A domain has only the folders it needs, and no loose file.
+
+| Folder | What goes there |
+|---|---|
+| `model/` | Rules and data, without React. In `game`, `stats` and `daily`, pure functions, without the browser either |
+| `components/` | What is drawn, with its styles beside it |
+| `hooks/` | React hooks of the screens |
+| `stores/` | What holds the state and saves it. Only `session` has one: `useGame`, with `records.ts` for the statistics |
+| `utils/` | Functions and constants that draw nothing |
+| `assets/` | Files that are not code |
+
+A test stays beside what it tests. There is no `index.ts`: each file is imported by its own path, because an index hides which part is used, and the check could not see it.
+
+### What each part may use
+
+A part may use itself. What is not here is refused. "Shared" is the three folders of `src/shared/`.
+
+| Part | May use |
+|---|---|
+| `game/model`, `daily/model`, `i18n/model` | nothing |
+| `stats/model` | types of `game/model` |
+| `words/model` | the plain form, `game/model/plain.ts`, and `words/assets` |
+| `storage/model` | types of `game/model` and `stats/model` |
+| `session/model` | `game/model`, types of `storage/model` and `words/model` |
+| `session/stores` | every `model` |
+| `session/utils` | `i18n/model`, types of `session/stores` |
+| `session/hooks` | shared, `session/model`, `session/utils`, types of `session/stores` |
+| `session/components` | shared, `i18n/model`, types of `session/model` |
+| `game/hooks` | shared, types of `game/model` |
+| `game/components` | shared, `game/hooks`, types of `game/model` and `i18n/model` |
+| `stats/components` | shared, types of `stats/model` and `i18n/model` |
+| `shared/components` | `shared/hooks`, `shared/utils` |
+| `shared/utils` | `shared/hooks` |
+| `shared/hooks` | nothing |
+| `app/pages` | shared, `i18n/model`, every part of `session`, the components of `game` and `stats`, types of `game/model` |
+| `app/states` | shared, `app/styles`, the components of `game`, `stats` and `session`, `session/hooks` |
+| `app`, the files right in it | `app/pages`, `app/styles` |
+| `tools/words` | the plain form, `game/model/plain.ts` |
+| `tools/webkit` | nothing |
+
+So, apart from types, only `session/stores` reaches what is saved, the words, the date and the counting, and only the page of the game may use it.
+
+`npm run check:boundaries` fails when a part uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds this table, so both change together. A new part, or a new line of what one may use, is approved by the user, as any change in the architecture (decided on 2026-12-30, in place of the freeze of 2026-12-28). Code in a folder that is not in the table is refused, also in `words/assets` and `app/styles`, which hold none. Test files are exempt, so no other file may import them. No `model` may use React. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else. A file or folder that could be loaded in its place (`plain.mts`, `plain/`) is refused.
 
 What the check does not see is left to review:
 
 - Scripts inside `index.html`
-- Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, a `file://` address and a `#` alias of `package.json`
-- The use of the browser or of the clock in the pure modules (`game`, `stats`, `daily`)
+- Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, `import.meta.resolve`, `/// <reference>`, `declare module`, a `file://` address and a `#` alias of `package.json`
+- Code inside a folder named `node_modules`, which ESLint skips
+- What the page takes from `session/stores`: it needs only `useGame`
+- The use of the browser or of the clock in the pure rules (`game`, `stats`, `daily`)
+- Styles, fonts and tests out of place, because the check reads only code, and tests are exempt
 
 ## Flows
 
-**A guess.** `ui` sends letters to `session`. On Enter, `session` asks `words` for the accepted form, `game` returns the new state, the marks are worked out from it, `session` saves it in the same step, before the page is drawn again, and `ui` reveals it. The result is decided and saved before the animation starts, so closing the page during it loses nothing. Switching mode or language, or opening a dialog, ends the animation at once. The exception is the notice of not saving: it always waits for the end of a reveal, and of the wave of a win.
+**A guess.** The page sends letters to `session`. On Enter, `session` asks `words` for the accepted form, `game` returns the new state, the marks are worked out from it, `session` saves it in the same step, before the page is drawn again, and the page reveals it. The result is decided and saved before the animation starts, so closing the page during it loses nothing. Switching mode or language, or opening a dialog, ends the animation at once. The exception is the notice of not saving: it always waits for the end of a reveal, and of the wave of a win.
 
-**Session.** `useGame` keeps the game of each of the four slots, and gives the screens one object with the one on the screen: its language, its mode, the identifier of the game, the status (`loading` until the words arrive), the accepted guesses with their marks, the letters typed, the best mark of each key, the answer once the game ends, whether it was given up, the date of a daily game, with which `ui` builds the shared text, why the last guess was refused, and, once a daily game ends, the seconds until the next word, which are 0 when the date has changed. For a daily game that has not ended, `ofPastDate` tells whether its date is no longer the current one. It also has the statistics of the slot, as last read or counted, which follow the date and the game on the screen. It is changed only by `press` (a capital letter, `enter` or `backspace`, from either keyboard), `chooseMode`, `chooseLanguage`, `playAgain` (another free game, or the daily word of the current date), `giveUp`, which compares the date first, as `press` does, and gives up nothing when the board changed, `dismissRefusal` and `readStatistics`, called when their dialog opens, and by the date. Letters typed and not sent stay in memory, in the game of their slot, until it is given up. The mode is shared by both languages. What a press does is a pure function, `state.ts`. The same object has the theme the player chose (null while it follows the system), `chooseTheme`, and `savingRefused`: one for every game, the statistics and the choices, true from the first refusal until the notice is closed with `dismissSavingRefused`, and never again in that visit. The game still tries to save at each change. How long a message stays is up to `ui`.
+**Session.** `useGame` keeps the game of each of the four slots, and gives the screens one object with the one on the screen: its language, its mode, the identifier of the game, the status (`loading` until the words arrive), the accepted guesses with their marks, the letters typed, the best mark of each key, the answer once the game ends, whether it was given up, the date of a daily game, with which the page builds the shared text, why the last guess was refused, and, once a daily game ends, the seconds until the next word, which are 0 when the date has changed. For a daily game that has not ended, `ofPastDate` tells whether its date is no longer the current one. It also has the statistics of the slot, as last read or counted, which follow the date and the game on the screen. It is changed only by `press` (a capital letter, `enter` or `backspace`, from either keyboard), `chooseMode`, `chooseLanguage`, `playAgain` (another free game, or the daily word of the current date), `giveUp`, which compares the date first, as `press` does, and gives up nothing when the board changed, `dismissRefusal` and `readStatistics`, called when their dialog opens, and by the date. Letters typed and not sent stay in memory, in the game of their slot, until it is given up. The mode is shared by both languages. What a press does is a pure function, `state.ts`. The same object has the theme the player chose (null while it follows the system), `chooseTheme`, and `savingRefused`: one for every game, the statistics and the choices, true from the first refusal until the notice is closed with `dismissSavingRefused`, and never again in that visit. The game still tries to save at each change. How long a message stays is up to the page.
 
 **Statistics.** A game is counted in the step that saves its end, right after it. The only one never counted, also when it is read from the browser, is a free game given up without an accepted guess. One read from the browser already finished, whose statistics were not saved, is counted then, also a daily one of an earlier date, before the new word takes its place. The entry is read right before counting, because another tab may have counted that game, and when the dialog opens. `records.ts` keeps the last numbers known of each slot. Once the browser refuses to read or write an entry, they go on only there, until the page closes. Each game counted tries to write them again, unless it was reading that failed, because that would erase numbers that nobody knows. The current streak of the daily word goes back from the current date. That date, and the one of a daily game still open in this page, are skipped while they have no result, and later dates, left by a wrong clock, are ignored. The best streak is the longest run of dates won, and never less than the current one, which may skip an open date.
 
@@ -45,7 +99,7 @@ What the check does not see is left to review:
 
 **Sharing.** `sharedText.ts` builds the text from the game on the screen, and `GamePage` gives it to `navigator.clipboard` in the press itself, as browsers ask. The answer may take long, so what is on the screen is looked at again when it arrives. Confirmed, the message shows only over the same game with nothing covering it, and otherwise never. Refused, or with no clipboard, as on `http`, the text waits until nothing covers the page and nothing is being revealed, and then opens `CopyFailed`. Only the last text waits. The one already in the open dialog does not open it again, and that of another game waits until it closes. In that dialog the whole text is selected as it opens, at each click on it, and each time a control gets the focus, because WebKit erases the selection when the X loses it. `user-select: all` alone would not do it, because `Dialog` prevents `mousedown`. A listener of `copy` always gives the whole text, as plain text, whatever is selected.
 
-**Motion.** `session` has the result at once, and `useBoardMotion` delays only what `ui` shows of it: the results of the five pieces, the keys, the end panel and the input. Each step is released when its animations are over, finished or cancelled by anyone, never by a timer beside them, so the game is never stuck. A turn is two animations, one for each half, because the end of the first is when the result shows. Only one guess more in the same game moves. Another game, new or saved, has another identifier, and always appears still, with the colors of its own keys: what was moving stops. A press going on belongs to that identifier too, so it is cancelled when another game takes the place, by switching or by the date. That includes Backspace held on the physical keyboard, whose repeats then do nothing until it is pressed again. Opening the language menu, the statistics or the help ends what is moving, and shows its result at once. With reduced motion no animation is created, and turning it on cancels those that are running. The curves and durations are in `motion.ts`, except those of a dialog, which are in its styles because they depend on the width of the page.
+**Motion.** `session` has the result at once, and `useBoardMotion` delays only what the page shows of it: the results of the five pieces, the keys, the end panel and the input. Each step is released when its animations are over, finished or cancelled by anyone, never by a timer beside them, so the game is never stuck. A turn is two animations, one for each half, because the end of the first is when the result shows. Only one guess more in the same game moves. Another game, new or saved, has another identifier, and always appears still, with the colors of its own keys: what was moving stops. A press going on belongs to that identifier too, so it is cancelled when another game takes the place, by switching or by the date. That includes Backspace held on the physical keyboard, whose repeats then do nothing until it is pressed again. Opening the language menu, the statistics or the help ends what is moving, and shows its result at once. With reduced motion no animation is created, and turning it on cancels those that are running. The curves and durations are in `motion.ts`, except those of a dialog, which are in its styles because they depend on the width of the page.
 
 **Opening.** Choose the language (the one saved, or the first of the browser that the game has) and the mode, load the list, read the slot, compare the date (daily only), then show the board. A game is read, or started and saved, when its slot is first shown. The page frame appears before the list arrives, and the mode and the language can already be switched.
 
@@ -73,7 +127,7 @@ A saved game is checked in two steps. `storage` checks the entry: JSON, version,
 
 Older versions are converted, never erased. An entry of a newer version, left by a newer build in another tab, is never overwritten: the game works without saving, with the notice. That comes with slice 13: until then it is replaced, and no version 2 exists yet.
 
-The entry of a game holds its identifier, its date (daily only) and, beside them, the game of `src/game/`: its answer, its accepted guesses in the form shown and whether it was given up. The identifier and the date never go inside that game. The identifier comes from `crypto.getRandomValues`, because `crypto.randomUUID` does not exist on `http`, and tests replace `Math.random`. Words are stored with composed accents (NFC), and a winning guess in the form of the answer. Marks are calculated again when read, never stored. A finished game is counted once: the statistics of free play keep the totals, both streaks and the identifier of the last game counted. Those of the daily word keep the result of every date played, one character per date since the first, and everything shown is worked out from it and the current date. So the order in which games end does not matter, and no date counts twice.
+The entry of a game holds its identifier, its date (daily only) and, beside them, the game of `game/model`: its answer, its accepted guesses in the form shown and whether it was given up. The identifier and the date never go inside that game. The identifier comes from `crypto.getRandomValues`, because `crypto.randomUUID` does not exist on `http`, and tests replace `Math.random`. Words are stored with composed accents (NFC), and a winning guess in the form of the answer. Marks are calculated again when read, never stored. A finished game is counted once: the statistics of free play keep the totals, both streaks and the identifier of the last game counted. Those of the daily word keep the result of every date played, one character per date since the first, and everything shown is worked out from it and the current date. So the order in which games end does not matter, and no date counts twice.
 
 **Two tabs** (comes with slice 13; until then each tab writes what it knows, without reading again): when another tab saves the same slot, this one shows the saved game. The exception is an unfinished daily game: its tab ignores saves of another date, finishes it, counts it, and does not overwrite the game of the newer date. Before each write, and when the page becomes visible again, the saved data is read again: only what changed is replaced, and a game already finished or replaced in another tab is not brought back. Language, theme and mode chosen in one tab reach the others when they load.
 
@@ -89,9 +143,9 @@ The entry of a game holds its identifier, its date (daily only) and, beside them
 
 ## Styles
 
-CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/ui/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it. A small script in the `<head>` of `index.html` puts there the theme chosen before, ahead of the first paint: on a slow first load, the modules arrive about a second after it, and the other theme would flash (decided on 2026-12-28). It only reads the theme, changes nothing else, and does nothing when `storage` would not accept the choice, or cannot read it.
+CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/app/styles/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it. A small script in the `<head>` of `index.html` puts there the theme chosen before, ahead of the first paint: on a slow first load, the modules arrive about a second after it, and the other theme would flash (decided on 2026-12-28). It only reads the theme, changes nothing else, and does nothing when `storage` would not accept the choice, or cannot read it.
 
-`states.html`, at the root, shows every component of `src/ui/` in each state it can receive at rest, not in motion, except the page frame and the game page, with a button to change the theme. It is only for development: `npm run dev` serves it at `/states.html`, and the build never includes it. A new component, or a new state, goes there too.
+`states.html`, at the root, shows every component in each state it can receive at rest, not in motion, except the page frame and the game page, with a button to change the theme. It is only for development: `npm run dev` serves it at `/states.html`, and the build never includes it. A new component, or a new state, goes there too.
 
 The page frame reaches the edges of the screen (`viewport-fit=cover`) and keeps everything out of the safe areas at the bottom and at the sides. At the top, only the message counts it. It also decides the size of the pieces: its style has the sum of the heights around the board, which changes with them.
 
@@ -114,7 +168,7 @@ Sources and licenses are in [ADR 0003](adr/0003-word-lists.md). The generated li
 
 `npm run words` builds them again. It downloads the sources once, to the folder `token-words` of the temporary folder of the system, and refuses a file whose SHA-256 is not the one in `tools/words/sources.ts`. The files kept by hand are beside it: the answers of each language, and the Portuguese words added and removed. An answer that is not in the final list, or two with one plain form, stop the tool.
 
-The page loads `src/words/pt.txt` or `en.txt` with `fetch`, because browsers may remember a failed `import()`. An answer that is not a list, such as a page with status 200, counts as a failure. Each has the other words, an empty line, and the answers in their fixed order, which the tool never changes. An answer appears among the other words only as another spelling, when that one is more common (`SABIA` for the answer `SABIÁ`). This order and one word per line are what keep Portuguese under its limit.
+The page loads `pt.txt` or `en.txt`, of `src/features/words/assets/`, with `fetch`, because browsers may remember a failed `import()`. An answer that is not a list, such as a page with status 200, counts as a failure. Each has the other words, an empty line, and the answers in their fixed order, which the tool never changes. An answer appears among the other words only as another spelling, when that one is more common (`SABIA` for the answer `SABIÁ`). This order and one word per line are what keep Portuguese under its limit.
 
 ## Tests
 

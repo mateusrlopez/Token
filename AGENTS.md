@@ -53,7 +53,7 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 | `npm run format` | Formats the code |
 | `npm run check:format` | Prettier, without changing files |
 | `npm run check:code` | ESLint and TypeScript |
-| `npm run check:boundaries` | What each module may use |
+| `npm run check:boundaries` | What each folder of a module may use, and that no code is out of them |
 | `npm run check:unit` | Vitest |
 | `npm run build` | Builds into `dist/` |
 | `npm run check:page` | Playwright and axe, on a new build served under a subpath |
@@ -66,6 +66,7 @@ WebKit runs in CI. Run `check:webkit` before the first push of a slice that chan
 
 - Everything in the repository is in English, except the texts of the game in Portuguese and the controls of `docs/design/reference-screens.html`. Conversation with the user is in Portuguese
 - Branches: `slice/NN-name`, and `docs/name` for changes only in documents
+- The code is divided by domain, and each domain by what its files are: `model/`, `components/`, `hooks/` and so on. A domain has no loose file, and a test stays beside what it tests. What goes where, and what each folder may use, is in the [architecture](docs/architecture.md#modules), and `npm run check:boundaries` refuses the rest (approved on 2026-12-30)
 - Tests cite the ID of the criterion they verify
 - Before writing a test that guards a configuration, try to change the configuration so that the mistake cannot happen. If the test is still needed, the PR says why (approved on 2026-12-30)
 - Never send or log data about the player
