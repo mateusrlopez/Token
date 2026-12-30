@@ -33,7 +33,7 @@ export default defineConfig(
             'sonarjs/cognitive-complexity': ['error', 15],
             'max-lines-per-function': [
                 'error',
-                { max: 120, skipBlankLines: true, skipComments: true },
+                { max: 120, skipBlankLines: true, skipComments: true, IIFEs: true },
             ],
             'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
             'max-depth': ['error', 3],
