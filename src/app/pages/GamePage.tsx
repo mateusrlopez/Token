@@ -11,7 +11,7 @@ import { Message } from '../../shared/components/Message';
 import { PageActions } from './PageActions';
 import { PageFrame } from './PageFrame';
 import { PageModes } from './PageModes';
-import { useArrival } from '../../features/session/hooks/useArrival';
+import { useGameChanges } from '../../features/session/hooks/useGameChanges';
 import { useBoardMotion } from '../../features/session/hooks/useBoardMotion';
 import { useChosenTheme } from '../../features/session/hooks/useTheme';
 import { useDialogs } from '../../features/session/hooks/useDialogs';
@@ -56,7 +56,7 @@ export function GamePage() {
     const covered = noticeOpen || opened;
     const sharing = useSharing(game, { ...dialogs, noticeOpen, covered, busy });
     usePhysicalKeyboard(status === 'playing' || busy, covered, id, busy ? doNothing : press);
-    const arrival = useArrival(game);
+    const changes = useGameChanges(game);
     const { says, closeMessage } = useMessage(
         refusal,
         sharing.copied,
@@ -78,7 +78,7 @@ export function GamePage() {
                             onClose: closeMenu,
                             onChoose: (language) => {
                                 closeMenu();
-                                arrival.chooseLanguage(language);
+                                changes.chooseLanguage(language);
                             },
                         }}
                         onOpenDialog={openDialog}
@@ -91,8 +91,8 @@ export function GamePage() {
                         playing={playing}
                         busy={busy}
                         menuOpen={menuOpen}
-                        opening={!arrival.languageChosen}
-                        onChoose={arrival.chooseMode}
+                        opening={!changes.languageChosen}
+                        onChoose={changes.chooseMode}
                         onGiveUp={() => {
                             openDialog('giveUp');
                         }}
@@ -121,7 +121,7 @@ export function GamePage() {
                             texts={texts.keys}
                             loading={status === 'loading'}
                             locked={busy || covered}
-                            deafStart={arrival.replayed}
+                            deafStart={changes.replayed}
                             board={id}
                             onKey={press}
                         />
@@ -130,10 +130,10 @@ export function GamePage() {
                             game={game}
                             answer={answer}
                             texts={texts}
-                            reason={arrival.endReason}
+                            reason={changes.endReason}
                             covered={covered}
                             actions={{
-                                play: arrival.playAgain,
+                                play: changes.playAgain,
                                 share: sharing.share,
                                 statistics: () => {
                                     openDialog('statistics');

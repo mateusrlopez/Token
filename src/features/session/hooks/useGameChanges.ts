@@ -3,11 +3,12 @@ import type { GameSession } from '../stores/gameSession';
 import type { Language, Mode } from '../model/choices';
 
 /**
- * How the game on the screen came to be there, which decides what the page does for it: played
- * here, opened with the page, chosen with another mode or language, or asked for after another
- * ended. So it has what the player does to bring another.
+ * The changes of game that the player asks for, and what the page has to know about the last one:
+ * how the game on the screen came to be there. It was played here, opened with the page, chosen
+ * with another mode or language, or asked for after another ended, and that decides what the page
+ * does for it.
  */
-export function useArrival(game: GameSession) {
+export function useGameChanges(game: GameSession) {
     const { id, status } = game;
     // Only the game that was going on here can end: a saved one opens with its end panel, and so
     // does the one of another mode or language.
