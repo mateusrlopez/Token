@@ -4,7 +4,7 @@
 
 **Criteria:** none new. Nothing changes for the player.
 
-**Modules it may change:** `eslint/`, where a second file is fine, `tools/`, `tests/`, the configuration files and the documents. In `src/`, only what the two copied styles need, in `Control`, `Button`, `IconButton`, `Dialog`, `LanguageMenu` and `ModeSwitch`, and the word `export` of `MarkedLetter`.
+**Modules it may change:** `eslint/`, where a second file is fine, `tools/`, `tests/`, the configuration files and the documents. In `src/`, only what the two copied styles need, in `Control`, `Button`, `IconButton`, `Dialog`, `LanguageMenu` and `ModeSwitch`, the word `export` of `MarkedLetter`, the sample of the help in `app/states`, and the check of five letters in `game/model/plain.ts` and `words/model/words.ts`.
 
 **Read:** [architecture](../architecture.md): Modules, Styles, Tools. [ADR 0005](../adr/0005-code-guards.md).
 
@@ -24,7 +24,9 @@ Approved by the user on 2026-12-30. All but Stryker was tried on 6f48f0a, the co
 
 - **Off, with the reason beside each:** in `tools/`, `sonarjs/no-os-command-from-path` and `sonarjs/no-alphabetical-sort`. In `tests/`, `no-wait-for-timeout` (some tests let time pass), `no-conditional-in-test` (they differ by browser and size), `no-networkidle` (the network of the game does become quiet, because it only downloads its own files, and the test of the size needs all of them; the rule also misses `page.reload`), and `no-conditional-expect` only until G3, which corrects its 46 cases and turns it on
 - **`check:unused`** runs knip. What only a test uses counts as used
-- **`check:copies`** runs jscpd on the `ts`, `tsx` and `css` of `src/`, `tools/` and `eslint/`, without tests. A copy of 50 tokens or more fails, in any number of lines: the 5 lines that jscpd asks by default become 1. It ends well even with copies, unless `--exit-code=1`. A copy between a `ts` and a `tsx` is not seen. Comparing them would report the texts of the help, which the page of states has as a sample because it may not use `i18n/model`
+- **`check:copies`** runs jscpd on the `ts`, `tsx` and `css` of `src/`, `tools/` and `eslint/`, without tests. A copy of 50 tokens or more fails, in any number of lines: the 5 lines that jscpd asks by default become 1. It ends well even with copies, unless `--exit-code=1`. A `ts` and a `tsx` are compared too (`crossFormats`)
+- **The `boundaries` of jscpd**, in the same command: code of `src/features/*/model/` may not appear, copied or with other names, out of its folder. It adds to `eslint/module-boundaries.ts` and does not replace it: that one sees who imports, and this one who copies. With its default values, and `semantic` disabled, because it needs a model of 548 MB
+- **`app/states` may use `i18n/model`**, as `app/pages` does: a new entry in the table of the architecture, in the rule and in its test
 - Both enter `check:fast`
 - **`check:mutation`** runs Stryker on `src/features/{game,stats,daily,storage}/model/`, with no minimum. It keeps its last result in a file ignored by Git, and tries again only what changed. By hand: not in `check`, nor in CI
 - **The page and the store:** from `session/stores`, `app/pages` may use only `useGame.ts`, and the types of `gameSession.ts`. Any other file there is refused, also only its types. `import type` from `useGame.ts` is fine. The other parts keep what they may use. The rule reads paths, not names, so what `useGame.ts` exports again is left to review
@@ -38,6 +40,8 @@ Approved by the user on 2026-12-30. All but Stryker was tried on 6f48f0a, the co
 | `tests/` | 9 `no-shadow`, 5 `no-force-option`, 2 `consistent-spacing-between-blocks`, 1 `prefer-to-have-count`, 1 `prefer-web-first-assertions`, and 8 comments that turn `unbound-method` off. They keep `setItem`, `getItem` or `animate` to call it later. The rule accepts it in two steps: `Storage.prototype` in a constant whose type has the function as a property, with its `this`, and the function taken from there |
 | knip | The type `MarkedLetter` is exported and only its own file uses it |
 | jscpd | Two pieces of style: the colors of the chosen option (`LanguageMenu` and `ModeSwitch`), and the outline that shows only after the keyboard (`LanguageMenu` and `Dialog`). All these buttons are a `Control`, so each piece goes there once, and only a button that asks for it gets it: no other changes |
+| jscpd, `ts` with `tsx` | The texts of the help, in `i18n/model/pt.ts` and as a sample in `app/states/gameStates.tsx`. The page of states uses the real ones |
+| jscpd, `boundaries` | `isPlayable` of `tools/words/lists.ts` and `isFiveLetters` of `words/model/words.ts`. One function, in `game/model/plain.ts`, which both may use. The tool still takes only small letters, and the game both |
 
 - `eslint/module-boundaries.ts` is near two limits: 263 of 300 lines, and 111 of 120 in `create`. The table written again in its test changes too
 - **Two tests that are missing**, found in the review of G1. The game is right, and no test would notice the mistake. Both are page tests, in `tests/`:
@@ -55,11 +59,13 @@ Approved by the user on 2026-12-30. All but Stryker was tried on 6f48f0a, the co
 | `states.html`, which only the development server opens, and tools that only a script calls | Not reported as unused |
 | Stryker stops halfway and leaves its temporary folder or its reports in the project | Git and every other check ignore them. The folder is not inside `node_modules`, where Stryker finds no tests |
 | `eslint.boundaries.config.js` | Works alone, as before |
+| The path of a rule of `boundaries` matches no file | jscpd only warns, and passes. The planted copies show that the rule protects the seven `model/`. In the trial, `src/features/*/model` protected nothing, and `src/features/*/model/**` did |
+| One check of five letters, for the tool and the game | Both answer as before, for every word of the lists, and for capitals, accents, "ß" and "ſ" |
 
 ## How to verify
 
 - `npm run check` and `npm run check:webkit` pass. The time of `check:fast` before and after is in the pull request
-- Plant one case for each row of the table of rules, for each limit in `tools/` and `eslint/`, a test without `expect` and one with `.only` in Vitest and in Playwright, an unused file, export and dependency, a copy in `ts` and in `css`, and each refused import of the page. `check:fast` must fail for each, by the rule or tool meant for it
+- Plant one case for each row of the table of rules, for each limit in `tools/` and `eslint/`, a test without `expect` and one with `.only` in Vitest and in Playwright, an unused file, export and dependency, a copy in `ts`, in `css` and from a `ts` to a `tsx`, a function of a `model/` copied to `app/pages` as it is and with other names, and each refused import of the page. `check:fast` must fail for each, by the rule or tool meant for it
 - Compare the computed styles of every button before and after: in both themes, at rest, chosen, under the mouse, and with the focus of the mouse and of the keyboard, in the page and in `states.html`
 - Break the game for each of the two new tests, and see it fail
 - `check:mutation` ends with a report. In the trial, before G1: 505 mutants, 16 survived and 1 had no test, in 95 seconds with 4 at a time. The pull request lists those that survive
@@ -67,7 +73,7 @@ Approved by the user on 2026-12-30. All but Stryker was tried on 6f48f0a, the co
 ## Lasting facts
 
 - `AGENTS.md`: the new commands, and what `check:fast` has. The reviewer runs `check:mutation` when a slice changes one of the four `model/`, and reports what survives
-- `docs/architecture.md`: the row of `app/pages`, and in the list of what is left to review, the line on `session/stores` is now only about what `useGame.ts` exports again. In Tools, the limits of `tools/` and `eslint/`, and the new tools
+- `docs/architecture.md`: the rows of `app/pages` and `app/states`, and in the list of what is left to review, the line on `session/stores` is now only about what `useGame.ts` exports again. In Tools, the limits of `tools/` and `eslint/`, and the new tools
 - ADR 0005: its Decision, which says only `src/`, the new tools, why mutation is not in CI (its number is not a goal, and it takes minutes), and why not fallow (no independent comparison found)
 
 ## Not in this slice
@@ -77,4 +83,4 @@ Approved by the user on 2026-12-30. All but Stryker was tried on 6f48f0a, the co
 
 ## Decisions during the work
 
-- None yet
+- 2026-12-30, by the user, with the slice already begun: `ts` and `tsx` are compared, `app/states` may use `i18n/model`, and the `boundaries` of jscpd are added to the rule of ESLint
