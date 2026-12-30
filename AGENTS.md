@@ -28,7 +28,7 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 
 ## Decisions
 
-- **User's:** requirements, architecture, contracts, security, privacy, visible interface, new dependencies, cost, anything hard to undo, weakening a criterion or a test. Stop, ask and wait.
+- **User's:** requirements, architecture, contracts, security, privacy, visible interface, new dependencies, cost, anything hard to undo, weakening a criterion or a test, loosening a limit of the code, turning off a rule or making an exception to one. Stop, ask and wait.
 - **Delegated:** recording what was decided, one more path inside your module, fixing an unstable test without weakening it. Do it and list it in the PR.
 - **Free:** technical choices nobody outside the slice can notice.
 

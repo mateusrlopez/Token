@@ -24,22 +24,27 @@ function setIgnoring(now: boolean) {
 
 const OF_A_PRESS = ['pointerdown', 'mousedown', 'click'] as const;
 
+/** Decides whether the press that begins is ignored, and stops listening when no other can be. */
+function onBegin(target: EventTarget | null) {
+    const now = performance.now();
+    for (const [place, from] of placesFrom) {
+        if (now >= from) {
+            placesFrom.delete(place);
+        }
+    }
+    const early = now < pageFrom;
+    const inPlace = (place: Element) => target instanceof Node && place.contains(target);
+    setIgnoring(early || Array.from(placesFrom.keys()).some(inPlace));
+    if (!early && placesFrom.size === 0) {
+        for (const type of OF_A_PRESS) {
+            window.removeEventListener(type, onPress, true);
+        }
+    }
+}
+
 function onPress(event: MouseEvent) {
     if (event.type === 'pointerdown') {
-        const now = performance.now();
-        for (const [place, from] of placesFrom) {
-            if (now >= from) {
-                placesFrom.delete(place);
-            }
-        }
-        const target = event.target as Node;
-        const early = now < pageFrom;
-        setIgnoring(early || Array.from(placesFrom.keys()).some((place) => place.contains(target)));
-        if (!early && placesFrom.size === 0) {
-            for (const type of OF_A_PRESS) {
-                window.removeEventListener(type, onPress, true);
-            }
-        }
+        onBegin(event.target);
     }
     // A click without a pointer has no detail: it comes from the keyboard.
     if (ignoring && (event.type !== 'click' || event.detail > 0)) {

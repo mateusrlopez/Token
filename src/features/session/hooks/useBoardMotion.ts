@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import type { GameSession } from '../stores/useGame';
+import type { GameSession } from '../stores/gameSession';
 import {
     HOP,
     SHAKE,
