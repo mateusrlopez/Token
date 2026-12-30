@@ -23,8 +23,8 @@ export default defineConfig(
     },
     {
         // The limits of docs/architecture.md, Tools. Only the user may loosen or turn off a rule, or
-        // make an exception.
-        files: ['src/**'],
+        // make an exception. ESLint reads `.jsx` only when a pattern has the extension.
+        files: ['src/**', 'src/**/*.jsx'],
         ignores: ['**/*.test.{ts,tsx}'],
         // `strict` has the rules of its `recommended`, as errors.
         extends: [sonarjs.recommended, notNeedAnEffect.configs.strict],
