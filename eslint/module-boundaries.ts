@@ -17,7 +17,7 @@ const SHARED: Uses = {
     'src/shared/utils': 'value',
 };
 
-/** What joins the domains for the current slot, in `session`. */
+/** For the store, the only one that reaches what is saved, the words, the date and the counting. */
 const EVERY_MODEL: Uses = {
     [`${F}/game/model`]: 'value',
     [`${F}/stats/model`]: 'value',
@@ -29,7 +29,8 @@ const EVERY_MODEL: Uses = {
 
 /**
  * The "May use" column of docs/architecture.md, for each part: a folder of a domain, of `shared` or
- * of `app`. A part may use itself. Every other pair is refused, and so is a folder that is not here.
+ * of `app`. A part may use itself. Every other pair is refused, and so is code in a folder that is not
+ * here, such as those of styles and of word lists.
  */
 const MAY_USE: Record<string, Uses> = {
     [`${F}/game/model`]: {},
@@ -51,13 +52,16 @@ const MAY_USE: Record<string, Uses> = {
     [`${F}/daily/model`]: {},
 
     [`${F}/words/model`]: { [`${F}/game/model`]: 'plain form', [`${F}/words/assets`]: 'value' },
-    [`${F}/words/assets`]: {},
 
     [`${F}/storage/model`]: { [`${F}/game/model`]: 'types', [`${F}/stats/model`]: 'types' },
 
     [`${F}/i18n/model`]: {},
 
-    [`${F}/session/model`]: EVERY_MODEL,
+    [`${F}/session/model`]: {
+        [`${F}/game/model`]: 'value',
+        [`${F}/storage/model`]: 'types',
+        [`${F}/words/model`]: 'types',
+    },
     [`${F}/session/stores`]: { ...EVERY_MODEL, [`${F}/session/model`]: 'value' },
     [`${F}/session/utils`]: { [`${F}/session/stores`]: 'types', [`${F}/i18n/model`]: 'value' },
     [`${F}/session/hooks`]: {
@@ -98,7 +102,6 @@ const MAY_USE: Record<string, Uses> = {
         [`${F}/session/hooks`]: 'value',
         [`${F}/session/components`]: 'value',
     },
-    'src/app/styles': {},
 
     'tools/words': { [`${F}/game/model`]: 'plain form' },
     'tools/webkit': {},

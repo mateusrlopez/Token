@@ -16,7 +16,7 @@ import {
     type Theme,
 } from '../../storage/model/storage';
 import { loadWords, type Words } from '../../words/model/words';
-import { openRecords } from '../model/records';
+import { openRecords } from './records';
 import {
     canBePlayed,
     draw,

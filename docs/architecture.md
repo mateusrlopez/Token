@@ -39,7 +39,7 @@ A domain has only the folders it needs, and no loose file.
 | `model/` | Rules and data, without React. In `game`, `stats` and `daily`, pure functions, without the browser either |
 | `components/` | What is drawn, with its styles beside it |
 | `hooks/` | React hooks of the screens |
-| `stores/` | The hook that holds the state and saves it. Only `session` has one, `useGame` |
+| `stores/` | What holds the state and saves it. Only `session` has one: `useGame`, with `records.ts` for the statistics |
 | `utils/` | Functions and constants that draw nothing |
 | `assets/` | Files that are not code |
 
@@ -55,7 +55,7 @@ A part may use itself. What is not here is refused. "Shared" is the three folder
 | `stats/model` | types of `game/model` |
 | `words/model` | the plain form, `game/model/plain.ts`, and `words/assets` |
 | `storage/model` | types of `game/model` and `stats/model` |
-| `session/model` | every `model` |
+| `session/model` | `game/model`, types of `storage/model` and `words/model` |
 | `session/stores` | every `model` |
 | `session/utils` | `i18n/model`, types of `session/stores` |
 | `session/hooks` | shared, `session/model`, `session/utils`, types of `session/stores` |
@@ -72,14 +72,16 @@ A part may use itself. What is not here is refused. "Shared" is the three folder
 | `tools/words` | the plain form, `game/model/plain.ts` |
 | `tools/webkit` | nothing |
 
-So only `session/model` and `session/stores` reach what is saved, the words, the date and the counting. A screen asks `useGame`.
+So only `session/stores` reaches what is saved, the words, the date and the counting, and only the page of the game may use it.
 
-`npm run check:boundaries` fails when a part uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds this table, so both change together. A new part, or a new line of what one may use, is approved by the user, as any change in the architecture (decided on 2026-12-30, in place of the freeze of 2026-12-28). A folder that is not in the table is refused, and test files are exempt, so no other file may import them. No `model` may use React. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else. A file or folder that could be loaded in its place (`plain.mts`, `plain/`) is refused.
+`npm run check:boundaries` fails when a part uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds this table, so both change together. A new part, or a new line of what one may use, is approved by the user, as any change in the architecture (decided on 2026-12-30, in place of the freeze of 2026-12-28). Code in a folder that is not in the table is refused, also in `words/assets` and `app/styles`, which hold none. Test files are exempt, so no other file may import them. No `model` may use React. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else. A file or folder that could be loaded in its place (`plain.mts`, `plain/`) is refused.
 
 What the check does not see is left to review:
 
 - Scripts inside `index.html`
-- Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, a `file://` address and a `#` alias of `package.json`
+- Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, `import.meta.resolve`, `/// <reference>`, `declare module`, a `file://` address and a `#` alias of `package.json`
+- Code inside a folder named `node_modules`, which ESLint skips
+- What the page takes from `session/stores`: it needs only `useGame`
 - The use of the browser or of the clock in the pure rules (`game`, `stats`, `daily`)
 - Styles, fonts and tests out of place, because the check reads only code, and tests are exempt
 

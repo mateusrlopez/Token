@@ -25,135 +25,89 @@ function problems(file: string, code: string) {
 
 const F = 'src/features';
 
-describe('each part has one allowed and one refused import', () => {
-    test.each([
-        [
-            `${F}/game/model/a.ts`,
-            `import { b } from './b'`,
-            `import type { S } from '../../stats/model/s'`,
-        ],
-        [
-            `${F}/game/hooks/a.ts`,
-            `import { s } from '../../../shared/hooks/s'`,
-            `import { b } from '../components/b'`,
-        ],
-        [
-            `${F}/game/components/a.tsx`,
-            `import { a } from '../hooks/a'`,
-            `import type { S } from '../../session/stores/s'`,
-        ],
-        [
-            `${F}/stats/model/a.ts`,
-            `import type { G } from '../../game/model/g'`,
-            `import { b } from '../../../shared/utils/b'`,
-        ],
-        [
-            `${F}/stats/components/a.tsx`,
-            `import { b } from '../../../shared/components/b'`,
-            `import type { G } from '../../game/model/g'`,
-        ],
-        [
-            `${F}/daily/model/a.ts`,
-            `import { b } from './b'`,
-            `import type { G } from '../../game/model/g'`,
-        ],
-        [
-            `${F}/words/model/a.ts`,
-            `import { plain } from '../../game/model/plain'`,
-            `import { t } from '../../i18n/model/t'`,
-        ],
-        [`${F}/words/assets/a.ts`, `import { b } from './b'`, `import { w } from '../model/w'`],
-        [
-            `${F}/storage/model/a.ts`,
-            `import type { S } from '../../stats/model/s'`,
-            `import { w } from '../../words/model/w'`,
-        ],
-        [
-            `${F}/i18n/model/a.ts`,
-            `import { b } from './b'`,
-            `import { s } from '../../storage/model/s'`,
-        ],
-        [
-            `${F}/session/model/a.ts`,
-            `import { s } from '../../storage/model/s'`,
-            `import type { S } from '../stores/s'`,
-        ],
-        [
-            `${F}/session/stores/a.ts`,
-            `import { s } from '../../storage/model/s'`,
-            `import { b } from '../hooks/b'`,
-        ],
-        [
-            `${F}/session/utils/a.ts`,
-            `import { t } from '../../i18n/model/t'`,
-            `import { s } from '../../storage/model/s'`,
-        ],
-        [
-            `${F}/session/hooks/a.ts`,
-            `import { l } from '../model/l'`,
-            `import { s } from '../../storage/model/s'`,
-        ],
-        [
-            `${F}/session/components/a.tsx`,
-            `import { t } from '../../i18n/model/t'`,
-            `import { s } from '../../storage/model/s'`,
-        ],
-        [
-            'src/shared/components/a.tsx',
-            `import { b } from '../utils/b'`,
-            `import type { G } from '../../features/game/model/g'`,
-        ],
-        ['src/shared/hooks/a.ts', `import { b } from './b'`, `import { b } from '../components/b'`],
-        [
-            'src/shared/utils/a.ts',
-            `import { b } from '../hooks/b'`,
-            `import { b } from '../components/b'`,
-        ],
-        [
-            'src/app/a.tsx',
-            `import { P } from './pages/P'`,
-            `import { B } from '../shared/components/B'`,
-        ],
-        [
-            'src/app/pages/a.tsx',
-            `import { use } from '../../features/session/stores/use'`,
-            `import { s } from '../../features/storage/model/s'`,
-        ],
-        [
-            'src/app/states/a.tsx',
-            `import { B } from '../../shared/components/B'`,
-            `import { use } from '../../features/session/stores/use'`,
-        ],
-        ['src/app/styles/a.ts', `import './a.css'`, `import { P } from '../pages/P'`],
-        [
-            'tools/words/a.ts',
-            `import { plain } from '../../src/features/game/model/plain'`,
-            `import { w } from '../../src/features/words/model/w'`,
-        ],
-        ['tools/webkit/a.ts', `import { b } from './b'`, `import { w } from '../words/w'`],
-    ])('%s', (file, allowed, refused) => {
-        expect(problems(file, allowed)).toEqual([]);
-        expect(problems(file, refused)).toEqual(['forbidden']);
-    });
-});
+const SHARED = ['src/shared/components', 'src/shared/hooks', 'src/shared/utils'];
+const MODELS = ['game', 'stats', 'daily', 'words', 'storage', 'i18n'].map((d) => `${F}/${d}/model`);
 
-test('only session uses what is saved, the words, the date and the counting', () => {
-    const screens = [
-        `${F}/game/components/a.tsx`,
-        `${F}/game/hooks/a.ts`,
-        `${F}/stats/components/a.tsx`,
-        `${F}/session/components/a.tsx`,
-        `${F}/session/hooks/a.ts`,
-        `${F}/session/utils/a.ts`,
-        'src/shared/components/a.tsx',
-        'src/app/pages/a.tsx',
-    ];
-    for (const file of screens) {
-        for (const domain of ['storage', 'words', 'daily', 'stats']) {
-            const target = path.posix.relative(path.posix.dirname(file), `${F}/${domain}/model/a`);
-            const found = problems(file, `import { a } from '${target}'`);
-            expect(found, `${file} -> ${target}`).toHaveLength(1);
-        }
+/** The table of docs/architecture.md, written again: what each part may use, whole or only types. */
+const TABLE: Record<string, { all?: string[]; types?: string[] }> = {
+    [`${F}/game/model`]: {},
+    [`${F}/game/hooks`]: { all: SHARED, types: [`${F}/game/model`] },
+    [`${F}/game/components`]: {
+        all: [...SHARED, `${F}/game/hooks`],
+        types: [`${F}/game/model`, `${F}/i18n/model`],
+    },
+    [`${F}/stats/model`]: { types: [`${F}/game/model`] },
+    [`${F}/stats/components`]: { all: SHARED, types: [`${F}/stats/model`, `${F}/i18n/model`] },
+    [`${F}/daily/model`]: {},
+    // The plain form has its own tests.
+    [`${F}/words/model`]: { all: [`${F}/words/assets`] },
+    [`${F}/storage/model`]: { types: [`${F}/game/model`, `${F}/stats/model`] },
+    [`${F}/i18n/model`]: {},
+    [`${F}/session/model`]: {
+        all: [`${F}/game/model`],
+        types: [`${F}/storage/model`, `${F}/words/model`],
+    },
+    [`${F}/session/stores`]: { all: [...MODELS, `${F}/session/model`] },
+    [`${F}/session/utils`]: { all: [`${F}/i18n/model`], types: [`${F}/session/stores`] },
+    [`${F}/session/hooks`]: {
+        all: [...SHARED, `${F}/session/model`, `${F}/session/utils`],
+        types: [`${F}/session/stores`],
+    },
+    [`${F}/session/components`]: {
+        all: [...SHARED, `${F}/i18n/model`],
+        types: [`${F}/session/model`],
+    },
+    'src/shared/components': { all: ['src/shared/hooks', 'src/shared/utils'] },
+    'src/shared/hooks': {},
+    'src/shared/utils': { all: ['src/shared/hooks'] },
+    'src/app': { all: ['src/app/pages', 'src/app/styles'] },
+    'src/app/pages': {
+        all: [
+            ...SHARED,
+            `${F}/game/components`,
+            `${F}/stats/components`,
+            `${F}/i18n/model`,
+            ...['model', 'stores', 'utils', 'hooks', 'components'].map((p) => `${F}/session/${p}`),
+        ],
+        types: [`${F}/game/model`],
+    },
+    'src/app/states': {
+        all: [
+            ...SHARED,
+            'src/app/styles',
+            `${F}/game/components`,
+            `${F}/stats/components`,
+            `${F}/session/hooks`,
+            `${F}/session/components`,
+        ],
+    },
+    'tools/words': {},
+    'tools/webkit': {},
+};
+const PARTS = Object.keys(TABLE);
+
+test.each(PARTS)('%s uses what the table says, and nothing else', (from) => {
+    const { all = [], types = [] } = TABLE[from] ?? {};
+    for (const to of [...PARTS, `${F}/words/assets`, 'src/app/styles']) {
+        const target = `./${path.posix.relative(from, to)}/b`;
+        const expected = (use: 'value' | 'types') => {
+            if (to === from || all.includes(to)) {
+                return [];
+            }
+            if (to === `${F}/game/model` && [`${F}/words/model`, 'tools/words'].includes(from)) {
+                return ['onlyPlainForm'];
+            }
+            if (types.includes(to)) {
+                return use === 'types' ? [] : ['onlyTypes'];
+            }
+            return ['forbidden'];
+        };
+        expect(problems(`${from}/a.ts`, `import { b } from '${target}'`), `value of ${to}`).toEqual(
+            expected('value')
+        );
+        expect(problems(`${from}/a.ts`, `import type { B } from '${target}'`), to).toEqual(
+            expected('types')
+        );
     }
 });
 
@@ -315,12 +269,10 @@ describe('every way to write an import is read', () => {
 });
 
 describe('React', () => {
-    const MODELS = ['game', 'stats', 'daily', 'words', 'storage', 'i18n', 'session'].map(
-        (domain) => `${F}/${domain}/model/a.ts`
-    );
+    const inModels = [...MODELS, `${F}/session/model`].map((model) => `${model}/a.ts`);
     const packages = ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'];
 
-    test.each(MODELS)('%s refuses it', (file) => {
+    test.each(inModels)('%s refuses it', (file) => {
         for (const name of packages) {
             expect(problems(file, `import { a } from '${name}'`), name).toEqual(['react']);
         }
@@ -344,7 +296,7 @@ describe('React', () => {
         `export type A = ReactDOM.Container`,
     ];
 
-    test.each(MODELS.map((file) => file.replace('.ts', '.tsx')))(
+    test.each(inModels.map((file) => file.replace('.ts', '.tsx')))(
         '%s refuses it without an import',
         (file) => {
             for (const code of withoutImport) {
@@ -390,6 +342,7 @@ describe('localStorage', () => {
 test('the files right in src/app use each other, with or without the extension', () => {
     expect(problems('src/app/main.ts', `import { App } from './App'`)).toEqual([]);
     expect(problems('src/app/main.ts', `import { App } from './App.tsx'`)).toEqual([]);
+    expect(problems('src/app/main.ts', `import { pages } from './pages'`)).toEqual([]);
 });
 
 test.each([
@@ -404,6 +357,8 @@ test.each([
     'src/shared/a.ts',
     'src/shared/helpers/a.ts',
     'src/app/helpers/a.ts',
+    'src/app/styles/a.ts',
+    'src/features/words/assets/a.ts',
     'tools/a.ts',
     'tools/other/a.ts',
 ])('%s is out of the folders of the architecture, so it is refused', (file) => {
@@ -427,7 +382,7 @@ test('the check applies the rule to every part, and not to test files', async ()
         return config?.rules?.['token/boundaries'];
     };
 
-    for (const file of ['src/app/main.tsx', `${F}/game/model/a.ts`, 'tools/words/a.js']) {
+    for (const file of PARTS.flatMap((part) => [`${part}/a.ts`, `${part}/A.tsx`, `${part}/a.js`])) {
         expect(await ruleOf(file), file).toEqual([2]);
     }
     for (const file of ['src/app/App.test.tsx', `${F}/game/model/a.test.ts`]) {

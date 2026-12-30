@@ -2,9 +2,6 @@ import { en } from './en';
 import { pt } from './pt';
 import type { Texts } from './texts';
 
-export { preferredLanguage } from './preferred';
-export type { Texts } from './texts';
-
 /** The texts of the game, by language. */
 export const TEXTS: Record<'pt' | 'en', Texts> = { pt, en };
 
