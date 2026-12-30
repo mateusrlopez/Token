@@ -28,6 +28,13 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+/* With both classes, so that it wins over the colors at rest of any file. */
+.control.chosen {
+    --surface: var(--piece);
+    --on-surface: var(--on-piece);
+    --mix: var(--background);
+}
+
 .control:disabled {
     cursor: default;
 }
@@ -49,6 +56,15 @@
 
 .control:focus-visible {
     z-index: 1;
+    outline: 3px solid var(--text);
+    outline-offset: var(--outline-offset);
+}
+
+.control.outlineAfterKeyboard:focus {
+    outline: none;
+}
+
+:root[data-last-input='keyboard'] .control.outlineAfterKeyboard:focus {
     outline: 3px solid var(--text);
     outline-offset: var(--outline-offset);
 }

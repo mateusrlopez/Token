@@ -1,4 +1,4 @@
-import { plainForm } from '../../game/model/plain';
+import { isFiveLetters, plainForm } from '../../game/model/plain';
 import en from '../assets/en.txt?url';
 import pt from '../assets/pt.txt?url';
 
@@ -13,13 +13,6 @@ export interface Words {
 }
 
 const FILES: Record<Language, string> = { pt, en };
-
-// Checked before the capitals, which would turn "ß" into "SS" and "ſ" into "S".
-const FIVE_LETTERS = /^(?:[A-Za-z][\u0300-\u036f]*){5}$/;
-
-function isFiveLetters(word: string): boolean {
-    return FIVE_LETTERS.test(word.normalize('NFD'));
-}
 
 /** Rejects when the list does not load. The next call requests it again. */
 export async function loadWords(language: Language): Promise<Words> {

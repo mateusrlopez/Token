@@ -490,7 +490,8 @@ test.describe('AC-SHARE-02: the copy fails', () => {
             await expect(dialog(page)).toBeVisible();
             await expect(message(page)).toHaveCount(0);
             await expect(dialog(page).locator('p')).toHaveText('Copie o texto abaixo.');
-            expect(await box(page).textContent()).toBe(DAILY_LOSS);
+            // With its line breaks, which `toHaveText` ignores.
+            expect(await box(page).evaluate((element) => element.textContent)).toBe(DAILY_LOSS);
             expect(await selected(page)).toBe(DAILY_LOSS);
             await page.keyboard.press('ControlOrMeta+C');
             expect(await pasted(page)).toEqual(plainly(DAILY_LOSS));

@@ -13,6 +13,7 @@ import {
     inBrasilia,
     nextAnswer,
     open,
+    pressDisabled,
     openDaily,
     openGame,
     panel,
@@ -367,6 +368,7 @@ test.describe('the dialog and the keyboard', () => {
     for (const where of ['the title', 'the text', 'the empty space', '"Desistir", out of it']) {
         for (const wait of [500, 0]) {
             const when = wait ? '' : ', while presses are ignored';
+
             test(`after Tab, a press on ${where}${when}: Enter goes on with the game`, async ({
                 page,
             }) => {
@@ -832,8 +834,8 @@ test('while the words do not load, the flag is dimmed and does nothing', async (
     await open(page, './');
     await expect(flag(page)).toBeDisabled();
     await expect(flag(page)).toHaveCSS('opacity', '0.5');
-    await flag(page).click({ force: true });
-    await flag(page).hover({ force: true });
+    // The pointer stays over it.
+    await pressDisabled(page, flag(page));
     await page.waitForTimeout(700);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText('Desistir', { exact: true })).toHaveCount(0);
@@ -1009,7 +1011,7 @@ test.describe('in English, at 320 x 568', () => {
         const loss = 'It counts as a loss.';
         await openToday(page, '23:59:50');
         await expect(flag(page)).toHaveAccessibleName('Give up');
-        const check = async (expected: string) => {
+        const expectTexts = async (expected: string) => {
             await expect(text(page)).toHaveText(expected);
             await expect(quit(page)).toHaveText('Give up');
             await expect(keep(page)).toHaveText('Keep playing');
@@ -1021,19 +1023,19 @@ test.describe('in English, at 320 x 568', () => {
         };
         await send(page, 'AUDIO');
         await flag(page).click();
-        await check(`${loss} The next daily word comes at midnight in Brasília.`);
+        await expectTexts(`${loss} The next daily word comes at midnight in Brasília.`);
         await page.clock.runFor(20_000);
-        await check(loss);
+        await expectTexts(loss);
         await page.keyboard.press('Escape');
         await press(page, screenKey(page, 'Free play'));
         await ready(page);
         await press(page, flag(page));
-        await check('It will not count in your statistics.');
+        await expectTexts('It will not count in your statistics.');
         await later(page);
         await page.keyboard.press('Escape');
         await send(page, 'AUDIO');
         await press(page, flag(page));
-        await check(loss);
+        await expectTexts(loss);
     });
 });
 

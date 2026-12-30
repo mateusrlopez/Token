@@ -1151,6 +1151,7 @@ test.describe('the look of the end', () => {
     ] as const) {
         const scrolls = height === 360;
         const what = scrolls ? '10 px under the panel' : 'nothing scrolls';
+
         test(`${what} at ${String(width)} x ${String(height)}, in both modes`, async ({ page }) => {
             await page.setViewportSize({ width, height });
             await openDaily(page);

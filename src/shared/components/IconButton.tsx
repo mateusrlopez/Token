@@ -50,8 +50,8 @@ function useLasting(active: boolean, button: string): boolean {
 }
 
 interface IconButtonProps extends Pick<
-    ComponentProps<'button'>,
-    'ref' | 'disabled' | 'onPointerDown'
+    ComponentProps<typeof Control>,
+    'ref' | 'disabled' | 'onPointerDown' | 'outlineAfterKeyboard'
 > {
     /** For screen readers, and shown in a label. */
     name: string;

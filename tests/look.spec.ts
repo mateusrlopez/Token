@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { STATES, boxOf, boxesOf, open, test } from './helpers';
+import { STATES, boxOf, boxesOf, open, pointAt, test } from './helpers';
 
 type Color = [red: number, green: number, blue: number, alpha: number];
 type Theme = 'dark' | 'light';
@@ -405,9 +405,9 @@ for (const theme of ['dark', 'light'] as const) {
                         const { width, height } = getComputedStyle(element, '::after');
                         return [parseFloat(width), parseFloat(height)];
                     });
-                    const key = await boxOf(control);
-                    expect(drawn[0]).toBeCloseTo(key.width, 1);
-                    expect(drawn[1]).toBeCloseTo(key.height, 1);
+                    const whole = await boxOf(control);
+                    expect(drawn[0]).toBeCloseTo(whole.width, 1);
+                    expect(drawn[1]).toBeCloseTo(whole.height, 1);
                     return borderWidth;
                 };
                 const [size] = await boxesOf(control);
@@ -628,11 +628,17 @@ test('while loading, the keyboard is at half opacity and its keys are disabled',
     await expect(loading.locator('[data-loading]')).toHaveCSS('opacity', '0.5');
     await expect(region(page, 'Keyboard').locator('[data-loading]')).toHaveCSS('opacity', '1');
 
-    // It does not answer to the pointer either.
+    // It does not answer to the pointer either. In the dark theme the color of a key would change, and
+    // in the light one a border would show.
     const first = keys.first();
-    const { background } = await styleOf(first);
-    await first.hover({ force: true });
-    expect((await styleOf(first)).background).toEqual(background);
+    const lookOf = async () => [await styleOf(first), await styleOf(first, '::after')];
+    for (const colorScheme of ['dark', 'light'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.mouse.move(0, 0);
+        const before = await lookOf();
+        await pointAt(page, first);
+        expect(await lookOf()).toEqual(before);
+    }
 });
 
 test('while loading, the flag is at half opacity, with no label, and does not answer', async ({
@@ -644,7 +650,7 @@ test('while loading, the flag is at half opacity, with no label, and does not an
     await expect(loading).toHaveCSS('opacity', '0.5');
     await expect(flag(page, 'with the flag')).toHaveCSS('opacity', '1');
     const { background } = await styleOf(loading);
-    await loading.hover({ force: true });
+    await pointAt(page, loading);
     expect((await styleOf(loading)).background).toEqual(background);
     // Longer than the 0.4 s after which it would show.
     await page.waitForTimeout(700);

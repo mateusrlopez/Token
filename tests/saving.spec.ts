@@ -216,8 +216,9 @@ test.describe('AC-DATA-02: a reload', () => {
         await openDaily(page);
         await send(page, 'LIMAO');
         await page.addInitScript((refused) => {
-            // eslint-disable-next-line @typescript-eslint/unbound-method
-            const { getItem } = Storage.prototype;
+            const storage: { getItem: (this: Storage, key: string) => string | null } =
+                Storage.prototype;
+            const { getItem } = storage;
             Storage.prototype.getItem = function (name) {
                 if (name === refused) {
                     throw new DOMException('No', 'SecurityError');
@@ -534,6 +535,39 @@ test.describe('AC-PREF-03 and AC-PREF-04: the theme', () => {
 });
 
 test.describe('AC-DATA-03: the browser refuses to save', () => {
+    for (const [mode, openIt] of [
+        ['free', openGame],
+        ['daily', openDaily],
+    ] as const) {
+        test(`a ${mode} game going on is only read as the page opens: no notice`, async ({
+            page,
+        }) => {
+            await openIt(page);
+            await send(page, 'MILHO');
+            await page.addInitScript(() => {
+                const written: string[] = [];
+                Object.assign(window, { written });
+                Storage.prototype.setItem = (name) => {
+                    written.push(name);
+                    throw new DOMException('Full', 'QuotaExceededError');
+                };
+            });
+            const written = () =>
+                page.evaluate(() => (window as unknown as { written: string[] }).written);
+            await reload(page);
+            await ready(page);
+            await expectBoard(page, 'MILHO');
+            await page.waitForTimeout(100);
+            await expect(notice(page)).toHaveCount(0);
+            expect(await written()).toEqual([]);
+
+            // The browser does refuse: the next guess is written.
+            await send(page, 'AUDIO');
+            await expect(notice(page)).toBeVisible();
+            expect(await written()).toEqual([`token.game.${mode}.pt`]);
+        });
+    }
+
     test('even to read: one notice, and the game can be played to the end', async ({ page }) => {
         const errors = errorsOf(page);
         await refuseAll(page);
@@ -1102,7 +1136,7 @@ test.describe('fingers, as a touch screen sends them', () => {
 
 test.describe('the notice has the approved sizes', () => {
     // Measured in the mockup: the box, the title, the text and the button.
-    for (const [width, height, sheet, heading, text, button] of [
+    for (const [width, height, sheetBox, heading, textBox, button] of [
         [320, 568, [0, 338.7, 320, 229.3], [16, 288], [16, 288], [16, 508, 288, 48]],
         [375, 740, [0, 502.7, 375, 237.3], [16, 343], [16, 343], [16, 672, 343, 48]],
         [740, 360, [0, 170.6, 740, 189.4], [150, 440], [150, 440], [150, 292, 440, 48]],
@@ -1120,11 +1154,11 @@ test.describe('the notice has the approved sizes', () => {
                 }
             };
             const box = await boxOf(notice(page).locator('> div'));
-            near([box.x, box.y, box.width, box.height], sheet);
+            near([box.x, box.y, box.width, box.height], sheetBox);
             const h2 = await boxOf(notice(page).getByRole('heading'));
             near([h2.x, h2.width], heading);
             const p = await boxOf(notice(page).locator('p'));
-            near([p.x, p.width], text);
+            near([p.x, p.width], textBox);
             const main = await boxOf(close(page));
             near([main.x, main.y, main.width, main.height], button);
             expect(

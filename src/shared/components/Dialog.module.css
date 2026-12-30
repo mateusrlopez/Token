@@ -101,16 +101,6 @@
     width: auto;
 }
 
-/* Only when the last thing the player used was the keyboard: see lastInput. */
-.contents button:focus {
-    outline: none;
-}
-
-:root[data-last-input='keyboard'] .contents button:focus {
-    outline: 3px solid var(--text);
-    outline-offset: var(--outline-offset);
-}
-
 @media (max-width: 374px) {
     .sheet {
         padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));

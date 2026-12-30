@@ -10,6 +10,7 @@ import {
     forgetGame,
     nextAnswer,
     open,
+    pressDisabled,
     openGame,
     panel,
     pieces,
@@ -165,7 +166,7 @@ test.describe('the list of words', () => {
         await expect(page.locator('[data-current]')).toHaveCount(0);
         await type(page, 'LI');
         await page.keyboard.press('Enter');
-        await screenKey(page, 'M').click({ force: true });
+        await pressDisabled(page, screenKey(page, 'M'));
 
         arrive();
         await expect(screenKey(page, 'A')).toBeEnabled();
@@ -281,7 +282,8 @@ test.describe('typing', () => {
                     'LI...',
                     ...Array.from({ length: 5 }, () => '.....'),
                 ]);
-                expect(await screenKey(page, MISSING).count(), `${button}, ${name}`).toBe(0);
+                const messages = await screenKey(page, MISSING).evaluateAll((all) => all.length);
+                expect(messages, `${button}, ${name}`).toBe(0);
             }
         }
         await noControlFocused(page);
@@ -707,7 +709,7 @@ for (const [width, height] of [
             const track = page.locator('header [aria-pressed]').first().locator('..');
             const { x, y, bottom } = await boxOf(track);
             const positions = async () =>
-                (await boxesOf(still)).map(({ x, y, right, bottom }) => [x, y, right, bottom]);
+                (await boxesOf(still)).map((box) => [box.x, box.y, box.right, box.bottom]);
             const before = await positions();
             const keyboard = await boxOf(page.locator('[data-loading]'));
             await send(page, ...words);
@@ -1081,7 +1083,7 @@ test.describe('fingers, as a touch screen sends them', () => {
         await up();
         await expectBoard(page);
         const under = await page.evaluate(
-            ([x = 0, y = 0]) => document.elementFromPoint(x, y)?.textContent ?? '',
+            ([left = 0, top = 0]) => document.elementFromPoint(left, top)?.textContent ?? '',
             place.slice(1)
         );
         expect(under).toMatch(/^[A-Z]$/);

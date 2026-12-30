@@ -326,8 +326,9 @@ test('AC-DATA-02 and AC-STAT-01: the end is saved, then counted, and only then s
     await openToday(page);
     await type(page, 'LIMAO');
     await page.evaluate(() => {
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        const { setItem } = Storage.prototype;
+        const storage: { setItem: (this: Storage, key: string, value: string) => void } =
+            Storage.prototype;
+        const { setItem } = storage;
         const steps: string[] = [];
         Object.assign(window, { steps });
         Storage.prototype.setItem = function (key, value) {

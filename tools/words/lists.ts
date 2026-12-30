@@ -1,10 +1,8 @@
-import { plainForm } from '../../src/features/game/model/plain.ts';
+import { isFiveLetters, plainForm } from '../../src/features/game/model/plain.ts';
 
-// Checked before the capitals, which would turn "ß" into "SS" and "ſ" into "S".
-const FIVE_LETTERS = /^(?:[a-z][\u0300-\u036f]*){5}$/;
-
+/** Only in small letters: a capital in a source is a name or an acronym. */
 function isPlayable(word: string): boolean {
-    return FIVE_LETTERS.test(word.normalize('NFD'));
+    return isFiveLetters(word) && word === word.toLowerCase();
 }
 
 export function linesOf(text: string): string[] {

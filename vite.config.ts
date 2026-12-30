@@ -17,7 +17,6 @@ export default defineConfig(({ command }) => {
         plugins: [react()],
         test: {
             environment: 'jsdom',
-            include: ['**/*.test.{ts,tsx}'],
             // tests/ belongs to Playwright, and .agents/ is not part of the project.
             exclude: [...configDefaults.exclude, 'tests/**', '.agents/**'],
             // Testing Library cleans up between tests only when afterEach is global.

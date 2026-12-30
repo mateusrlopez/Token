@@ -48,12 +48,14 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 |---|---|
 | `npm run dev` | Opens the game for development |
 | `npm run check` | Every check below, in order, stopping at the first failure. CI runs the same checks in parts, at the same time |
-| `npm run check:fast` | The checks without a browser: format, code, boundaries and unit tests. A new one goes here, and CI runs it too |
+| `npm run check:fast` | The checks without a browser: format, code, boundaries, unused code, copies and unit tests. A new one goes here, and CI runs it too |
 | `npm run words` | Builds the word lists from their sources. By hand, not in CI |
 | `npm run format` | Formats the code |
 | `npm run check:format` | Prettier, without changing files |
 | `npm run check:code` | ESLint and TypeScript |
 | `npm run check:boundaries` | What each folder of a module may use, and that no code is out of them |
+| `npm run check:unused` | knip: files, exports and dependencies that nothing uses |
+| `npm run check:copies` | jscpd: copied code, and the rules of a domain copied out of their `model/` |
 | `npm run check:unit` | Vitest |
 | `npm run build` | Builds into `dist/` |
 | `npm run check:page` | Playwright and axe, on a new build served under a subpath |

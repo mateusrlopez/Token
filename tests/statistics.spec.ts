@@ -81,8 +81,9 @@ const put = (page: Page, name: string, value: unknown) =>
 /** From now on nothing whose name begins so is written, though reading works. */
 const refuseWriting = (page: Page, name = 'token.') =>
     page.evaluate((start) => {
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        const { setItem } = Storage.prototype;
+        const storage: { setItem: (this: Storage, key: string, value: string) => void } =
+            Storage.prototype;
+        const { setItem } = storage;
         Storage.prototype.setItem = function (key, value) {
             if (key.startsWith(start)) {
                 throw new DOMException('Full', 'QuotaExceededError');
@@ -116,7 +117,8 @@ async function leave(page: Page) {
     });
     await later(page);
 }
-async function check(page: Page, numbers: string) {
+/** Opens the statistics, reads their numbers and closes them. */
+async function expectCounted(page: Page, numbers: string) {
     await look(page, numbers);
     await leave(page);
 }
@@ -197,7 +199,7 @@ test.describe('AC-STAT-01: the numbers of the slot on the screen', () => {
             await leave(page);
         }
         await daily(page).click();
-        await check(page, '0 | 0% | 0 | 0 | 0 0 0 0 0 0');
+        await expectCounted(page, '0 | 0% | 0 | 0 | 0 0 0 0 0 0');
         await free(page).click();
         await look(page, '1 | 100% | 1 | 1 | 0 1 0 0 0 0');
         await expect(highlighted(page)).toHaveText(/^2 tentativas: 1/);
@@ -282,20 +284,20 @@ test.describe('AC-STAT-02: the dates won in a row', () => {
         await send(page, wordOf(2));
         await nextDay(page, day(3));
         await send(page, 'MILHO', wordOf(3));
-        await check(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
+        await expectCounted(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
         await setClock(page, day(4));
-        await check(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
+        await expectCounted(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
         await later(page);
         await playNow(page).click();
         await send(page, 'AUDIO');
-        await check(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
+        await expectCounted(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
         // Day 5, with the game of day 4 still open, and then without it.
         await setClock(page, day(5));
-        await check(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
+        await expectCounted(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
         await reload(page);
-        await check(page, '3 | 100% | 0 | 3 | 2 1 0 0 0 0');
+        await expectCounted(page, '3 | 100% | 0 | 3 | 2 1 0 0 0 0');
         await send(page, wordOf(5));
-        await check(page, '4 | 100% | 1 | 3 | 3 1 0 0 0 0');
+        await expectCounted(page, '4 | 100% | 1 | 3 | 3 1 0 0 0 0');
         expect(await entry(page, DAILY)).toEqual({ version: 1, first: day(1), results: '112-1' });
     });
 
@@ -314,14 +316,14 @@ test.describe('AC-STAT-02: the dates won in a row', () => {
         await put(page, DAILY, { version: 1, first: day(1), results: '33' });
         await send(page, 'AUDIO');
         await setClock(page, day(4));
-        await check(page, '2 | 100% | 2 | 2 | 0 0 2 0 0 0');
+        await expectCounted(page, '2 | 100% | 2 | 2 | 0 0 2 0 0 0');
         await expectBoard(page, 'ÁUDIO');
         await send(page, wordOf(3));
-        await check(page, '3 | 100% | 3 | 3 | 0 1 2 0 0 0');
+        await expectCounted(page, '3 | 100% | 3 | 3 | 0 1 2 0 0 0');
         await later(page);
         await playNow(page).click();
         await send(page, wordOf(4));
-        await check(page, '4 | 100% | 4 | 4 | 1 1 2 0 0 0');
+        await expectCounted(page, '4 | 100% | 4 | 4 | 1 1 2 0 0 0');
         expect(await entry(page, DAILY)).toEqual({ version: 1, first: day(1), results: '3321' });
     });
 
@@ -332,19 +334,19 @@ test.describe('AC-STAT-02: the dates won in a row', () => {
         await setClock(page, day(4));
         await reload(page);
         await expectBoard(page);
-        await check(page, '2 | 100% | 0 | 2 | 0 0 2 0 0 0');
+        await expectCounted(page, '2 | 100% | 0 | 2 | 0 0 2 0 0 0');
     });
 
     test('the clock ahead, a win, and the clock back', async ({ page }) => {
         await openDay(page, 9);
         await send(page, wordOf(9));
         await nextDay(page, day(5));
-        await check(page, '1 | 100% | 0 | 1 | 1 0 0 0 0 0');
+        await expectCounted(page, '1 | 100% | 0 | 1 | 1 0 0 0 0 0');
         await send(page, 'AUDIO', wordOf(5));
         // Before the first date: added at the beginning.
         const saved = { version: 1, first: day(5), results: '2---1' };
         expect(await entry(page, DAILY)).toEqual(saved);
-        await check(page, '2 | 100% | 1 | 1 | 1 1 0 0 0 0');
+        await expectCounted(page, '2 | 100% | 1 | 1 | 1 1 0 0 0 0');
         // That date comes, and is played again.
         await nextDay(page, day(9));
         await send(page, 'AUDIO', 'MILHO', wordOf(9));
@@ -358,9 +360,9 @@ test.describe('AC-STAT-02: the dates won in a row', () => {
         await put(page, DAILY, { version: 1, first: day(1), results: '33-3' });
         await send(page, 'AUDIO');
         await setClock(page, day(4));
-        await check(page, '3 | 100% | 3 | 3 | 0 0 3 0 0 0');
+        await expectCounted(page, '3 | 100% | 3 | 3 | 0 0 3 0 0 0');
         await reload(page);
-        await check(page, '3 | 100% | 1 | 2 | 0 0 3 0 0 0');
+        await expectCounted(page, '3 | 100% | 1 | 2 | 0 0 3 0 0 0');
     });
 
     test('a win with the clock at 1970, and the clock back', async ({ page }) => {
@@ -370,7 +372,7 @@ test.describe('AC-STAT-02: the dates won in a row', () => {
         await send(page, plain(answer.game.answer));
         await expect(title(page)).toHaveText('Você acertou em 1 tentativa');
         await setClock(page, day(5));
-        await check(page, '2 | 100% | 1 | 1 | 1 0 1 0 0 0');
+        await expectCounted(page, '2 | 100% | 1 | 1 | 1 0 1 0 0 0');
         const { first, results } = (await entry(page, DAILY)) as {
             first: string;
             results: string;
@@ -380,7 +382,7 @@ test.describe('AC-STAT-02: the dates won in a row', () => {
         expect(results.length).toBeGreaterThan(20_000);
         expect(results.length).toBeLessThan(21_000);
         await reload(page);
-        await check(page, '2 | 100% | 1 | 1 | 1 0 1 0 0 0');
+        await expectCounted(page, '2 | 100% | 1 | 1 | 1 0 1 0 0 0');
     });
 });
 
@@ -509,8 +511,9 @@ test.describe('counted in the step that saves the end', () => {
     test('the game is saved first, and then counted', async ({ page }) => {
         await openDaily(page);
         await page.evaluate(() => {
-            // eslint-disable-next-line @typescript-eslint/unbound-method
-            const { setItem } = Storage.prototype;
+            const storage: { setItem: (this: Storage, key: string, value: string) => void } =
+                Storage.prototype;
+            const { setItem } = storage;
             document.title = '';
             Storage.prototype.setItem = function (key, value) {
                 document.title += ` ${key}`;
@@ -565,7 +568,7 @@ test.describe('counted in the step that saves the end', () => {
         await reload(page);
         await expectBoard(page);
         expect(await entry(page, DAILY)).toEqual({ version: 1, first: day(5), results: '2' });
-        await check(page, '1 | 100% | 1 | 1 | 0 1 0 0 0 0');
+        await expectCounted(page, '1 | 100% | 1 | 1 | 0 1 0 0 0 0');
         expect(await entry(page, GAME.daily)).toMatchObject({ date: day(6) });
     });
 
@@ -638,13 +641,13 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await later(page);
         await screenKey(page, 'Entendi').click();
         await send(page, 'LIMAO');
-        await check(page, '1 | 100% | 1 | 1 | 1 0 0 0 0 0');
+        await expectCounted(page, '1 | 100% | 1 | 1 | 1 0 0 0 0 0');
         await nextDay(page, TOMORROW);
         await send(page, 'MILHO', plain(AFTER));
-        await check(page, '2 | 100% | 2 | 2 | 1 1 0 0 0 0');
+        await expectCounted(page, '2 | 100% | 2 | 2 | 1 1 0 0 0 0');
         await later(page);
         await free(page).click();
-        await check(page, '0 | 0% | 0 | 0 | 0 0 0 0 0 0');
+        await expectCounted(page, '0 | 0% | 0 | 0 | 0 0 0 0 0 0');
     });
 
     test('only reading the statistics, when the dialog opens: the notice comes after', async ({
@@ -653,10 +656,11 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await openToday(page);
         const saved = { version: 1, first: YESTERDAY, results: '3' };
         await put(page, DAILY, saved);
-        await check(page, '1 | 100% | 1 | 1 | 0 0 1 0 0 0');
+        await expectCounted(page, '1 | 100% | 1 | 1 | 0 0 1 0 0 0');
         await page.evaluate(() => {
-            // eslint-disable-next-line @typescript-eslint/unbound-method
-            const { getItem } = Storage.prototype;
+            const storage: { getItem: (this: Storage, key: string) => string | null } =
+                Storage.prototype;
+            const { getItem } = storage;
             Object.assign(window, { getItem });
             Storage.prototype.getItem = function (key) {
                 if (key.startsWith('token.stats.')) {
@@ -678,7 +682,7 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
 
         // The numbers go on here, and those saved, which could not be read, are not replaced.
         await send(page, 'LIMAO');
-        await check(page, '2 | 100% | 2 | 2 | 1 0 1 0 0 0');
+        await expectCounted(page, '2 | 100% | 2 | 2 | 1 0 1 0 0 0');
         await page.evaluate(() => {
             Storage.prototype.getItem = (
                 window as unknown as { getItem: typeof Storage.prototype.getItem }
@@ -694,8 +698,9 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await later(page);
         await again(page).click();
         await page.evaluate(() => {
-            // eslint-disable-next-line @typescript-eslint/unbound-method
-            const { setItem } = Storage.prototype;
+            const storage: { setItem: (this: Storage, key: string, value: string) => void } =
+                Storage.prototype;
+            const { setItem } = storage;
             Object.assign(window, { setItem });
         });
         await refuseWriting(page);
@@ -704,7 +709,7 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await later(page);
         await page.keyboard.press('Escape');
         await send(page, 'LIMAO');
-        await check(page, '2 | 100% | 2 | 2 | 1 1 0 0 0 0');
+        await expectCounted(page, '2 | 100% | 2 | 2 | 1 1 0 0 0 0');
         expect(await entry(page, FREE)).toMatchObject({ wins: [1, 0, 0, 0, 0, 0] });
 
         // Allowed again, the next game counted writes them all.
@@ -716,7 +721,7 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
         await later(page);
         await again(page).click();
         await send(page, 'LIMAO');
-        await check(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
+        await expectCounted(page, '3 | 100% | 3 | 3 | 2 1 0 0 0 0');
         expect(await entry(page, FREE)).toMatchObject({ wins: [2, 1, 0, 0, 0, 0], streak: 3 });
     });
 });

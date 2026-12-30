@@ -2,7 +2,10 @@ import type { ComponentProps } from 'react';
 import { Control } from './Control';
 import styles from './Button.module.css';
 
-interface ButtonProps extends Pick<ComponentProps<'button'>, 'ref' | 'onClick' | 'onPointerDown'> {
+interface ButtonProps extends Pick<
+    ComponentProps<typeof Control>,
+    'ref' | 'onClick' | 'onPointerDown' | 'outlineAfterKeyboard'
+> {
     kind: 'main' | 'secondary';
     text: string;
 }
