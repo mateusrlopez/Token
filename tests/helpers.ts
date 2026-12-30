@@ -178,6 +178,12 @@ export const reach = (page: Page, time: number) =>
 
 export const finish = (page: Page) => reach(page, Infinity);
 
+/** Ends the reveal of a win, with the animations held, and waits for its wave to begin. */
+export async function reachWave(page: Page) {
+    await finish(page);
+    await expect(page.locator('[data-waving]')).toHaveCount(1);
+}
+
 /** Erases what the game saved, so that the next page opened starts another. */
 export const forgetGame = (page: Page) =>
     page.evaluate(() => {

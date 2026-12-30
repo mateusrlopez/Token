@@ -16,6 +16,7 @@ import {
     openHeld,
     panel,
     pieces,
+    reachWave,
     screenKey,
     send,
     tabTo,
@@ -462,10 +463,11 @@ test.describe('AC-DATA-04: what was saved is not accepted', () => {
         });
     }
 
-    for (const text of [
-        'dark',
-        '{"version":2,"theme":"dark","mode":"free"}',
-        '{"version":1,"theme":"blue","mode":"free"}',
+    // Refused, they open the daily word. A choice that is not valid does not refuse the others.
+    for (const { text, opens, board } of [
+        { text: 'dark', opens: 'daily', board: [] },
+        { text: '{"version":2,"theme":"dark","mode":"free"}', opens: 'daily', board: [] },
+        { text: '{"version":1,"theme":"blue","mode":"free"}', opens: 'free', board: ['MILHO'] },
     ]) {
         test(`choices that are ${text}: the theme of the system, and the game is kept`, async ({
             page,
@@ -475,8 +477,10 @@ test.describe('AC-DATA-04: what was saved is not accepted', () => {
             await send(page, 'MILHO');
             await put(page, CHOICES, text);
             await reload(page);
-            if (!text.includes('blue')) {
-                await expectBoard(page);
+            // Before the words arrive every board is empty.
+            await ready(page);
+            await expectBoard(page, ...board);
+            if (opens === 'daily') {
                 await screenKey(page, 'Jogo livre').click();
             }
             await expectBoard(page, 'MILHO');
@@ -1058,8 +1062,7 @@ test.describe('fingers, as a touch screen sends them', () => {
                 await finish(page);
                 await page.keyboard.press('Enter');
                 if (word === 'LIMAO') {
-                    await finish(page);
-                    await expect(page.locator('[data-waving]')).toHaveCount(1);
+                    await reachWave(page);
                 }
                 const { down, up } = await fingersOf(page);
                 await down(PLACE);
