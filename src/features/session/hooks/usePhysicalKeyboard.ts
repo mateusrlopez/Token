@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { activatesControl, isCombination } from '../../../shared/utils/keyboard';
 import { letterOf } from '../model/letter';
 
 const buttonOf = (target: EventTarget | null) =>
@@ -64,6 +65,19 @@ export function usePhysicalKeyboard(
 
     // In the step that draws the board: a letter typed as soon as its outline is there counts.
     useLayoutEffect(() => {
+        const activate = (event: KeyboardEvent, control: HTMLButtonElement | null) => {
+            // The click is made here, because browsers repeat theirs while Enter is held, and
+            // space would scroll the page.
+            event.preventDefault();
+            if (event.repeat) {
+                return;
+            }
+            if (control) {
+                control.click();
+            } else if (event.key === 'Enter') {
+                onKey('enter');
+            }
+        };
         const onKeyDown = (event: KeyboardEvent) => {
             const { key, repeat } = event;
             if (key === 'Backspace' && !repeat) {
@@ -74,9 +88,9 @@ export function usePhysicalKeyboard(
                 return;
             }
             const control = focusedControl();
-            const activates = key === 'Enter' || key === ' ';
+            const activates = activatesControl(key);
 
-            if (event.ctrlKey || event.altKey || event.metaKey) {
+            if (isCombination(event)) {
                 // Browsers click the focused control even so.
                 if (activates && control) {
                     event.preventDefault();
@@ -84,17 +98,7 @@ export function usePhysicalKeyboard(
                 return;
             }
             if (activates) {
-                // The click is made here, because browsers repeat theirs while Enter is held, and
-                // space would scroll the page.
-                event.preventDefault();
-                if (repeat) {
-                    return;
-                }
-                if (control) {
-                    control.click();
-                } else if (key === 'Enter') {
-                    onKey('enter');
-                }
+                activate(event, control);
                 return;
             }
             if (key === 'Backspace') {

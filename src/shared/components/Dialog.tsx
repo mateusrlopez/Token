@@ -1,9 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
-import type { MouseEvent, PointerEvent, ReactNode } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react';
 import { Button } from './Button';
 import styles from './Dialog.module.css';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { activatesControl, isCombination, nextControl } from '../utils/keyboard';
 import { ignorePresses } from '../utils/ignorePresses';
 import { onEveryPress } from '../utils/lastInput';
 import { useDeafStart } from '../hooks/useDeafStart';
@@ -29,6 +30,53 @@ type DialogProps = {
           children: ReactNode;
       }
 );
+
+/** Also to the only one, again: an X opened with the pointer shows its label. */
+function moveFocus(buttons: readonly HTMLButtonElement[], focused: number, back: boolean) {
+    buttons[focused]?.blur();
+    nextControl(buttons, focused, back)?.focus();
+}
+
+/**
+ * The keyboard of the dialog, because browsers would close it with a second Esc even when the first
+ * was prevented. `main`: the one that Enter and space activate when no other has the focus.
+ */
+function useKeyboard(
+    dialog: RefObject<HTMLDialogElement | null>,
+    main: RefObject<HTMLButtonElement | null>,
+    answers: () => boolean,
+    onClose: () => void
+) {
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            const { key } = event;
+            const activates = activatesControl(key);
+            if (activates || key === 'Escape' || key === 'Tab') {
+                // The browser would close it in the first 500 ms with a second Esc, click a
+                // button while Enter is held, and take the focus out of it with Tab.
+                event.preventDefault();
+            }
+            if (isCombination(event)) {
+                return;
+            }
+            const buttons = Array.from(dialog.current?.querySelectorAll('button') ?? []);
+            const focused = buttons.findIndex((button) => button === document.activeElement);
+            if (key === 'Tab') {
+                moveFocus(buttons, focused, event.shiftKey);
+            } else if (event.repeat || !answers()) {
+                return;
+            } else if (key === 'Escape') {
+                onClose();
+            } else if (activates) {
+                (buttons[focused] ?? main.current)?.click();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [dialog, main, answers, onClose]);
+}
 
 /** Over the page while it is rendered. How it closes: docs/design.md, Dialog. */
 export function Dialog({ title, onClose, ...contents }: DialogProps) {
@@ -63,38 +111,7 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
         };
     }, []);
 
-    useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent) => {
-            const { key } = event;
-            const activates = key === 'Enter' || key === ' ';
-            if (activates || key === 'Escape' || key === 'Tab') {
-                // The browser would close it in the first 500 ms with a second Esc, click a
-                // button while Enter is held, and take the focus out of it with Tab.
-                event.preventDefault();
-            }
-            if (event.ctrlKey || event.altKey || event.metaKey) {
-                return;
-            }
-            const buttons = Array.from(dialog.current?.querySelectorAll('button') ?? []);
-            const focused = buttons.findIndex((button) => button === document.activeElement);
-            if (key === 'Tab') {
-                const next = event.shiftKey ? Math.max(focused, 0) - 1 : focused + 1;
-                // Also the only one, again: an X opened with the pointer shows its label.
-                buttons[focused]?.blur();
-                buttons.at(next % buttons.length)?.focus();
-            } else if (event.repeat || !answers()) {
-                return;
-            } else if (key === 'Escape') {
-                onClose();
-            } else if (activates) {
-                (buttons[focused] ?? main.current)?.click();
-            }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => {
-            window.removeEventListener('keydown', onKeyDown);
-        };
-    }, [answers, onClose]);
+    useKeyboard(dialog, main, answers, onClose);
 
     const heading = (
         <h2 id={`${id}title`} className={styles.title}>

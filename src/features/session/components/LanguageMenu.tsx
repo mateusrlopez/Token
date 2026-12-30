@@ -6,6 +6,7 @@ import { Control } from '../../../shared/components/Control';
 import { Icon } from '../../../shared/components/Icon';
 import { IconButton } from '../../../shared/components/IconButton';
 import styles from './LanguageMenu.module.css';
+import { activatesControl, isCombination, nextControl } from '../../../shared/utils/keyboard';
 import { ignorePresses } from '../../../shared/utils/ignorePresses';
 import '../../../shared/utils/lastInput';
 
@@ -93,8 +94,8 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             const { key } = event;
-            const activates = key === 'Enter' || key === ' ';
-            if (event.ctrlKey || event.altKey || event.metaKey) {
+            const activates = activatesControl(key);
+            if (isCombination(event)) {
                 // Browsers click the focused option even so.
                 if (activates) {
                     event.preventDefault();
@@ -115,14 +116,15 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
             } else if (key === 'Tab' || key === 'ArrowDown' || key === 'ArrowUp') {
                 event.preventDefault();
                 const back = key === 'ArrowUp' || (key === 'Tab' && event.shiftKey);
-                const next = back ? Math.max(focused, 0) - 1 : focused + 1;
-                options.at(next % options.length)?.focus({ preventScroll: true });
+                nextControl(options, focused, back)?.focus({ preventScroll: true });
             }
         };
         const onPointerDown = (event: PointerEvent) => {
             wheel.current = false;
-            const target = event.target as Node;
-            if (!menu.current?.contains(target) && !button.current?.contains(target)) {
+            const { target } = event;
+            const isIn = (element: Element | null) =>
+                target instanceof Node && element?.contains(target);
+            if (!isIn(menu.current) && !isIn(button.current)) {
                 // It only closes the menu, which then ignores the rest of this press.
                 event.stopImmediatePropagation();
                 onClose();
