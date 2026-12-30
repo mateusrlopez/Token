@@ -9,16 +9,28 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const TESTS = '**/*.test.{ts,tsx}';
+/** Every name that Vitest runs. Only the one above is exempt from the limits. */
+const UNIT_TESTS = '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}';
 
 /**
- * The rules of a `recommended` set. Some come as warnings, and here every rule is an error.
+ * What a comment has to say for another tool to stop reporting: the marks of jscpd, whatever is
+ * written around them, and the tags of an export for knip.
+ */
+const SILENCERS = [':ignore-', '@public', '@beta', '@alias'];
+
+/**
+ * The rules of a `recommended` set. Some come as warnings, and here every rule is an error, with
+ * the options that the set gives it.
  *
  * @param {Partial<Record<string, unknown>>} [rules]
  * @returns {import('eslint').Linter.RulesRecord}
  */
 const asErrors = (rules = {}) =>
     Object.fromEntries(
-        Object.entries(rules).map(([name, level]) => [name, level === 'off' ? 'off' : 'error'])
+        Object.entries(rules).map(([name, entry]) => {
+            const [level, ...options] = [entry].flat();
+            return [name, level === 'off' || level === 0 ? 'off' : ['error', ...options]];
+        })
     );
 
 // What is refused, and why: docs/architecture.md, Tools. Only the user may loosen or turn off a rule,
@@ -40,6 +52,7 @@ export default defineConfig(
             '@typescript-eslint/no-shadow': 'error',
             '@typescript-eslint/switch-exhaustiveness-check': 'error',
             '@typescript-eslint/consistent-type-imports': 'error',
+            'no-warning-comments': ['error', { terms: SILENCERS, location: 'anywhere' }],
         },
     },
     {
@@ -93,7 +106,8 @@ export default defineConfig(
         },
     },
     {
-        files: [TESTS],
+        files: [UNIT_TESTS],
+        ignores: ['tests/**'],
         extends: [vitest.configs.recommended],
         rules: {
             ...asErrors(vitest.configs.recommended.rules),
@@ -102,14 +116,17 @@ export default defineConfig(
         },
     },
     {
-        files: ['tests/**'],
+        files: ['tests/**', 'tests/**/*.jsx'],
         extends: [playwright.configs['flat/recommended']],
         rules: {
             ...asErrors(playwright.configs['flat/recommended'].rules),
             // The helpers that expect something have a name that says so.
             'playwright/expect-expect': ['error', { assertFunctionPatterns: ['^expect'] }],
             // For `test.skip(condition, reason)`: some browsers cannot do what a test needs.
-            'playwright/no-skipped-test': ['error', { allowConditional: true }],
+            'playwright/no-skipped-test': [
+                'error',
+                { allowConditional: true, disallowFixme: true },
+            ],
             // Some tests let time pass, to see that nothing happens.
             'playwright/no-wait-for-timeout': 'off',
             // They differ by browser and by size.
