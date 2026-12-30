@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { STATES, boxOf, boxesOf, open, test } from './helpers';
+import { STATES, boxOf, boxesOf, open, pointAt, test } from './helpers';
 
 type Color = [red: number, green: number, blue: number, alpha: number];
 type Theme = 'dark' | 'light';
@@ -405,9 +405,9 @@ for (const theme of ['dark', 'light'] as const) {
                         const { width, height } = getComputedStyle(element, '::after');
                         return [parseFloat(width), parseFloat(height)];
                     });
-                    const key = await boxOf(control);
-                    expect(drawn[0]).toBeCloseTo(key.width, 1);
-                    expect(drawn[1]).toBeCloseTo(key.height, 1);
+                    const whole = await boxOf(control);
+                    expect(drawn[0]).toBeCloseTo(whole.width, 1);
+                    expect(drawn[1]).toBeCloseTo(whole.height, 1);
                     return borderWidth;
                 };
                 const [size] = await boxesOf(control);
@@ -631,7 +631,7 @@ test('while loading, the keyboard is at half opacity and its keys are disabled',
     // It does not answer to the pointer either.
     const first = keys.first();
     const { background } = await styleOf(first);
-    await first.hover({ force: true });
+    await pointAt(page, first);
     expect((await styleOf(first)).background).toEqual(background);
 });
 
@@ -644,7 +644,7 @@ test('while loading, the flag is at half opacity, with no label, and does not an
     await expect(loading).toHaveCSS('opacity', '0.5');
     await expect(flag(page, 'with the flag')).toHaveCSS('opacity', '1');
     const { background } = await styleOf(loading);
-    await loading.hover({ force: true });
+    await pointAt(page, loading);
     expect((await styleOf(loading)).background).toEqual(background);
     // Longer than the 0.4 s after which it would show.
     await page.waitForTimeout(700);

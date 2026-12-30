@@ -563,8 +563,10 @@ test.describe('AC-UI-05: with reduced motion', () => {
     /** Notes every animation started, and what is on the page when the guess is accepted. */
     const watch = (page: Page) =>
         page.addInitScript(() => {
-            // eslint-disable-next-line @typescript-eslint/unbound-method
-            const { animate } = Element.prototype;
+            const element: {
+                animate: (this: Element, ...options: Parameters<Element['animate']>) => Animation;
+            } = Element.prototype;
+            const { animate } = element;
             Element.prototype.animate = function (...options) {
                 document.title = 'animated';
                 return animate.apply(this, options);

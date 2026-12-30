@@ -147,8 +147,10 @@ export const nextAnswer = (page: Page, answer: string, dailyWord?: string, answe
 /** From the next page on, every animation waits at its start until `reach` or `finish`. */
 export const holdAnimations = (page: Page) =>
     page.addInitScript(() => {
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        const { animate } = Element.prototype;
+        const element: {
+            animate: (this: Element, ...options: Parameters<Element['animate']>) => Animation;
+        } = Element.prototype;
+        const { animate } = element;
         Element.prototype.animate = function (...options) {
             const animation = animate.apply(this, options);
             animation.pause();
@@ -181,6 +183,25 @@ export const forgetGame = (page: Page) =>
     page.evaluate(() => {
         localStorage.clear();
     });
+
+/**
+ * Takes the mouse over a control, brought into view first. Playwright would wait for one that is
+ * disabled to answer.
+ */
+export async function pointAt(page: Page, control: Locator) {
+    await control.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await boxOf(control);
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await expect.poll(() => control.evaluate((element) => element.matches(':hover'))).toBe(true);
+}
+
+/** Presses and releases the mouse over a control, as `pointAt`. */
+export async function pressDisabled(page: Page, control: Locator) {
+    await expect(control).toBeDisabled();
+    await pointAt(page, control);
+    await page.mouse.down();
+    await page.mouse.up();
+}
 
 /** The letters on the board, one text for each row, with "." in the empty places. */
 export async function boardOf(page: Page): Promise<string[]> {

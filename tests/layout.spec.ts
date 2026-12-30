@@ -196,7 +196,7 @@ test('nothing changes size when the font does not load', async ({ page }) => {
         const fonts = await page.evaluate(() =>
             Array.from(document.fonts, ({ status }) => status).filter((s) => s !== 'unloaded')
         );
-        return { fonts, sizes: controls.map(({ width, height }) => ({ width, height })) };
+        return { fonts, boxes: controls.map(({ width, height }) => ({ width, height })) };
     };
 
     await page.setViewportSize({ width: 320, height: 568 });
@@ -206,7 +206,7 @@ test('nothing changes size when the font does not load', async ({ page }) => {
 
     expect(new Set(loaded.flatMap(({ fonts }) => fonts))).toEqual(new Set(['loaded']));
     expect(new Set(failed.flatMap(({ fonts }) => fonts))).toEqual(new Set(['error']));
-    expect(failed.map(({ sizes }) => sizes)).toEqual(loaded.map(({ sizes }) => sizes));
+    expect(failed.map(({ boxes }) => boxes)).toEqual(loaded.map(({ boxes }) => boxes));
 });
 
 test('letters with accents are inside the piece, on the baseline of the others', async ({

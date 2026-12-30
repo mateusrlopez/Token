@@ -216,8 +216,9 @@ test.describe('AC-DATA-02: a reload', () => {
         await openDaily(page);
         await send(page, 'LIMAO');
         await page.addInitScript((refused) => {
-            // eslint-disable-next-line @typescript-eslint/unbound-method
-            const { getItem } = Storage.prototype;
+            const storage: { getItem: (this: Storage, key: string) => string | null } =
+                Storage.prototype;
+            const { getItem } = storage;
             Storage.prototype.getItem = function (name) {
                 if (name === refused) {
                     throw new DOMException('No', 'SecurityError');
@@ -1135,7 +1136,7 @@ test.describe('fingers, as a touch screen sends them', () => {
 
 test.describe('the notice has the approved sizes', () => {
     // Measured in the mockup: the box, the title, the text and the button.
-    for (const [width, height, sheet, heading, text, button] of [
+    for (const [width, height, sheetBox, heading, textBox, button] of [
         [320, 568, [0, 338.7, 320, 229.3], [16, 288], [16, 288], [16, 508, 288, 48]],
         [375, 740, [0, 502.7, 375, 237.3], [16, 343], [16, 343], [16, 672, 343, 48]],
         [740, 360, [0, 170.6, 740, 189.4], [150, 440], [150, 440], [150, 292, 440, 48]],
@@ -1153,11 +1154,11 @@ test.describe('the notice has the approved sizes', () => {
                 }
             };
             const box = await boxOf(notice(page).locator('> div'));
-            near([box.x, box.y, box.width, box.height], sheet);
+            near([box.x, box.y, box.width, box.height], sheetBox);
             const h2 = await boxOf(notice(page).getByRole('heading'));
             near([h2.x, h2.width], heading);
             const p = await boxOf(notice(page).locator('p'));
-            near([p.x, p.width], text);
+            near([p.x, p.width], textBox);
             const main = await boxOf(close(page));
             near([main.x, main.y, main.width, main.height], button);
             expect(
