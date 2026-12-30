@@ -26,12 +26,6 @@
     text-align: left;
 }
 
-.option[aria-pressed='true'] {
-    --surface: var(--piece);
-    --on-surface: var(--on-piece);
-    --mix: var(--background);
-}
-
 .code {
     width: 26px;
     color: var(--soft-text);
@@ -48,16 +42,6 @@
 .option svg {
     width: 22px;
     height: 22px;
-}
-
-/* Only when the last thing the player used was the keyboard: see lastInput. */
-.option:focus {
-    outline: none;
-}
-
-:root[data-last-input='keyboard'] .option:focus {
-    outline: 3px solid var(--text);
-    outline-offset: 2px;
 }
 
 @media (min-width: 820px) {

@@ -4,7 +4,7 @@ import type { Summary } from '../../stats/model/stats';
 import type { Language, Mode, Theme } from '../../storage/model/storage';
 import type { Play, Refusal } from '../model/state';
 
-export interface MarkedLetter {
+interface MarkedLetter {
     letter: string;
     mark: Mark;
 }

@@ -165,7 +165,8 @@ function Options({ current, name, button, onClose, onChoose }: OptionsProps) {
                     key={option.language}
                     className={styles.option}
                     lang={option.lang}
-                    aria-pressed={option.language === current}
+                    chosen={option.language === current}
+                    outlineAfterKeyboard
                     onClick={() => {
                         onChoose(option.language);
                     }}>

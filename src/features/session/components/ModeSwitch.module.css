@@ -28,12 +28,6 @@
     white-space: nowrap;
 }
 
-.option[aria-pressed='true'] {
-    --surface: var(--piece);
-    --on-surface: var(--on-piece);
-    --mix: var(--background);
-}
-
 /* The whole height of the track answers to touch, and the focus follows the visible pill. */
 .option::after {
     content: '';

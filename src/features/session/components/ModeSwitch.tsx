@@ -69,7 +69,7 @@ export function ModeSwitch<Mode extends string>({
                     <Control
                         key={mode}
                         className={styles.option}
-                        aria-pressed={mode === selected}
+                        chosen={mode === selected}
                         onClick={() => {
                             onSelect(mode);
                         }}>

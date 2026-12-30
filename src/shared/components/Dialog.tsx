@@ -159,7 +159,11 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
                         <>
                             <div className={styles.top}>
                                 {heading}
-                                <IconButton ref={main} name={contents.closeName} onClick={onClose}>
+                                <IconButton
+                                    ref={main}
+                                    name={contents.closeName}
+                                    onClick={onClose}
+                                    outlineAfterKeyboard>
                                     <Icon name="close" />
                                 </IconButton>
                             </div>
@@ -175,11 +179,18 @@ export function Dialog({ title, onClose, ...contents }: DialogProps) {
                                 {contents.text}
                             </p>
                             <div className={styles.buttons}>
-                                {contents.other && <Button kind="secondary" {...contents.other} />}
+                                {contents.other && (
+                                    <Button
+                                        kind="secondary"
+                                        outlineAfterKeyboard
+                                        {...contents.other}
+                                    />
+                                )}
                                 <Button
                                     ref={main}
                                     kind="main"
                                     text={contents.button}
+                                    outlineAfterKeyboard
                                     onClick={onClose}
                                 />
                             </div>
