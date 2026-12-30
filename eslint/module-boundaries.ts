@@ -106,8 +106,7 @@ interface TextNode {
     quasis?: { value: { cooked?: string | null } }[];
 }
 
-const isNode = (node: unknown): node is TextNode =>
-    typeof node === 'object' && node !== null && 'type' in node;
+const isNode = (node: unknown): node is TextNode => node instanceof Object && 'type' in node;
 
 /** The text of a string or of a template without expressions. */
 function textOf(node: unknown): string | null {

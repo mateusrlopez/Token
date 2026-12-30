@@ -10,6 +10,7 @@ import { Item, Section } from './Section';
 import { Keyboard } from '../../features/game/components/Keyboard';
 import { Piece } from '../../features/game/components/Piece';
 import type { PieceContent } from '../../features/game/components/Piece';
+import { pt } from '../../features/i18n/model/pt';
 import styles from './StatesPage.module.css';
 
 const TEXTS = { enter: 'Enviar', backspace: 'Apagar letra' };
@@ -89,20 +90,6 @@ const END_PANELS: [string, Omit<ComponentProps<typeof EndPanel>, 'reason'>][] = 
     ['new word, won', { ...WON, note: NEW_WORD, buttons: BUTTONS.arrived }],
     ['new word, lost', { ...LOST, note: NEW_WORD, buttons: BUTTONS.arrived }],
 ];
-
-const HELP_TEXTS = {
-    goal: 'Descubra a palavra de cinco letras em até seis tentativas. Digite sem acentos: o jogo os coloca para você.',
-    example: 'MILHO',
-    marks: {
-        correct: { letters: 'IO', text: 'As letras I e O estão no lugar certo.' },
-        misplaced: { letters: 'ML', text: 'M e L existem na palavra, em outro lugar.' },
-        absent: { letters: 'H', text: 'A letra H não está na palavra.' },
-    },
-    rules: [
-        'Só valem palavras da lista. Letras repetidas são marcadas só quantas vezes aparecem na resposta.',
-        'Todo dia há uma palavra nova, à meia-noite de Brasília. No jogo livre, você joga quantas vezes quiser.',
-    ],
-};
 
 export function PiecesAndBoard() {
     return (
@@ -192,7 +179,7 @@ export function HelpDialog() {
                 <Help
                     title="Como jogar"
                     closeName="Fechar"
-                    texts={HELP_TEXTS}
+                    texts={pt.help}
                     onClose={() => {
                         setHelpOpen(false);
                     }}

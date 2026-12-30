@@ -99,6 +99,7 @@ export const MAY_USE: Record<string, Uses> = {
         'src/app/styles': 'value',
         [`${F}/game/components`]: 'value',
         [`${F}/stats/components`]: 'value',
+        [`${F}/i18n/model`]: 'value',
         [`${F}/session/hooks`]: 'value',
         [`${F}/session/components`]: 'value',
     },

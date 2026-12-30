@@ -81,6 +81,7 @@ const TABLE: Record<string, { all?: string[]; types?: string[]; files?: string[]
             'src/app/styles',
             `${F}/game/components`,
             `${F}/stats/components`,
+            `${F}/i18n/model`,
             `${F}/session/hooks`,
             `${F}/session/components`,
         ],
