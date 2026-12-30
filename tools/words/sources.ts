@@ -70,8 +70,8 @@ export function filesOfTarball(tarball: Uint8Array): Map<string, Buffer> {
         const field = (from: number, length: number) =>
             tar
                 .toString('latin1', start + from, start + from + length)
-                .replace(/\0.*$/s, '')
-                .trim();
+                .split('\0', 1)[0]
+                ?.trim() ?? '';
         const size = parseInt(field(124, 12), 8);
         const content = start + BLOCK;
         files.set(field(0, 100), tar.subarray(content, content + size));
