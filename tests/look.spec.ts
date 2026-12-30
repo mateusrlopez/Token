@@ -463,7 +463,10 @@ for (const theme of ['dark', 'light'] as const) {
         test('the language menu: its border, its focus and its options hovered', async ({
             page,
         }) => {
-            await button(page, 'Language menu: pt').focus();
+            const opens = button(page, 'Language menu: pt');
+            await opens.focus();
+            // WebKit scrolls to it a moment later, and a scroll closes the menu.
+            await expect(opens).toBeInViewport();
             await page.keyboard.press('Enter');
             const menu = page.getByRole('group', { name: 'Language', exact: true });
             const border = await styleOf(menu);
