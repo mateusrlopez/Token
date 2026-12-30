@@ -17,6 +17,6 @@
 - **react-doctor** sends telemetry unless it is told not to
 - **Biome or Oxlint** are faster, but the limits between modules are an ESLint rule of this project
 
-**Consequences.** Some code is in more files, and following one action may take opening two or three. What has to happen in one step, across those files, is in `tests/order.spec.ts`.
+**Consequences.** Some code is in more files, and following one action may take opening several. What has to happen in one step, across those files, is in `tests/order.spec.ts`.
 
 **Revisit when:** a file gets worse to read in order to fit, or a rule is wrong about good code.

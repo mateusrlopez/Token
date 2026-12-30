@@ -6,7 +6,8 @@ const MESSAGE_TIME = 2000;
 /**
  * The message over the modes, which leaves by itself: why a guess was refused, or that the result
  * was copied. Each one is a new object, so that the same text again starts its time over.
- * `onDismissRefusal` and `onDismissCopied` have to stay the same, or its time would never end.
+ * `onDismissRefusal` and `onDismissCopied` have to stay the same: with others, its time starts over
+ * each time the page is drawn, and never ends while the page is drawn again before it does.
  */
 export function useMessage(
     refusal: Refusal | null,
