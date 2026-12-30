@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
-import styles from './Button.module.css';
 import { Control } from './Control';
+import styles from './Button.module.css';
 
 interface ButtonProps extends Pick<ComponentProps<'button'>, 'ref' | 'onClick' | 'onPointerDown'> {
     kind: 'main' | 'secondary';
