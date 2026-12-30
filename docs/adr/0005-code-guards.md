@@ -11,13 +11,13 @@
 - A part is made because it has one subject that its name says, not to lower a number. No tool can check that: it is up to review
 - **The tests have rules too**, of `@vitest/eslint-plugin` and `eslint-plugin-playwright`. A test that expects nothing passes for ever
 - **knip** refuses what nothing uses, and **jscpd** what is copied. An agent that does not find a function writes it again. The rules of a domain may not appear out of their `model/` in any size that jscpd compares
-- **Stryker** shows the mistakes that the unit tests of the rules would miss. It runs by hand, by the reviewer of a slice that changes them, and not in CI: its number is not a goal, because some of the mistakes change nothing that a player could see, and it takes minutes
 
 **Alternatives.**
 
 - **A freeze of what was already over them** (`eslint-suppressions.json`). The one of ESLint counts the cases of each file, and not their size: a function of 294 lines could go on growing. The code was divided first instead
 - **eslint-plugin-react and eslint-plugin-jsx-a11y** declare no support for ESLint 10
 - **react-doctor** sends telemetry unless it is told not to
+- **Stryker**, which puts mistakes in the rules to see which ones no unit test notices, was tried in this slice and taken out by the user. It ran only by hand
 - **fallow**, which looks for unused code and copies in one tool: no independent comparison of it was found
 - **Biome or Oxlint** are faster, but the limits between modules are an ESLint rule of this project
 

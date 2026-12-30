@@ -18,9 +18,8 @@ export default defineConfig(({ command }) => {
         test: {
             environment: 'jsdom',
             include: ['**/*.test.{ts,tsx}'],
-            // tests/ belongs to Playwright, .stryker/ has copies of the code while check:mutation
-            // runs, and .agents/ is not part of the project.
-            exclude: [...configDefaults.exclude, 'tests/**', '.stryker/**', '.agents/**'],
+            // tests/ belongs to Playwright, and .agents/ is not part of the project.
+            exclude: [...configDefaults.exclude, 'tests/**', '.agents/**'],
             // Testing Library cleans up between tests only when afterEach is global.
             globals: true,
         },

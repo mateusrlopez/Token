@@ -14,7 +14,7 @@ A **slice** is one small piece of work that ends in one pull request, listed in 
 
 - **Coordinator:** writes documents and specs, starts agents, brings decisions to the user. Writes no product code.
 - **Implementer:** one slice, in its own worktree, only in the modules of its spec.
-- **Reviewer:** another agent, with a clean context. Verifies by running and breaking. Reports, never fixes. When the slice changes the `model/` of `game`, `stats`, `daily` or `storage`, runs `check:mutation` and reports what survives.
+- **Reviewer:** another agent, with a clean context. Verifies by running and breaking. Reports, never fixes.
 
 **Agents:** since 2026-12-27 the coordinator may start readers of documents, implementers and reviewers without asking, when the process calls for them, and tells the user. One at a time for each slice. Implementers only after the user approved the plan. Any other kind: ask first.
 
@@ -61,7 +61,6 @@ Node 26. Once per clone: `npm ci`, then `npx playwright install chromium firefox
 | `npm run check:page` | Playwright and axe, on a new build served under a subpath |
 | `npm run check:size` | Size of the first load, on a new build |
 | `npm run check:webkit` | The page tests in WebKit, the engine of Safari, on a new build, inside the Docker image of Playwright. Needs Docker on Linux, because it uses the `node_modules` of the machine, and is not part of `check`. One file: `npm run check:webkit -- tests/motion.spec.ts` |
-| `npm run check:mutation` | Stryker: the mistakes in the `model/` of `game`, `stats`, `daily` and `storage` that no unit test notices. By hand, and not part of `check`. It uses the whole machine, so never at the same time as the page tests. With `-- --force`, it also tries again what it remembers |
 
 WebKit runs in CI. Run `check:webkit` before the first push of a slice that changes a page, and in its review. Where WebKit starts without Docker, `npx playwright install webkit` and then `WEBKIT=1 npm run check:page` do the same. `check:page` and `check:size` use ports 4319 (the build) and 4320 (the development server, for the page with every state, `states.html`), so only one of them runs at a time on a machine. Stop `npm run dev` before them: Vite accepts one development server for each copy of the project.
 
