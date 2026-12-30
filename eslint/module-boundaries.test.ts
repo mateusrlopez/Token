@@ -3,7 +3,8 @@ import path from 'node:path';
 import { ESLint, Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, test } from 'vitest';
-import { MAY_USE, moduleBoundaries } from './module-boundaries.ts';
+import { MAY_USE } from './may-use.ts';
+import { moduleBoundaries } from './module-boundaries.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -28,8 +29,11 @@ const F = 'src/features';
 const SHARED = ['src/shared/components', 'src/shared/hooks', 'src/shared/utils'];
 const MODELS = ['game', 'stats', 'daily', 'words', 'storage', 'i18n'].map((d) => `${F}/${d}/model`);
 
-/** The table of docs/architecture.md, written again: what each part may use, whole or only types. */
-const TABLE: Record<string, { all?: string[]; types?: string[] }> = {
+/**
+ * The table of docs/architecture.md, written again: what each part may use, whole or only types.
+ * `files`: only some files of it, which have their own tests.
+ */
+const TABLE: Record<string, { all?: string[]; types?: string[]; files?: string[] }> = {
     [`${F}/game/model`]: {},
     [`${F}/game/hooks`]: { all: SHARED, types: [`${F}/game/model`] },
     [`${F}/game/components`]: {
@@ -39,8 +43,7 @@ const TABLE: Record<string, { all?: string[]; types?: string[] }> = {
     [`${F}/stats/model`]: { types: [`${F}/game/model`] },
     [`${F}/stats/components`]: { all: SHARED, types: [`${F}/stats/model`, `${F}/i18n/model`] },
     [`${F}/daily/model`]: {},
-    // The plain form has its own tests.
-    [`${F}/words/model`]: { all: [`${F}/words/assets`] },
+    [`${F}/words/model`]: { all: [`${F}/words/assets`], files: [`${F}/game/model`] },
     [`${F}/storage/model`]: { types: [`${F}/game/model`, `${F}/stats/model`] },
     [`${F}/i18n/model`]: {},
     [`${F}/session/model`]: {
@@ -67,9 +70,10 @@ const TABLE: Record<string, { all?: string[]; types?: string[] }> = {
             `${F}/game/components`,
             `${F}/stats/components`,
             `${F}/i18n/model`,
-            ...['model', 'stores', 'utils', 'hooks', 'components'].map((p) => `${F}/session/${p}`),
+            ...['model', 'utils', 'hooks', 'components'].map((p) => `${F}/session/${p}`),
         ],
         types: [`${F}/game/model`],
+        files: [`${F}/session/stores`],
     },
     'src/app/states': {
         all: [
@@ -81,21 +85,21 @@ const TABLE: Record<string, { all?: string[]; types?: string[] }> = {
             `${F}/session/components`,
         ],
     },
-    'tools/words': {},
+    'tools/words': { files: [`${F}/game/model`] },
     'tools/webkit': {},
 };
 const PARTS = Object.keys(TABLE);
 
 test.each(PARTS)('%s uses what the table says, and nothing else', (from) => {
-    const { all = [], types = [] } = TABLE[from] ?? {};
+    const { all = [], types = [], files = [] } = TABLE[from] ?? {};
     for (const to of [...PARTS, `${F}/words/assets`, 'src/app/styles']) {
         const target = `./${path.posix.relative(from, to)}/b`;
         const expected = (use: 'value' | 'types') => {
             if (to === from || all.includes(to)) {
                 return [];
             }
-            if (to === `${F}/game/model` && [`${F}/words/model`, 'tools/words'].includes(from)) {
-                return ['onlyPlainForm'];
+            if (files.includes(to)) {
+                return ['onlyFiles'];
             }
             if (types.includes(to)) {
                 return use === 'types' ? [] : ['onlyTypes'];
@@ -185,7 +189,7 @@ describe('the plain form', () => {
                 `export * from '${game}${target}'`,
                 `type P = import('${game}${target}').P`,
             ]) {
-                expect(problems(file, code), code).toEqual(['onlyPlainForm']);
+                expect(problems(file, code), code).toEqual(['onlyFiles']);
             }
         }
     });
@@ -235,6 +239,92 @@ describe('the plain form', () => {
     });
 });
 
+describe('the page of the game and the store', () => {
+    const PAGE = 'src/app/pages/a.tsx';
+    const STORES = '../../features/session/stores';
+
+    /** Each way to take something of a file: its value, or only its types. */
+    const valueOf = (target: string) => [
+        `import { a } from '${target}'`,
+        `import { type A } from '${target}'`,
+        `import a from '${target}'`,
+        `import * as a from '${target}'`,
+        `import '${target}'`,
+        `export { a } from '${target}'`,
+        `export * from '${target}'`,
+        `const a = import('${target}')`,
+        `const a = import(\`${target}\`)`,
+        `const a = require('${target}')`,
+        `import a = require('${target}')`,
+        `const a = new URL('${target}', import.meta.url)`,
+    ];
+    const typesOf = (target: string) => [
+        `import type { A } from '${target}'`,
+        `export type { A } from '${target}'`,
+        `export type * from '${target}'`,
+        `type A = import('${target}').A`,
+    ];
+
+    test.each([`${STORES}/useGame`, `${STORES}/useGame.ts`])('it uses the whole %s', (target) => {
+        for (const code of [...valueOf(target), ...typesOf(target)]) {
+            expect(problems(PAGE, code), code).toEqual([]);
+        }
+    });
+
+    test.each([
+        `${STORES}/gameSession`,
+        `${STORES}/gameSession.ts`,
+        '/src/features/session/stores/gameSession',
+    ])('it uses only the types of %s', (target) => {
+        for (const code of typesOf(target)) {
+            expect(problems(PAGE, code), code).toEqual([]);
+        }
+        for (const code of valueOf(target)) {
+            expect(problems(PAGE, code), code).toEqual(['onlyTypes']);
+        }
+    });
+
+    test.each([
+        '',
+        '/',
+        '/.',
+        '/index',
+        '/games',
+        '/games.ts',
+        '/records',
+        '/useShown',
+        '/useGame/',
+        '/useGame/games',
+        '/useGame.mts',
+        '/useGame/../games',
+        '/sub/useGame',
+        '/toString',
+    ])('it uses nothing of "session/stores%s", not even its types', (file) => {
+        const target = `${STORES}${file}`;
+        for (const code of [...valueOf(target), ...typesOf(target)]) {
+            expect(problems(PAGE, code), code).toEqual(['onlyFiles']);
+        }
+    });
+
+    test.each(['useGame.mts', 'useGame/index.ts', 'gameSession.d.ts'])(
+        '%s could be loaded in place of one of them, so it is refused',
+        (file) => {
+            expect(problems(`${F}/session/stores/${file}`, '')).toEqual(['competitor']);
+        }
+    );
+
+    test.each(['useGame.ts', 'useGame.test.ts', 'useGames.ts', 'gameSession.ts'])(
+        '%s is not refused',
+        (file) => {
+            expect(problems(`${F}/session/stores/${file}`, '')).toEqual([]);
+        }
+    );
+
+    test('the store goes on using its own files', () => {
+        expect(problems(`${F}/session/stores/a.ts`, `import { g } from './games'`)).toEqual([]);
+    });
+});
+
 describe('every way to write an import is read', () => {
     test.each([
         `import '../components/a'`,
@@ -266,6 +356,7 @@ describe('every way to write an import is read', () => {
     test.each([
         'const a = import(`../${name}/a`)',
         `const a = import(name)`,
+        `const a = require()`,
         `const a = import.meta.glob('../components/*.ts')`,
     ])('%s cannot be checked, so it is refused', (code) => {
         expect(problems(`${F}/game/model/a.ts`, code)).toEqual(['unreadable']);
