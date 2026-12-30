@@ -628,11 +628,17 @@ test('while loading, the keyboard is at half opacity and its keys are disabled',
     await expect(loading.locator('[data-loading]')).toHaveCSS('opacity', '0.5');
     await expect(region(page, 'Keyboard').locator('[data-loading]')).toHaveCSS('opacity', '1');
 
-    // It does not answer to the pointer either.
+    // It does not answer to the pointer either. In the dark theme the color of a key would change, and
+    // in the light one a border would show.
     const first = keys.first();
-    const { background } = await styleOf(first);
-    await pointAt(page, first);
-    expect((await styleOf(first)).background).toEqual(background);
+    const lookOf = async () => [await styleOf(first), await styleOf(first, '::after')];
+    for (const colorScheme of ['dark', 'light'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.mouse.move(0, 0);
+        const before = await lookOf();
+        await pointAt(page, first);
+        expect(await lookOf()).toEqual(before);
+    }
 });
 
 test('while loading, the flag is at half opacity, with no label, and does not answer', async ({
