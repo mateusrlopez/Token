@@ -859,11 +859,13 @@ test('the wave: 32% of a piece, in front of the row above, with a ring around', 
     const top = await boxOf(first);
     expect(rest.y - top.y).toBeCloseTo(rest.height * 0.32, 1);
     // The ring is in the color of the page, over the piece above.
-    const { shadow, page: color } = await first.evaluate((one) => ({
-        shadow: getComputedStyle(one).boxShadow,
-        page: getComputedStyle(document.documentElement).backgroundColor,
-    }));
-    expect(shadow).toBe(`${color} 0px 0px 0px 3px`);
+    for (const [colorScheme, color] of [
+        ['dark', 'rgb(74, 33, 80)'],
+        ['light', 'rgb(242, 230, 244)'],
+    ] as const) {
+        await page.emulateMedia({ colorScheme });
+        await expect(first).toHaveCSS('box-shadow', `${color} 0px 0px 0px 3px`);
+    }
     const above = await boxOf(pieces(page).first());
     expect(top.y).toBeLessThan(above.bottom);
     const inFront = await page.evaluate(
