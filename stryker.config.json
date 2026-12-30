@@ -1,0 +1,10 @@
+{
+    "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+    "testRunner": "vitest",
+    "mutate": ["src/features/{game,stats,daily,storage}/model/**/*.ts", "!**/*.test.ts"],
+    "reporters": ["clear-text"],
+    "incremental": true,
+    "incrementalFile": ".stryker/incremental.json",
+    "tempDirName": ".stryker/tmp",
+    "concurrency": 4
+}

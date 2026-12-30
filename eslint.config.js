@@ -24,7 +24,7 @@ const asErrors = (rules = {}) =>
 // What is refused, and why: docs/architecture.md, Tools. Only the user may loosen or turn off a rule,
 // or make an exception.
 export default defineConfig(
-    globalIgnores(['dist', 'test-results', 'playwright-report', '.agents']),
+    globalIgnores(['dist', 'test-results', 'playwright-report', '.stryker', '.agents']),
     js.configs.recommended,
     tseslint.configs.strictTypeChecked,
     tseslint.configs.stylisticTypeChecked,
@@ -48,7 +48,7 @@ export default defineConfig(
         languageOptions: { globals: globals.browser },
     },
     {
-        files: ['eslint/**', 'tests/**', 'tools/**', '*.config.*'],
+        files: ['eslint/**', 'tests/**', 'tools/**', '*.config.{js,ts}'],
         languageOptions: { globals: globals.node },
     },
     {
