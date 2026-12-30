@@ -12,6 +12,7 @@ import {
     holdAnimations,
     inBrasilia,
     nextAnswer,
+    open,
     openDaily,
     openGame,
     panel,
@@ -828,7 +829,7 @@ test.describe('AC-DATA-03: the browser refuses to save', () => {
 
 test('while the words do not load, the flag is dimmed and does nothing', async ({ page }) => {
     await page.route('**/pt*.txt', (route) => route.abort());
-    await openDaily(page);
+    await open(page, './');
     await expect(flag(page)).toBeDisabled();
     await expect(flag(page)).toHaveCSS('opacity', '0.5');
     await flag(page).click({ force: true });

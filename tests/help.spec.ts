@@ -7,6 +7,7 @@ import {
     expectBoard,
     finish,
     holdAnimations,
+    open,
     openGame,
     reach,
     screenKey,
@@ -134,7 +135,8 @@ test('AC-HELP-01: at any moment, and the game goes on as it was', async ({ page 
 
 test('AC-HELP-01: while the words do not load', async ({ page }) => {
     await page.route('**/pt*.txt', (route) => route.abort());
-    await openFree(page);
+    await open(page, './');
+    await stopClock(page);
     await icon(page).click();
     await expect(dialog(page)).toBeVisible();
     await later(page);
