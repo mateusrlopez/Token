@@ -87,6 +87,12 @@ async function press(page: Page, control: Locator) {
     await control.focus();
     await page.keyboard.press('Enter');
 }
+/** Goes from "Continuar jogando" to "Desistir" in the dialog, and presses it. */
+async function pressQuitWithKeyboard(page: Page) {
+    await page.keyboard.press('Tab');
+    await expect(quit(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+}
 async function giveUp(page: Page) {
     await flag(page).click();
     await expect(dialog(page)).toBeVisible();
@@ -258,9 +264,7 @@ test.describe('AC-MODE-09: the date changes under the dialog, without guesses', 
             await later(page);
             await page.clock.setSystemTime(inBrasilia(`${TOMORROW}T00:00:10`));
             if (how === 'Enter') {
-                await page.keyboard.press('Tab');
-                await expect(quit(page)).toBeFocused();
-                await page.keyboard.press('Enter');
+                await pressQuitWithKeyboard(page);
             } else {
                 await quit(page).click();
             }
@@ -587,11 +591,15 @@ test.describe('the switch changes its width', () => {
         await later(page);
     }
 
-    for (const { from, mode, x, under } of [
+    const expectDialog = async (page: Page) => {
+        await expect(dialog(page)).toBeVisible();
+    };
+
+    for (const { from, mode, x, under, then } of [
         // 319 to 363 is the flag, and 163 and 187 are the middle of the switch with it and without.
-        { from: 'finished', mode: 'daily', x: 340, under: 'the flag' },
-        { from: 'finished', mode: 'free', x: 175, under: 'the other mode' },
-        { from: 'unfinished', mode: 'daily', x: 175, under: 'the other mode' },
+        { from: 'finished', mode: 'daily', x: 340, under: 'the flag', then: expectDialog },
+        { from: 'finished', mode: 'free', x: 175, under: 'the other mode', then: isFree },
+        { from: 'unfinished', mode: 'daily', x: 175, under: 'the other mode', then: isDaily },
     ] as const) {
         test(`from a ${from} game (${mode}), a double touch where ${under} comes`, async ({
             page,
@@ -610,11 +618,7 @@ test.describe('the switch changes its width', () => {
             // Then the same place answers.
             await page.clock.runFor(100);
             await page.touchscreen.tap(x, 74);
-            if (under === 'the flag') {
-                await expect(dialog(page)).toBeVisible();
-            } else {
-                await (mode === 'daily' ? isDaily : isFree)(page);
-            }
+            await then(page);
         });
     }
 
@@ -920,10 +924,12 @@ for (const locale of ['pt-BR', 'en-US'] as const) {
     });
 }
 
-for (const [scale, rows] of [
-    [1, 1],
-    [1.5, 2],
-    [2, 2],
+/** Side by side, each as wide as its text asks, or one under the other in the whole width. */
+for (const { scale, rows, widths, tolerance } of [
+    // The widths of the texts, which each browser measures in its way.
+    { scale: 1, rows: 1, widths: [101, 179], tolerance: 1.5 },
+    { scale: 1.5, rows: 2, widths: [288, 288], tolerance: 0 },
+    { scale: 2, rows: 2, widths: [288, 288], tolerance: 0 },
 ] as const) {
     test(`with the text at ${String(scale * 100)}%, at 320 px, the buttons are whole`, async ({
         page,
@@ -946,15 +952,28 @@ for (const [scale, rows] of [
             throw new Error('No buttons');
         }
         expect(first.y === second.y ? 1 : 2).toBe(rows);
-        if (rows === 2) {
-            expect([first.width, second.width]).toEqual([288, 288]);
-            expect(second.y - first.bottom).toBeCloseTo(8, 1);
-        }
+        expect(Math.abs(first.width - widths[0])).toBeLessThanOrEqual(tolerance);
+        expect(Math.abs(second.width - widths[1])).toBeLessThanOrEqual(tolerance);
+        const gap = rows === 1 ? second.x - first.right : second.y - first.bottom;
+        expect(gap).toBeCloseTo(8, 1);
         for (const button of [quit(page), keep(page)]) {
             expect(await button.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
         }
     });
 }
+
+type Place = (sheet: Awaited<ReturnType<typeof boxOf>>, width: number, height: number) => void;
+/** On a phone, a sheet from the bottom, as wide as the screen. */
+const expectFromBottom: Place = (sheet, width, height) => {
+    expect(sheet.bottom).toBe(height);
+    expect(sheet.width).toBe(width);
+};
+/** On a computer, a box in the center. */
+const expectInCenter: Place = (sheet, width, height) => {
+    expect(sheet.width).toBe(440);
+    expect(sheet.x + 220).toBeCloseTo(width / 2, 0);
+    expect(Math.abs((sheet.y + sheet.bottom) / 2 - height / 2)).toBeLessThan(1);
+};
 
 /** The approved sizes: of the dialog with one line of text, and with two or three. */
 for (const { width, height, top, buttons, one, more } of [
@@ -964,6 +983,8 @@ for (const { width, height, top, buttons, one, more } of [
     { width: 768, height: 1024, top: 24, buttons: [177, 255], one: 168, more: 189 },
     { width: 1200, height: 760, top: 24, buttons: [153, 231], one: 172, more: 193 },
 ] as const) {
+    const expectPlace = width < 820 ? expectFromBottom : expectInCenter;
+
     test(`the approved sizes at ${String(width)} x ${String(height)}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openToday(page);
@@ -972,14 +993,7 @@ for (const { width, height, top, buttons, one, more } of [
             const sheet = await boxOf(dialog(page).locator('> div'));
             // WebKit and Firefox round the height of a line.
             expect(Math.abs(sheet.height - whole)).toBeLessThanOrEqual(1);
-            if (width < 820) {
-                expect(sheet.bottom).toBe(height);
-                expect(sheet.width).toBe(width);
-            } else {
-                expect(sheet.width).toBe(440);
-                expect(sheet.x + 220).toBeCloseTo(width / 2, 0);
-                expect(Math.abs((sheet.y + sheet.bottom) / 2 - height / 2)).toBeLessThan(1);
-            }
+            expectPlace(sheet, width, height);
             // The widths follow those of the texts, which each browser measures in its way.
             const [left, right] = await boxesOf(dialog(page).getByRole('button'));
             if (!left || !right) {
