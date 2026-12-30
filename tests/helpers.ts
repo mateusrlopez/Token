@@ -74,7 +74,7 @@ export const boxesOf = (locator: Locator) =>
     );
 
 const answersIn = (file: string) =>
-    readFileSync(path.join(import.meta.dirname, '../src/words', file), 'utf8')
+    readFileSync(path.join(import.meta.dirname, '../src/features/words/assets', file), 'utf8')
         .trim()
         .split('\n\n')[1]
         ?.split('\n') ?? [];

@@ -106,12 +106,12 @@ describe('the committed lists come from the files kept by hand', () => {
         readFileSync(path.join(import.meta.dirname, file), 'utf8').toUpperCase();
 
     test.each(['pt', 'en'])('the answers of %s, in the same order', (language) => {
-        const [, answers] = read(`../../src/words/${language}.txt`).split('\n\n');
+        const [, answers] = read(`../../src/features/words/assets/${language}.txt`).split('\n\n');
         expect(answers).toBe(read(`${language}-answers.txt`));
     });
 
     test('every Portuguese word added, and none removed', () => {
-        const words = new Set(linesOf(read('../../src/words/pt.txt')));
+        const words = new Set(linesOf(read('../../src/features/words/assets/pt.txt')));
         expect(linesOf(read('pt-added.txt')).filter((word) => !words.has(word))).toEqual([]);
         expect(linesOf(read('pt-removed.txt')).filter((word) => words.has(word))).toEqual([]);
     });

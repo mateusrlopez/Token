@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { expect, test } from 'vitest';
 
 const root = path.join(import.meta.dirname, 'src');
-const THEMES = path.join('ui', 'styles', 'themes.css');
+const THEMES = path.join('app', 'styles', 'themes.css');
 
 const NAMES =
     `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet
@@ -67,8 +67,8 @@ const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
 );
 
 test('only the file of the themes has literal colors', () => {
-    expect(files).toContain(path.join('ui', 'components', 'Piece.module.css'));
-    expect(files).toContain(path.join('ui', 'components', 'Piece.tsx'));
+    expect(files).toContain(path.join('features', 'game', 'components', 'Piece.module.css'));
+    expect(files).toContain(path.join('features', 'game', 'components', 'Piece.tsx'));
 
     const found = files
         .filter((file) => file !== THEMES)

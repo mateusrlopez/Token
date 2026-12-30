@@ -13,7 +13,7 @@ function byHand(name: string): string[] {
 function write(language: string, words: string[]) {
     const answers = byHand(`${language}-answers.txt`);
     const text = listFile(words, answers);
-    writeFileSync(path.join(HERE, '../../src/words', `${language}.txt`), text);
+    writeFileSync(path.join(HERE, '../../src/features/words/assets', `${language}.txt`), text);
     const report = [
         `${String(words.length)} spellings`,
         `${String(linesOf(text).length)} lines`,
