@@ -52,6 +52,7 @@ export function Statistics({
             <ol role="list" className={styles.bars}>
                 {wins.map((games, index) => {
                     const guesses = index + 1;
+                    const part: CSSProperties & { '--part': number } = { '--part': games / most };
                     return (
                         <li
                             key={guesses}
@@ -61,10 +62,7 @@ export function Statistics({
                             <span className={styles.guesses} aria-hidden="true">
                                 {guesses}
                             </span>
-                            <span
-                                className={styles.bar}
-                                style={{ '--part': games / most } as CSSProperties}
-                            />
+                            <span className={styles.bar} style={part} />
                             <span aria-hidden="true">{games}</span>
                         </li>
                     );

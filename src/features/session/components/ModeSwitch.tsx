@@ -32,6 +32,13 @@ interface ModeSwitchProps<Mode extends string> {
     opening?: boolean;
 }
 
+function stateOf(flag: FlagProps | undefined) {
+    if (!flag) {
+        return 'gone';
+    }
+    return flag.disabled ? 'disabled' : 'there';
+}
+
 export function ModeSwitch<Mode extends string>({
     options,
     selected,
@@ -40,7 +47,7 @@ export function ModeSwitch<Mode extends string>({
     opening = false,
 }: ModeSwitchProps<Mode>) {
     const both = useRef<HTMLDivElement>(null);
-    const now = !flag ? 'gone' : flag.disabled ? 'disabled' : 'there';
+    const now = stateOf(flag);
     const before = useRef(now);
 
     useLayoutEffect(() => {

@@ -36,9 +36,12 @@ export interface Records {
 function counted(stats: Stats | null, { id, date, game }: SavedGame): Stats {
     const guesses = statusOf(game) === 'won' ? game.guesses.length : null;
     // `storage` gives each slot only the statistics of its mode.
-    return date === undefined
-        ? countFree(stats && 'last' in stats ? stats : null, id, guesses)
-        : countDaily(stats && 'results' in stats ? stats : null, date, guesses);
+    if (date === undefined) {
+        const free = stats && 'last' in stats ? stats : null;
+        return countFree(free, id, guesses);
+    }
+    const daily = stats && 'results' in stats ? stats : null;
+    return countDaily(daily, date, guesses);
 }
 
 /** The statistics of the four slots. `onRefused`: the browser did not read or save them. */
