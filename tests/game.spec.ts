@@ -1246,8 +1246,9 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 if (state === 'with a message') {
                     await holdMessage(page);
                 }
+                // What axe looks at is there from before it to its end.
+                await expect(shows(page)).toBeVisible();
                 expect(await axeViolations(page)).toEqual([]);
-                // What axe looked at was there until the end.
                 await expect(shows(page)).toBeVisible();
             });
         }
