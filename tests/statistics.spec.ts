@@ -739,7 +739,23 @@ test.describe('with motion', () => {
         await expectNumbers(page, '1 | 100% | 1 | 1 | 1 0 0 0 0 0');
     });
 
-    for (const word of ['LIMAO', 'MILHO']) {
+    for (const { word, wins, then } of [
+        {
+            word: 'LIMAO',
+            wins: true,
+            then: async (page: Page) => {
+                await expect(title(page)).toBeFocused();
+            },
+        },
+        {
+            word: 'MILHO',
+            wins: false,
+            then: async (page: Page) => {
+                await type(page, 'A');
+                await expectBoard(page, 'MILHO', 'A');
+            },
+        },
+    ]) {
         test(`opened during the reveal of ${word}: it ends, and the numbers are right`, async ({
             page,
         }) => {
@@ -747,7 +763,6 @@ test.describe('with motion', () => {
             await openDaily(page);
             await send(page, word);
             await icon(page).click();
-            const wins = word === 'LIMAO';
             await expectNumbers(
                 page,
                 wins ? '1 | 100% | 1 | 1 | 1 0 0 0 0 0' : '0 | 0% | 0 | 0 | 0 0 0 0 0 0'
@@ -758,12 +773,7 @@ test.describe('with motion', () => {
             await page.waitForTimeout(500);
             await close(page).click();
             await expect(dialog(page)).toHaveCount(0);
-            if (wins) {
-                await expect(title(page)).toBeFocused();
-            } else {
-                await type(page, 'A');
-                await expectBoard(page, 'MILHO', 'A');
-            }
+            await then(page);
         });
     }
 });

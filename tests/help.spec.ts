@@ -165,10 +165,23 @@ for (const key of ['Enter', 'Space']) {
 test.describe('with motion', () => {
     test.use({ reducedMotion: 'no-preference' });
 
-    for (const [word, wins] of [
-        ['MILHO', false],
-        ['LIMAO', true],
-    ] as const) {
+    for (const { word, wins, then } of [
+        {
+            word: 'MILHO',
+            wins: false,
+            then: async (page: Page) => {
+                await type(page, 'A');
+                await expectBoard(page, 'MILHO', 'A');
+            },
+        },
+        {
+            word: 'LIMAO',
+            wins: true,
+            then: async (page: Page) => {
+                await expect(title(page)).toBeFocused();
+            },
+        },
+    ]) {
         test(`opened during the reveal of ${word}: it ends, and shows its result`, async ({
             page,
         }) => {
@@ -185,12 +198,7 @@ test.describe('with motion', () => {
             await later(page);
             await close(page).click();
             await expect(dialog(page)).toHaveCount(0);
-            if (wins) {
-                await expect(title(page)).toBeFocused();
-            } else {
-                await type(page, 'A');
-                await expectBoard(page, 'MILHO', 'A');
-            }
+            await then(page);
         });
     }
 });

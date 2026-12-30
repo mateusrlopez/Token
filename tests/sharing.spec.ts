@@ -252,10 +252,11 @@ test.describe('AC-SHARE-01: what the button copies', () => {
             await expect(buttons(page)).toHaveText(alone);
             const panel = await boxOf(page.locator('main [data-tight]'));
             expect((await boxOf(buttons(page))).width).toBeCloseTo(panel.width - 8, 0);
-            if (mode === 'daily') {
-                await goTo(page, TOMORROW, '00:00:01');
-                await expect(buttons(page)).toHaveText(['Jogar agora']);
-            }
+            // Only the daily word depends on the date.
+            await goTo(page, TOMORROW, '00:00:01');
+            await expect(buttons(page)).toHaveText([
+                mode === 'daily' ? 'Jogar agora' : 'Jogar de novo',
+            ]);
         });
     }
 
