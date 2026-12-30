@@ -66,6 +66,7 @@ WebKit runs in CI. Run `check:webkit` before the first push of a slice that chan
 
 - Everything in the repository is in English, except the texts of the game in Portuguese and the controls of `docs/design/reference-screens.html`. Conversation with the user is in Portuguese
 - Branches: `slice/NN-name`, and `docs/name` for changes only in documents
+- Inside a module, files are grouped by what they are, in folders such as `pages/`, `components/`, `hooks/`, `utils/` and `styles/`, so that a path says what a file is before anyone opens it. Only `index.ts` stays loose, and a test stays beside what it tests. A module with few files, such as `game`, stays flat (asked by the user on 2026-12-30)
 - Tests cite the ID of the criterion they verify
 - Before writing a test that guards a configuration, try to change the configuration so that the mistake cannot happen. If the test is still needed, the PR says why (approved on 2026-12-30)
 - Never send or log data about the player
