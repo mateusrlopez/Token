@@ -19,6 +19,7 @@ import {
     panel,
     pieces,
     reach,
+    reachWave,
     screenKey,
     send,
     tabTo,
@@ -312,8 +313,7 @@ test.describe('switching with motion', () => {
             await openHeldDaily(page);
             await sendHeld(page, 'LIMAO');
             if (step === 'wave') {
-                await finish(page);
-                await expect(page.locator('[data-waving]')).toHaveCount(1);
+                await reachWave(page);
             }
             await free(page).click();
             await ready(page);
@@ -573,7 +573,20 @@ test.describe('the panel of the other mode', () => {
         expect(await scrollOf(page)).toBe(0);
     });
 
-    for (const how of ['the keyboard', 'a click'] as const) {
+    for (const { how, expectFocus } of [
+        {
+            how: 'the keyboard',
+            expectFocus: async (page: Page) => {
+                await expect(daily(page)).toBeFocused();
+            },
+        },
+        {
+            how: 'a click',
+            expectFocus: async (page: Page) => {
+                await expect(title(page)).not.toBeFocused();
+            },
+        },
+    ]) {
         test(`the mode is not saved, switching with ${how}: the notice, then the focus`, async ({
             page,
         }) => {
@@ -592,11 +605,7 @@ test.describe('the panel of the other mode', () => {
             await page.waitForTimeout(500);
             await page.keyboard.press('Escape');
             await expect(notice(page)).toHaveCount(0);
-            if (how === 'the keyboard') {
-                await expect(daily(page)).toBeFocused();
-            } else {
-                await expect(title(page)).not.toBeFocused();
-            }
+            await expectFocus(page);
             expect(await scrollOf(page)).toBe(0);
             await expectBoard(page, 'LIMÃO');
         });
@@ -1142,16 +1151,35 @@ test.describe('fingers, as a touch screen sends them', () => {
 });
 
 test.describe('the look of the end', () => {
-    for (const [width, height] of [
-        [320, 568],
-        [375, 740],
-        [740, 360],
-        [768, 1024],
-        [1200, 760],
-    ] as const) {
-        const scrolls = height === 360;
-        const what = scrolls ? '10 px under the panel' : 'nothing scrolls';
+    const still = {
+        what: 'nothing scrolls',
+        expectUnder: async (page: Page, bottom: number, height: number) => {
+            expect(bottom).toBeLessThanOrEqual(height - 10);
+            expect(await scrollOf(page)).toBe(0);
+            expect(
+                await page.evaluate(() => {
+                    const { scrollHeight, clientHeight } = document.documentElement;
+                    return scrollHeight - clientHeight;
+                })
+            ).toBe(0);
+        },
+    };
+    const scrolled = {
+        what: '10 px under the panel',
+        expectUnder: async (page: Page, bottom: number, height: number) => {
+            expect(await scrollOf(page)).toBeGreaterThan(0);
+            // The scroll of some browsers is in whole pixels.
+            expect(Math.abs(height - bottom - 10)).toBeLessThanOrEqual(0.5);
+        },
+    };
 
+    for (const { width, height, what, expectUnder } of [
+        { width: 320, height: 568, ...still },
+        { width: 375, height: 740, ...still },
+        { width: 740, height: 360, ...scrolled },
+        { width: 768, height: 1024, ...still },
+        { width: 1200, height: 760, ...still },
+    ]) {
         test(`${what} at ${String(width)} x ${String(height)}, in both modes`, async ({ page }) => {
             await page.setViewportSize({ width, height });
             await openDaily(page);
@@ -1159,19 +1187,7 @@ test.describe('the look of the end', () => {
                 await expect(title(page)).toHaveCount(1);
                 const { y, bottom } = await boxOf(panel(page));
                 expect(y).toBeGreaterThanOrEqual(0);
-                if (scrolls) {
-                    // The scroll of some browsers is in whole pixels.
-                    expect(Math.abs(height - bottom - 10)).toBeLessThanOrEqual(0.5);
-                    return;
-                }
-                expect(bottom).toBeLessThanOrEqual(height - 10);
-                expect(await scrollOf(page)).toBe(0);
-                expect(
-                    await page.evaluate(() => {
-                        const { scrollHeight, clientHeight } = document.documentElement;
-                        return scrollHeight - clientHeight;
-                    })
-                ).toBe(0);
+                await expectUnder(page, bottom, height);
             };
             const endAndOpenAgain = async (word: string) => {
                 await send(page, word);
@@ -1200,22 +1216,28 @@ test.describe('the look of the end', () => {
         ['won', ['LIMAO'], [0.1, 67.8], [71.9, 20], [107.9, 48]],
         ['lost', LOSS, [0.1, 71.8], [75.9, 20], [107.9, 48]],
     ] as const) {
-        for (const [width, height] of [
-            [320, 568],
-            [375, 740],
-            [740, 360],
-            [768, 1024],
-            [1200, 760],
+        for (const [width, height, scrolls] of [
+            [320, 568, false],
+            [375, 740, false],
+            [740, 360, true],
+            [768, 1024, false],
+            [1200, 760, false],
         ] as const) {
             test(`${end}, at ${String(width)} x ${String(height)}`, async ({ page }) => {
                 await page.setViewportSize({ width, height });
                 await openDaily(page);
                 await stopAt(page, '23:59:59');
-                /** The switch only takes the room of its flag. */
+                /** In the document, not in the window. The switch only takes the room of its flag. */
                 const above = async () => {
                     const { x, y, bottom } = await boxOf(daily(page));
                     const ends = [pieces(page).first(), pieces(page).last()].map(boxOf);
-                    return [{ x, y, bottom }, ...(await Promise.all(ends))];
+                    const boxes = [{ x, y, bottom }, ...(await Promise.all(ends))];
+                    const scroll = await page.evaluate(() => window.scrollY);
+                    return boxes.map((box) => ({
+                        ...box,
+                        y: box.y + scroll,
+                        bottom: box.bottom + scroll,
+                    }));
                 };
                 const before = await above();
                 await send(page, ...words);
@@ -1244,11 +1266,9 @@ test.describe('the look of the end', () => {
                 expect(box.height).toBeCloseTo(button[1], 1);
                 expect(whole.height).toBeCloseTo(156, 1);
                 expect(whole.width).toBeLessThanOrEqual(440);
-                if (height > 360) {
-                    // Nothing above the panel has moved.
-                    expect(await scrollOf(page)).toBe(0);
-                    expect(await above()).toEqual(before);
-                }
+                expect((await scrollOf(page)) > 0).toBe(scrolls);
+                // Nothing above the panel has moved.
+                expect(await above()).toEqual(before);
             });
         }
     }
