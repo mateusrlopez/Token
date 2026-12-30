@@ -1,6 +1,6 @@
 import { CopyFailed } from '../../features/session/components/CopyFailed';
 import { Dialog } from '../../shared/components/Dialog';
-import type { GameSession } from '../../features/session/stores/useGame';
+import type { GameSession } from '../../features/session/stores/gameSession';
 import { GiveUp } from '../../features/session/components/GiveUp';
 import { Help } from '../../features/game/components/Help';
 import type { OpenDialog } from '../../features/session/hooks/useDialogs';

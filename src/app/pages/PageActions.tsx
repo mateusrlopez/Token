@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import type { GameSession } from '../../features/session/stores/useGame';
+import type { GameSession } from '../../features/session/stores/gameSession';
 import { Icon } from '../../shared/components/Icon';
 import { IconButton } from '../../shared/components/IconButton';
 import { LanguageMenu } from '../../features/session/components/LanguageMenu';

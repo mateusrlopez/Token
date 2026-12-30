@@ -1,4 +1,4 @@
-import type { GameSession } from '../../features/session/stores/useGame';
+import type { GameSession } from '../../features/session/stores/gameSession';
 import type { Mode } from '../../features/session/model/choices';
 import { ModeSwitch } from '../../features/session/components/ModeSwitch';
 import type { Texts } from '../../features/i18n/model/texts';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { GameSession } from '../stores/useGame';
+import type { GameSession } from '../stores/gameSession';
 import type { Language, Mode } from '../model/choices';
 
 /**

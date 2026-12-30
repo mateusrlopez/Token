@@ -1,5 +1,5 @@
 import type { BoardMotion } from '../../features/session/hooks/useBoardMotion';
-import type { GameSession } from '../../features/session/stores/useGame';
+import type { GameSession } from '../../features/session/stores/gameSession';
 import { letterOf } from '../../features/session/model/letter';
 import type { PieceContent } from '../../features/game/components/Piece';
 

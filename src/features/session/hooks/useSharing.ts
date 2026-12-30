@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { GameSession } from '../stores/useGame';
+import type { GameSession } from '../stores/gameSession';
 import { sharedText } from '../utils/sharedText';
 import type { OpenDialog } from './useDialogs';
 

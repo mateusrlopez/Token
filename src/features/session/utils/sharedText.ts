@@ -1,5 +1,5 @@
 import { TEXTS } from '../../i18n/model/languages';
-import type { GameSession } from '../stores/useGame';
+import type { GameSession } from '../stores/gameSession';
 
 const SYMBOLS = { correct: '🟢', misplaced: '🟡', absent: '⚫' } as const;
 

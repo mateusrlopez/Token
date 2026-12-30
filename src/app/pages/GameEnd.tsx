@@ -1,5 +1,5 @@
 import { EndPanel } from '../../features/game/components/EndPanel';
-import type { GameSession } from '../../features/session/stores/useGame';
+import type { GameSession } from '../../features/session/stores/gameSession';
 import type { Texts } from '../../features/i18n/model/texts';
 
 /** `04:12:36`. */
