@@ -30,6 +30,20 @@ What the check does not see is left to review:
 - Scripts inside `index.html`
 - Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, a `file://` address and a `#` alias of `package.json`
 - The use of the browser or of the clock in the pure modules (`game`, `stats`, `daily`)
+- Styles, fonts and tests out of the folders of `src/ui/`, because the check reads only code, and tests are exempt
+
+### Inside a module
+
+Files are grouped by what they are (approved on 2026-12-30). `check:boundaries` refuses code in `src/ui/` out of these folders, except `index.ts`, which is what the other modules see. The other modules have few files, and stay flat.
+
+| Folder of `src/ui/` | What goes there |
+|---|---|
+| `pages/` | A whole screen, and the frame that holds it |
+| `components/` | A piece of a screen, with its styles beside it |
+| `dialogs/` | `Dialog`, and each dialog made with it |
+| `hooks/` | React hooks |
+| `utils/` | Functions and constants that draw nothing |
+| `styles/` | The colors, the fonts and what is global |
 
 ## Flows
 
@@ -89,7 +103,7 @@ The entry of a game holds its identifier, its date (daily only) and, beside them
 
 ## Styles
 
-CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/ui/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it. A small script in the `<head>` of `index.html` puts there the theme chosen before, ahead of the first paint: on a slow first load, the modules arrive about a second after it, and the other theme would flash (decided on 2026-12-28). It only reads the theme, changes nothing else, and does nothing when `storage` would not accept the choice, or cannot read it.
+CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/ui/styles/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it. A small script in the `<head>` of `index.html` puts there the theme chosen before, ahead of the first paint: on a slow first load, the modules arrive about a second after it, and the other theme would flash (decided on 2026-12-28). It only reads the theme, changes nothing else, and does nothing when `storage` would not accept the choice, or cannot read it.
 
 `states.html`, at the root, shows every component of `src/ui/` in each state it can receive at rest, not in motion, except the page frame and the game page, with a button to change the theme. It is only for development: `npm run dev` serves it at `/states.html`, and the build never includes it. A new component, or a new state, goes there too.
 

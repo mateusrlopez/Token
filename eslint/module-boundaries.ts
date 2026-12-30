@@ -28,6 +28,11 @@ const MAY_USE: Record<string, Record<string, Use | 'plain form'>> = {
     'tools/webkit': {},
 };
 
+/** The folders of docs/architecture.md, Inside a module. Only `index.ts` stays out of them. */
+const FOLDERS: Record<string, ReadonlySet<string>> = {
+    'src/ui': new Set(['pages', 'components', 'dialogs', 'hooks', 'utils', 'styles']),
+};
+
 const WITHOUT_REACT = new Set(['src/game', 'src/stats', 'src/daily']);
 const REACT = /^react(-[^/]+)?(\/|$)/;
 /** Names the types of React declare everywhere, so no import is needed to use them. */
@@ -45,6 +50,13 @@ function moduleOf(root: string, file: string): string {
     // An import may leave out the extension, so "src/ui" is the module and "src/App" is a file.
     const folder = `${top}/${second}`;
     return rest.length > 0 || Object.hasOwn(MAY_USE, folder) ? folder : `${top}/`;
+}
+
+/** Whether a file is out of the folders of its module, when the module has them. */
+function isMisplaced(root: string, module: string, file: string): boolean {
+    const folders = FOLDERS[module];
+    const [first = '', ...rest] = path.relative(path.join(root, module), file).split(path.sep);
+    return folders !== undefined && !(rest.length > 0 ? folders.has(first) : first === 'index.ts');
 }
 
 /** Whether a path is the file of the plain form, with or without its extension. */
@@ -103,6 +115,7 @@ export const moduleBoundaries: Rule.RuleModule = {
             importsNothing: `${PLAIN_FORM} may not import anything (docs/architecture.md, Modules).`,
             react: '{{from}} may not use React (docs/architecture.md, Modules).',
             testFile: 'Only a test may import a test file, which is exempt from the boundaries.',
+            misplaced: '{{from}} has only index.ts and these folders: {{folders}}.',
             unknownModule: '{{from}} is not a module of docs/architecture.md.',
             unreadable: 'This import cannot be checked: write its path as plain text.',
             localStorage: 'Only src/storage may use localStorage (docs/architecture.md, Modules).',
@@ -180,6 +193,12 @@ export const moduleBoundaries: Rule.RuleModule = {
         }
 
         return {
+            Program(node) {
+                if (isMisplaced(root, from, context.filename)) {
+                    const folders = [...(FOLDERS[from] ?? [])].join(', ');
+                    context.report({ node, messageId: 'misplaced', data: { from, folders } });
+                }
+            },
             ImportDeclaration(node) {
                 check(node, node.source, useOf(node, 'importKind'));
             },

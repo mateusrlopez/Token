@@ -41,7 +41,11 @@ describe('each module has one allowed and one refused import', () => {
         ],
         ['src/i18n/a.ts', `import { b } from './b'`, `import { s } from '../storage/s'`],
         ['src/session/a.ts', `import { s } from '../storage/s'`, `import { App } from '../ui/App'`],
-        ['src/ui/a.ts', `import { use } from '../session/use'`, `import { s } from '../storage/s'`],
+        [
+            'src/ui/hooks/a.ts',
+            `import { use } from '../../session/use'`,
+            `import { s } from '../../storage/s'`,
+        ],
         [
             'tools/words/a.ts',
             `import { plain } from '../../src/game/plain'`,
@@ -58,7 +62,7 @@ describe('where only types are allowed', () => {
         ['src/stats/a.ts', '../game/g'],
         ['src/storage/a.ts', '../game/g'],
         ['src/storage/a.ts', '../stats/s'],
-        ['src/ui/a.ts', '../game/g'],
+        ['src/ui/utils/a.ts', '../../game/g'],
     ] as const;
 
     test.each(pairs)('%s takes types of %s', (file, target) => {
@@ -157,7 +161,7 @@ describe('the plain form', () => {
         'src/game/plain.test.ts',
         'src/game/plainer.ts',
         'src/game/sub/plain.ts',
-        'src/ui/plain.tsx',
+        'src/ui/components/plain.tsx',
     ])('%s does not compete with it', (file) => {
         expect(problems(file, '')).toEqual([]);
     });
@@ -215,7 +219,7 @@ describe('React', () => {
         expect(problems(file, `import type { A } from 'react'`)).toEqual(['react']);
     });
 
-    test.each(['src/main.ts', 'src/session/a.ts', 'src/ui/a.ts'])('%s takes it', (file) => {
+    test.each(['src/main.ts', 'src/session/a.ts', 'src/ui/hooks/a.ts'])('%s takes it', (file) => {
         for (const name of packages) {
             expect(problems(file, `import { a } from '${name}'`), name).toEqual([]);
         }
@@ -240,7 +244,7 @@ describe('React', () => {
 
     test('src/ui takes it without an import', () => {
         for (const code of withoutImport) {
-            expect(problems('src/ui/a.tsx', code), code).toEqual([]);
+            expect(problems('src/ui/components/a.tsx', code), code).toEqual([]);
         }
     });
 });
@@ -267,7 +271,7 @@ describe('localStorage', () => {
 
     test.each(uses)('%s is only for src/storage', (code) => {
         expect(problems('src/storage/a.ts', code)).toEqual([]);
-        expect(problems('src/ui/a.ts', code)).toEqual(['localStorage']);
+        expect(problems('src/ui/utils/a.ts', code)).toEqual(['localStorage']);
         expect(problems('src/main.ts', code)).toEqual(['localStorage']);
     });
 });
@@ -277,6 +281,40 @@ test('files at the root of src/ use each other, with or without the extension', 
     expect(problems('src/main.ts', `import { App } from './App.tsx'`)).toEqual([]);
     expect(problems('src/main.ts', `import { ui } from './ui'`)).toEqual([]);
     expect(problems('src/main.ts', `import { game } from './game'`)).toEqual(['forbidden']);
+});
+
+describe('the folders inside src/ui', () => {
+    test.each([
+        'index.ts',
+        'pages/A.tsx',
+        'components/A.tsx',
+        'dialogs/A.tsx',
+        'hooks/useA.ts',
+        'utils/a.ts',
+        'styles/a.ts',
+        'components/board/A.tsx',
+    ])('%s has its place', (file) => {
+        expect(problems(`src/ui/${file}`, '')).toEqual([]);
+    });
+
+    test.each(['A.tsx', 'useA.ts', 'index.tsx', 'pages.ts', 'helpers/a.ts', 'toString/a.ts'])(
+        '%s is refused',
+        (file) => {
+            expect(problems(`src/ui/${file}`, '')).toEqual(['misplaced']);
+        }
+    );
+
+    test('a file out of place still has its imports checked', () => {
+        expect(problems('src/ui/a.ts', `import { s } from '../storage/s'`)).toEqual([
+            'misplaced',
+            'forbidden',
+        ]);
+    });
+
+    test('the other modules stay flat', () => {
+        expect(problems('src/game/a.ts', '')).toEqual([]);
+        expect(problems('src/session/useA.ts', '')).toEqual([]);
+    });
 });
 
 test('a folder that is not in the architecture is refused', () => {
