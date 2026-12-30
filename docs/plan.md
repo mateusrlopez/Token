@@ -36,7 +36,7 @@ Slices run in parallel whenever the rule in [AGENTS.md](../AGENTS.md) allows it.
 |---|---|---|---|---|---|---|
 | G1 | Reduce the code | All of `src/` fits the limits of size and complexity, checked from now on. Nothing changes for the player | 12 | `app/`, `session/`, `shared/`, `stats/` | - | done (#25) |
 | G2 | Code guards | Unused code, copies and weak tests fail the checks, and `tools/` and `eslint/` get the limits | G1 | configuration, `tools/`, `eslint/`, `tests/`, and the copied styles of `src/` | - | done (#26) |
-| G3 | Tests without conditions | No `expect` of `tests/` depends on a condition, and a rule keeps it so | G2 | `tests/` | - | todo |
+| G3 | Tests without conditions | No `expect` of `tests/` depends on a condition, and a rule keeps it so | G2 | `tests/`, `eslint.config.js` | - | doing |
 | G4 | Agent guards | Claude Code shows an agent its mistakes at each edit, and before it ends | G3 | `tools/agents/`, configuration | - | todo |
 | 13 | Hard cases | Two tabs, damaged or newer data, lists that do not load, repeated errors | G4 | `storage/`, `session/`, `app/` | DATA-04 | todo |
 | 14 | Reading and small screens | High contrast mode of the system, text enlarged by the browser, small windows | 13 | `game/`, `stats/`, `session/`, `shared/`, `app/` | UI-06 | todo |
