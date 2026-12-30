@@ -32,7 +32,7 @@ const EVERY_MODEL: Uses = {
  * of `app`. A part may use itself. Every other pair is refused, and so is code in a folder that is not
  * here, such as those of styles and of word lists.
  */
-const MAY_USE: Record<string, Uses> = {
+export const MAY_USE: Record<string, Uses> = {
     [`${F}/game/model`]: {},
     [`${F}/game/hooks`]: { ...SHARED, [`${F}/game/model`]: 'types' },
     [`${F}/game/components`]: {

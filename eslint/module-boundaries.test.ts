@@ -3,7 +3,7 @@ import path from 'node:path';
 import { ESLint, Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, test } from 'vitest';
-import { moduleBoundaries } from './module-boundaries.ts';
+import { MAY_USE, moduleBoundaries } from './module-boundaries.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -109,6 +109,10 @@ test.each(PARTS)('%s uses what the table says, and nothing else', (from) => {
             expected('types')
         );
     }
+});
+
+test('the rule has no part that is not here', () => {
+    expect(Object.keys(MAY_USE).toSorted()).toEqual(PARTS.toSorted());
 });
 
 describe('where only types are allowed', () => {

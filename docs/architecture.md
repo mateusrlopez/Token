@@ -72,7 +72,7 @@ A part may use itself. What is not here is refused. "Shared" is the three folder
 | `tools/words` | the plain form, `game/model/plain.ts` |
 | `tools/webkit` | nothing |
 
-So only `session/stores` reaches what is saved, the words, the date and the counting, and only the page of the game may use it.
+So, apart from types, only `session/stores` reaches what is saved, the words, the date and the counting, and only the page of the game may use it.
 
 `npm run check:boundaries` fails when a part uses one it may not. Its rule, `eslint/module-boundaries.ts`, holds this table, so both change together. A new part, or a new line of what one may use, is approved by the user, as any change in the architecture (decided on 2026-12-30, in place of the freeze of 2026-12-28). Code in a folder that is not in the table is refused, also in `words/assets` and `app/styles`, which hold none. Test files are exempt, so no other file may import them. No `model` may use React. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `plain.ts` imports no file and no package, not even types, so whoever uses the plain form gets nothing else. A file or folder that could be loaded in its place (`plain.mts`, `plain/`) is refused.
 
