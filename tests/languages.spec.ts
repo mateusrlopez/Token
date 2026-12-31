@@ -565,11 +565,21 @@ test.describe('the menu with the mouse', () => {
         expect(await entry(page, CHOICES)).toEqual({ version: 1, language: 'en', mode: 'free' });
     });
 
-    for (const [where, control] of [
-        ['a key', (page: Page) => screenKey(page, 'Q')],
-        ['the mode', (page: Page) => free(page)],
-        ['the theme', (page: Page) => theme(page)],
-    ] as const) {
+    const expectChoice = async (page: Page) => {
+        expect(await entry(page, CHOICES)).not.toBeNull();
+    };
+
+    for (const { where, control, then } of [
+        {
+            where: 'a key',
+            control: (page: Page) => screenKey(page, 'Q'),
+            then: async (page: Page) => {
+                await expectBoard(page, 'Q');
+            },
+        },
+        { where: 'the mode', control: free, then: expectChoice },
+        { where: 'the theme', control: theme, then: expectChoice },
+    ]) {
         test(`a press on ${where} only closes it, also when released later`, async ({ page }) => {
             // Where the menu does not cover the mode.
             await page.setViewportSize({ width: 1200, height: 760 });
@@ -593,11 +603,7 @@ test.describe('the menu with the mouse', () => {
             expect(await entry(page, CHOICES)).toBeNull();
             // The next one is as always.
             await control(page).click();
-            if (where === 'a key') {
-                await expectBoard(page, 'Q');
-            } else {
-                expect(await entry(page, CHOICES)).not.toBeNull();
-            }
+            await then(page);
         });
     }
 
@@ -1261,6 +1267,15 @@ test.describe('the date', () => {
 test.describe('the criteria done before, in English', () => {
     test.use({ locale: 'en-US' });
 
+    /** The page opens in the daily word. In free play, goes there, to a game with this answer. */
+    async function startIn(page: Page, mode: 'daily' | 'free', answer: string) {
+        if (mode === 'free') {
+            await nextAnswer(page, answer, IN_ENGLISH, ENGLISH_ANSWERS);
+            await free(page).click();
+            await expectBoard(page);
+        }
+    }
+
     test('AC-GAME-02 and AC-GAME-03: a guess refused, and the letters of other keyboards', async ({
         page,
     }) => {
@@ -1284,21 +1299,28 @@ test.describe('the criteria done before, in English', () => {
         await expect(screenKey(page, 'That word is not in the list')).toHaveCount(0);
     });
 
-    for (const mode of ['daily', 'free'] as const) {
+    for (const { mode, answer, expectEnd } of [
+        {
+            mode: 'daily',
+            answer: IN_ENGLISH,
+            expectEnd: async (page: Page) => {
+                await expect(note(page)).toHaveText(/^Next word in 0[56]:\d\d:\d\d$/);
+            },
+        },
+        {
+            mode: 'free',
+            answer: 'LEMON',
+            expectEnd: async (page: Page) => {
+                await expect(screenKey(page, 'Play again')).toBeVisible();
+            },
+        },
+    ] as const) {
         test(`AC-GAME-07 and AC-DATA-02: a win and a loss in ${mode}, with a reload`, async ({
             page,
         }) => {
-            const answer = mode === 'daily' ? IN_ENGLISH : 'LEMON';
-            const start = async () => {
-                if (mode === 'free') {
-                    await nextAnswer(page, answer, IN_ENGLISH, ENGLISH_ANSWERS);
-                    await free(page).click();
-                    await expectBoard(page);
-                }
-            };
             await openDaily(page);
             await stopAt(page, '18:00:00');
-            await start();
+            await startIn(page, mode, answer);
             await send(page, 'STONE', 'CRANE');
             await reload(page);
             await expectBoard(page, 'STONE', 'CRANE');
@@ -1306,15 +1328,13 @@ test.describe('the criteria done before, in English', () => {
             await expect(title(page)).toHaveText('You got it in 3 guesses');
             await expect(title(page)).toBeFocused();
             await expectBoard(page, 'STONE', 'CRANE', answer);
-            await (mode === 'daily'
-                ? expect(note(page)).toHaveText(/^Next word in 0[56]:\d\d:\d\d$/)
-                : expect(screenKey(page, 'Play again')).toBeVisible());
+            await expectEnd(page);
             await reload(page);
             await expect(title(page)).toHaveText('You got it in 3 guesses');
 
             await forgetGame(page);
             await reload(page);
-            await start();
+            await startIn(page, mode, answer);
             await send(page, ...LOSS);
             await expect(title(page)).toHaveText(`The word was ${answer}`);
             await reload(page);

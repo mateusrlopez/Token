@@ -12,6 +12,7 @@ import {
     panel,
     pieces,
     reach,
+    reachWave,
     screenKey,
     send,
     tabTo,
@@ -170,12 +171,11 @@ test.describe('with the animations running', () => {
 
     test('a loss ends right after the reveal, with no wave', async ({ page }) => {
         await openGame(page);
-        for (const [index, word] of LOSS.entries()) {
+        for (const word of LOSS.slice(0, -1)) {
             await send(page, word);
-            if (index < 5) {
-                await expect(page.locator('[data-current]')).toHaveCount(5);
-            }
+            await expect(page.locator('[data-current]')).toHaveCount(5);
         }
+        await send(page, ...LOSS.slice(-1));
         await page.evaluate(() => {
             new MutationObserver(() => {
                 if (document.querySelector('[data-waving]')) {
@@ -363,19 +363,26 @@ test.describe('the reveal', () => {
         });
     }
 
-    for (const [name, step] of [
-        ['a guess', 'reveal'],
-        ['a win', 'reveal'],
-        ['a win', 'wave'],
-    ] as const) {
+    const expectControlKept = async (page: Page) => {
+        await expect(page.locator('[data-current]')).toHaveCount(5);
+        await expect(screenKey(page, 'Jogo livre')).toBeFocused();
+    };
+    const expectTitleFocused = async (page: Page) => {
+        await expect(title(page)).toBeFocused();
+    };
+
+    for (const { name, step, then } of [
+        { name: 'a guess', step: 'reveal', then: expectControlKept },
+        { name: 'a win', step: 'reveal', then: expectTitleFocused },
+        { name: 'a win', step: 'wave', then: expectTitleFocused },
+    ]) {
         test(`${name}, ${step}: a control reached with Tab keeps the focus until a letter`, async ({
             page,
         }) => {
             await openHeld(page);
             await sendHeld(page, name === 'a win' ? 'LIMAO' : 'MILHO');
             if (step === 'wave') {
-                await finish(page);
-                await expect(page.locator('[data-waving]')).toHaveCount(1);
+                await reachWave(page);
             }
             const outline = (control: string) =>
                 screenKey(page, control).evaluate((one) => getComputedStyle(one).outlineStyle);
@@ -397,18 +404,13 @@ test.describe('the reveal', () => {
             await expect(page).toHaveTitle('clicked');
             expect(await outline('Jogo livre')).toBe('solid');
 
-            await finish(page);
-            if (name === 'a guess') {
-                await expect(page.locator('[data-current]')).toHaveCount(5);
-                await expect(screenKey(page, 'Jogo livre')).toBeFocused();
-            } else {
-                if (step === 'reveal') {
-                    await expect(page.locator('[data-waving]')).toHaveCount(1);
-                    await expect(screenKey(page, 'Jogo livre')).toBeFocused();
-                    await finish(page);
-                }
-                await expect(title(page)).toBeFocused();
+            // Up to the last animation: the reveal of a guess, or the wave of a win.
+            if (name === 'a win' && step === 'reveal') {
+                await reachWave(page);
             }
+            await expect(screenKey(page, 'Jogo livre')).toBeFocused();
+            await finish(page);
+            await then(page);
         });
     }
 
@@ -627,38 +629,58 @@ test.describe('AC-UI-05: with reduced motion', () => {
         await expectBoard(page, 'MILHO', 'Q');
     });
 
-    for (const step of ['hop', 'shake', 'reveal', 'wave'] as const) {
+    /** With the animations held, takes a game to the middle of this one. */
+    async function goToStep(page: Page, step: 'hop' | 'shake' | 'reveal' | 'wave') {
+        switch (step) {
+            case 'hop':
+                await type(page, 'L');
+                break;
+            case 'shake':
+                await page.keyboard.press('Enter');
+                break;
+            case 'reveal':
+                await sendHeld(page, 'MILHO');
+                await reach(page, 500);
+                break;
+            case 'wave':
+                await sendHeld(page, 'LIMAO');
+                await reachWave(page);
+                break;
+        }
+    }
+    /** The game takes the next letter. */
+    async function expectNextLetter(page: Page, ...rows: string[]) {
+        await type(page, 'I');
+        await expectBoard(page, ...rows);
+    }
+
+    for (const { step, then } of [
+        { step: 'hop', then: (page: Page) => expectNextLetter(page, 'LI') },
+        { step: 'shake', then: (page: Page) => expectNextLetter(page, 'I') },
+        {
+            step: 'reveal',
+            then: async (page: Page) => {
+                await expect(page.locator('[data-current]')).toHaveCount(5);
+                await expect(screenKey(page, 'I')).toHaveAttribute('data-mark', 'correct');
+                await expectNextLetter(page, 'MILHO', 'I');
+            },
+        },
+        {
+            step: 'wave',
+            then: async (page: Page) => {
+                await expect(title(page)).toBeFocused();
+                await expectBoard(page, 'LIMÃO');
+            },
+        },
+    ] as const) {
         test(`turned on during the ${step}: it jumps to its end`, async ({ page }) => {
             await openHeld(page);
-            if (step === 'hop') {
-                await type(page, 'L');
-            } else if (step === 'shake') {
-                await page.keyboard.press('Enter');
-            } else {
-                await sendHeld(page, step === 'wave' ? 'LIMAO' : 'MILHO');
-                if (step === 'wave') {
-                    await finish(page);
-                    await expect(page.locator('[data-waving]')).toHaveCount(1);
-                } else {
-                    await reach(page, 500);
-                }
-            }
+            await goToStep(page, step);
             expect((await animations(page)).length).toBeGreaterThan(0);
 
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await expect.poll(() => animations(page)).toEqual([]);
-            if (step === 'wave') {
-                await expect(title(page)).toBeFocused();
-                await expectBoard(page, 'LIMÃO');
-                return;
-            }
-            if (step === 'reveal') {
-                await expect(page.locator('[data-current]')).toHaveCount(5);
-                await expect(screenKey(page, 'I')).toHaveAttribute('data-mark', 'correct');
-            }
-            await type(page, 'I');
-            const typed = { hop: ['LI'], shake: ['I'], reveal: ['MILHO', 'I'] }[step];
-            await expectBoard(page, ...typed);
+            await then(page);
         });
     }
 });

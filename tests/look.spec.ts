@@ -119,6 +119,32 @@ async function expectFocusOutline(control: Locator, offset: number, color: Color
     expectColor(parse(outline.outlineColor), color, 'focus');
 }
 
+/** The width of the border seen inside an unused key: none is 0. */
+async function innerBorderOf(control: Locator) {
+    const { content, borderWidth, border } = await styleOf(control, '::after');
+    return content === 'none' || border[3] === 0 ? 0 : borderWidth;
+}
+
+async function expectNoInnerBorder(control: Locator) {
+    expect(await innerBorderOf(control)).toBe(0);
+}
+
+/** 2 px, along the edge of the key, all around. */
+async function expectInnerBorder(control: Locator, color: Color) {
+    expect(await innerBorderOf(control)).toBe(2);
+    expectColor((await styleOf(control, '::after')).border, color, 'inner border');
+    const drawn = await control.evaluate((element) => {
+        const { width, height } = getComputedStyle(element, '::after');
+        return [parseFloat(width), parseFloat(height)];
+    });
+    const whole = await boxOf(control);
+    expect(drawn[0]).toBeCloseTo(whole.width, 1);
+    expect(drawn[1]).toBeCloseTo(whole.height, 1);
+}
+
+/** What an unused key shows inside it under the pointer. */
+const expectHoveredBorder = { dark: expectNoInnerBorder, light: expectInnerBorder };
+
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const piece = (page: Page, state: string) =>
     region(page, 'Pieces').locator(`[data-state="${state}"]:not([data-current])`);
@@ -150,6 +176,8 @@ const CONTROLS: {
     offset: number;
     /** An unused key, which in the light theme answers to the pointer with a border. */
     unusedKey?: true;
+    /** Its surface after a touch, when that changes it. */
+    touched?: string;
 }[] = [
     {
         name: 'unused key',
@@ -241,6 +269,8 @@ const CONTROLS: {
         text: 'text',
         mixed: 'text',
         offset: 2,
+        // It becomes the selected one.
+        touched: 'piece',
     },
     {
         name: 'flag',
@@ -251,6 +281,7 @@ const CONTROLS: {
         offset: -3,
     },
 ];
+const UNUSED_KEYS = CONTROLS.filter(({ unusedKey }) => unusedKey);
 
 for (const theme of ['dark', 'light'] as const) {
     const role = (name: string) => designColor(name, theme);
@@ -387,43 +418,15 @@ for (const theme of ['dark', 'light'] as const) {
                 const rest = await styleOf(control);
                 expectColor(rest.background, role(surface), 'at rest');
                 expectColor(rest.text, role(text), 'text');
-                if (name === 'secondary button') {
-                    expect(rest.borderWidth).toBe(2);
-                    expectColor(rest.border, role('soft text'), 'border');
-                }
-
-                const bordered = unusedKey === true && theme === 'light';
-                /** The width of the border seen inside the key: none, or one in the dot color. */
-                const innerBorder = async () => {
-                    const { content, borderWidth, border } = await styleOf(control, '::after');
-                    if (content === 'none' || border[3] === 0) {
-                        return 0;
-                    }
-                    expectColor(border, role('dot'), 'inner border');
-                    // Drawn along the edge of the key, all around.
-                    const drawn = await control.evaluate((element) => {
-                        const { width, height } = getComputedStyle(element, '::after');
-                        return [parseFloat(width), parseFloat(height)];
-                    });
-                    const whole = await boxOf(control);
-                    expect(drawn[0]).toBeCloseTo(whole.width, 1);
-                    expect(drawn[1]).toBeCloseTo(whole.height, 1);
-                    return borderWidth;
-                };
                 const [size] = await boxesOf(control);
-                if (unusedKey) {
-                    expect(await innerBorder()).toBe(0);
-                }
 
                 await control.hover();
                 const hovered = await styleOf(control);
-                const hoveredColor = bordered
+                const keepsColor = unusedKey === true && theme === 'light';
+                const hoveredColor = keepsColor
                     ? role(surface)
                     : mix(role(surface), role(mixed), 0.08);
                 expectColor(hovered.background, hoveredColor, 'hovered');
-                if (unusedKey) {
-                    expect(await innerBorder()).toBe(bordered ? 2 : 0);
-                }
                 expect((await boxesOf(control))[0]).toMatchObject({
                     width: size?.width,
                     height: size?.height,
@@ -434,9 +437,6 @@ for (const theme of ['dark', 'light'] as const) {
                 const pressed = await styleOf(control);
                 expectColor(pressed.background, mix(role(surface), role(mixed), 0.15), 'pressed');
                 expectColor(pressed.text, role(text), 'text, pressed');
-                if (unusedKey) {
-                    expect(await innerBorder()).toBe(0);
-                }
                 // Released elsewhere, so that it is not a click.
                 await page.mouse.move(0, 0);
                 await page.mouse.up();
@@ -454,6 +454,28 @@ for (const theme of ['dark', 'light'] as const) {
                 await expectFocusOutline(control, offset, role('text'));
             });
         }
+
+        for (const { name, find } of UNUSED_KEYS) {
+            test(`${name}: the border inside it, at rest, hovered and pressed`, async ({
+                page,
+            }) => {
+                const control = find(page);
+                await expectNoInnerBorder(control);
+                await control.hover();
+                await expectHoveredBorder[theme](control, role('dot'));
+                await page.mouse.down();
+                await expectNoInnerBorder(control);
+                // Released elsewhere, so that it is not a click.
+                await page.mouse.move(0, 0);
+                await page.mouse.up();
+            });
+        }
+
+        test('the secondary button has a border', async ({ page }) => {
+            const { borderWidth, border } = await styleOf(button(page, 'Sair'));
+            expect(borderWidth).toBe(2);
+            expectColor(border, role('soft text'), 'border');
+        });
 
         test('the track of the mode switch', async ({ page }) => {
             const track = await styleOf(mode(page, 'Jogo livre').locator('..'));
@@ -661,26 +683,39 @@ test.describe('on a phone', () => {
     test.skip(({ browserName }) => browserName === 'firefox', 'Firefox cannot simulate a phone');
     test.use({ hasTouch: true, isMobile: true });
 
+    /** Touches a control, and waits for the color that it keeps. */
+    async function expectAfterTouch(control: Locator, background: Color, name: string) {
+        await control.tap();
+        // Without this, the test would pass on a browser that never hovers after a touch.
+        expect(await control.evaluate((element) => element.matches(':hover')), name).toBe(true);
+        // It may still look pressed for a moment.
+        await expect
+            .poll(async () => (await styleOf(control)).background, { message: name })
+            .toEqual(background);
+    }
+
     test('a touch leaves no control hovered', async ({ page }) => {
         await page.emulateMedia({ colorScheme: 'light' });
         await open(page, STATES);
         expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
 
-        for (const { name, find, unusedKey } of CONTROLS) {
+        for (const { name, find, touched } of CONTROLS) {
             const control = find(page);
             const { background } = await styleOf(control);
-            await control.tap();
-            // Without this, the test would pass on a browser that never hovers after a touch.
-            expect(await control.evaluate((element) => element.matches(':hover')), name).toBe(true);
-            if (name !== 'other mode') {
-                // It may still look pressed for a moment.
-                await expect
-                    .poll(async () => (await styleOf(control)).background, { message: name })
-                    .toEqual(background);
-            }
-            if (unusedKey) {
-                expect((await styleOf(control, '::after')).content, name).toBe('none');
-            }
+            const after = touched ? designColor(touched, 'light') : background;
+            await expectAfterTouch(control, after, name);
+        }
+    });
+
+    test('a touch leaves no border inside an unused key', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await open(page, STATES);
+
+        for (const { name, find } of UNUSED_KEYS) {
+            const control = find(page);
+            const { background } = await styleOf(control);
+            await expectAfterTouch(control, background, name);
+            expect((await styleOf(control, '::after')).content, name).toBe('none');
         }
     });
 });

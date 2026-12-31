@@ -47,6 +47,25 @@ async function openWithClock(page: Page, answer?: string) {
     await stopClock(page);
 }
 
+/** Closes the help with the mouse, once it answers, and waits until the page does too. */
+async function closeHelp(page: Page) {
+    await page.waitForTimeout(500);
+    await screenKey(page, 'Fechar').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForTimeout(500);
+}
+
+/** Waits for the message, and keeps it: it would leave while axe looks at it. */
+async function holdMessage(page: Page) {
+    await expect(screenKey(page, NOT_IN_LIST)).toBeVisible();
+    await page.evaluate(() => {
+        const last = Number(setTimeout(() => undefined));
+        for (let timer = last - 500; timer <= last; timer++) {
+            clearTimeout(timer);
+        }
+    });
+}
+
 test.describe('AC-INPUT-01: a whole game with one keyboard', () => {
     test('physical: a win, with accents and marks (AC-PT-02, AC-GAME-06)', async ({ page }) => {
         await openGame(page);
@@ -414,7 +433,19 @@ test.describe('typing', () => {
 });
 
 test.describe('AC-INPUT-06: Enter and space', () => {
-    for (const between of [null, 'Backspace', 'Shift', 'ArrowLeft']) {
+    const expectAccepted = async (page: Page) => {
+        await expect(page.locator('[data-current]')).toHaveCount(5);
+    };
+    const expectRefused = async (page: Page) => {
+        await expect(screenKey(page, MISSING)).toBeVisible();
+    };
+
+    for (const { between, typed, then } of [
+        { between: null, typed: 'MILHO', then: expectAccepted },
+        { between: 'Backspace', typed: 'MILH', then: expectRefused },
+        { between: 'Shift', typed: 'MILHO', then: expectAccepted },
+        { between: 'ArrowLeft', typed: 'MILHO', then: expectAccepted },
+    ]) {
         test(`after a click on a key, then ${between ?? 'nothing'}`, async ({ page }) => {
             await openGame(page);
             await type(page, 'MILH');
@@ -422,20 +453,14 @@ test.describe('AC-INPUT-06: Enter and space', () => {
             if (between) {
                 await page.keyboard.press(between);
             }
-            const typed = between === 'Backspace' ? 'MILH' : 'MILHO';
             await page.keyboard.press('Space');
             await expectBoard(page, typed);
             expect(await outlined(page)).toBe(0);
             await noControlFocused(page);
 
             await page.keyboard.press('Enter');
-            if (between === 'Backspace') {
-                await expect(screenKey(page, MISSING)).toBeVisible();
-                await expectBoard(page, typed);
-            } else {
-                await expect(page.locator('[data-current]')).toHaveCount(5);
-                await expectBoard(page, typed);
-            }
+            await then(page);
+            await expectBoard(page, typed);
         });
     }
 
@@ -445,10 +470,7 @@ test.describe('AC-INPUT-06: Enter and space', () => {
             await tabTo(page, 'Estatísticas');
             await screenKey(page, name).click();
             if (name === 'Como jogar') {
-                await page.waitForTimeout(500);
-                await screenKey(page, 'Fechar').click();
-                await expect(page.getByRole('dialog')).toHaveCount(0);
-                await page.waitForTimeout(500);
+                await closeHelp(page);
             }
             await noControlFocused(page);
             await page.keyboard.press('Enter');
@@ -1196,29 +1218,38 @@ for (const colorScheme of ['dark', 'light'] as const) {
     test.describe(`axe, ${colorScheme}`, () => {
         test.use({ colorScheme, viewport: { width: 375, height: 740 } });
 
-        for (const [state, words] of [
-            ['in progress', ['AUDIO', 'MILHO']],
-            ['with a message', ['AUDIO', 'LIMOX']],
-            ['won', ['AUDIO', 'LIMAO']],
-            ['lost', LOSS],
-        ] as const) {
+        for (const { state, words, shows } of [
+            {
+                state: 'in progress',
+                words: ['AUDIO', 'MILHO'],
+                shows: (page: Page) => page.locator('[data-state=absent]', { hasText: 'H' }),
+            },
+            {
+                state: 'with a message',
+                words: ['AUDIO', 'LIMOX'],
+                shows: (page: Page) => screenKey(page, NOT_IN_LIST),
+            },
+            {
+                state: 'won',
+                words: ['AUDIO', 'LIMAO'],
+                shows: (page: Page) => title(page).filter({ hasText: 'Você acertou' }),
+            },
+            {
+                state: 'lost',
+                words: LOSS,
+                shows: (page: Page) => title(page).filter({ hasText: 'A palavra era' }),
+            },
+        ]) {
             test(`a game ${state}`, async ({ page }) => {
                 await openGame(page);
                 await send(page, ...words);
                 if (state === 'with a message') {
-                    await expect(screenKey(page, NOT_IN_LIST)).toBeVisible();
-                    // It would leave while axe looks at it.
-                    await page.evaluate(() => {
-                        const last = Number(setTimeout(() => undefined));
-                        for (let timer = last - 500; timer <= last; timer++) {
-                            clearTimeout(timer);
-                        }
-                    });
+                    await holdMessage(page);
                 }
+                // What axe looks at is there from before it to its end.
+                await expect(shows(page)).toBeVisible();
                 expect(await axeViolations(page)).toEqual([]);
-                if (state === 'with a message') {
-                    await expect(screenKey(page, NOT_IN_LIST)).toBeVisible();
-                }
+                await expect(shows(page)).toBeVisible();
             });
         }
     });

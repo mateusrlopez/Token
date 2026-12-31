@@ -17,18 +17,18 @@ const scrolls = (page: Page) =>
         return { sideways: scrollWidth > clientWidth, down: scrollHeight > clientHeight };
     });
 
-/** Every size the page is checked in, and what changes among them. */
+/** Every size the page is checked in, and what changes among them. `piece`: from and up to. */
 const sizes = [
-    { width: 320, height: 568, layout: 'phone', down: false },
-    { width: 375, height: 667, layout: 'phone', down: false },
-    { width: 768, height: 1024, layout: 'phone', down: false },
-    { width: 740, height: 360, layout: 'phone', down: true },
-    { width: 819, height: 700, layout: 'phone', down: false },
-    { width: 820, height: 700, layout: 'computer', down: false },
-    { width: 1200, height: 760, layout: 'computer', down: false },
+    { width: 320, height: 568, layout: 'phone', down: false, piece: [36, 62] },
+    { width: 375, height: 667, layout: 'phone', down: false, piece: [36, 62] },
+    { width: 768, height: 1024, layout: 'phone', down: false, piece: [36, 62] },
+    { width: 740, height: 360, layout: 'phone', down: true, piece: [36, 36] },
+    { width: 819, height: 700, layout: 'phone', down: false, piece: [36, 62] },
+    { width: 820, height: 700, layout: 'computer', down: false, piece: [36, 70] },
+    { width: 1200, height: 760, layout: 'computer', down: false, piece: [36, 70] },
 ] as const;
 
-for (const { width, height, layout, down } of sizes) {
+for (const { width, height, layout, down, piece } of sizes) {
     test.describe(`${String(width)} x ${String(height)}`, () => {
         test.use({ viewport: { width, height } });
 
@@ -39,13 +39,10 @@ for (const { width, height, layout, down } of sizes) {
 
             const board = await boxesOf(pieces(page));
             expect(board).toHaveLength(30);
-            for (const piece of board) {
-                expect(piece.width).toBeGreaterThanOrEqual(36);
-                expect(piece.width).toBeLessThanOrEqual(layout === 'phone' ? 62 : 70);
-                expect(piece.height).toBeCloseTo(piece.width, 1);
-            }
-            if (down) {
-                expect(board[0]?.width).toBe(36);
+            for (const place of board) {
+                expect(place.width).toBeGreaterThanOrEqual(piece[0]);
+                expect(place.width).toBeLessThanOrEqual(piece[1]);
+                expect(place.height).toBeCloseTo(place.width, 1);
             }
 
             const keys = await boxesOf(letterKeys(page));
@@ -294,26 +291,33 @@ test.describe('labels of the game page', () => {
         page,
     }) => {
         await open(page, './');
-        const reached: string[] = [];
-        for (let press = 0; press < 35; press++) {
+        const expectNext = async (name: string) => {
             await page.keyboard.press('Tab');
-            const focused = page.locator(':focus');
-            const name = await focused.evaluate((element) => element.ariaLabel);
-            if (name && name !== 'Apagar letra') {
-                await expect(focused.getByText(name)).toBeVisible();
-            }
-            reached.push(name ?? (await focused.textContent()) ?? '');
+            const control = page.getByRole('button', { name, exact: true });
+            await expect(control).toBeFocused();
+            return control;
+        };
+        const expectNextWithLabel = async (name: string) => {
+            const control = await expectNext(name);
+            await expect(control.getByText(name)).toBeVisible();
+        };
+
+        for (const name of ICON_BUTTONS) {
+            await expectNextWithLabel(name);
         }
-        expect(reached).toEqual([
-            ...ICON_BUTTONS,
-            'Palavra do dia',
-            'Jogo livre',
-            'Desistir',
+        for (const name of ['Palavra do dia', 'Jogo livre']) {
+            await expectNext(name);
+        }
+        await expectNextWithLabel('Desistir');
+        const keys = [
             ...Array.from('QWERTYUIOPASDFGHJKL'),
             'Enviar',
             ...Array.from('ZXCVBNM'),
             'Apagar letra',
-        ]);
+        ];
+        for (const name of keys) {
+            await expectNext(name);
+        }
     });
 });
 

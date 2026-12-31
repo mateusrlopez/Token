@@ -134,8 +134,15 @@ export default defineConfig(
             // The network of the game does become quiet, because it only downloads its own files, and
             // the test of the size needs all of them.
             'playwright/no-networkidle': 'off',
-            // Until slice G3, which corrects the 46 cases and turns it on.
-            'playwright/no-conditional-expect': 'off',
+            // `no-conditional-expect` does not see the helpers that expect something.
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'CallExpression[callee.name="test"] :matches(IfStatement, ConditionalExpression, LogicalExpression, SwitchStatement) CallExpression[callee.name=/^expect./]',
+                    message: 'Avoid calling a helper that expects something conditionally',
+                },
+            ],
         },
     }
 );
