@@ -1,16 +1,7 @@
 {
-    "path": ["src", "tools", "eslint"],
-    "format": ["typescript", "tsx", "css"],
-    "crossFormats": ["typescript,tsx"],
-    "ignore": ["**/*.test.ts", "**/*.test.tsx"],
-    "minTokens": 50,
+    "format": ["typescript", "tsx", "javascript", "jsx", "css"],
+    "crossFormats": ["typescript,tsx,javascript,jsx"],
     "minLines": 1,
-    "reporters": ["console"],
-    "boundaries": [
-        {
-            "name": "the rules of a domain stay in its model",
-            "code": ["src/features/*/model/**"],
-            "disable": ["semantic"]
-        }
-    ]
+    "failOnEmpty": true,
+    "exitCode": 1
 }

@@ -1,108 +1,140 @@
 # Requirements
 
-**Status:** approved on 2026-12-27, after two independent reviews. What the system does. How it does it is in the architecture, and how it looks is in the design.
+What the system does, not how.
+
+**Approved:** 2026-12-31, by the user
 
 ## Purpose
 
-Token is a word guessing game inspired by Wordle. It is a portfolio piece: few features, very well finished. When goals conflict, quality wins over speed of delivery.
+A daily word guessing game for the browser, in Portuguese and English. It is published for real, on a free service, to complement a portfolio. The project is also the test of the process that builds it.
 
-Players are people who visit the portfolio, on a phone or a computer, and want to play at once, without an account.
+Anyone with the link plays, without an account. It succeeds when the game is online, works well for whoever opens the link, and costs nothing to run. When goals conflict, the smaller scope wins, as long as the published game works well.
 
 ## Terms
 
-| Term | Meaning |
-|---|---|
-| Answer | The word to be found |
-| Guess | A five-letter word the player submits |
-| Accepted guess | A guess found in the word list of the language. It uses one attempt, and is marked |
-| Attempt | One of the six rows of a game |
-| Streak | Wins in a row, as in AC-STAT-02 |
-| Mode | Daily word, or free play |
-| Slot | One combination of mode and language. There are four, each with its own game |
-| Plain form | The word without accents, with Ç as C |
+- **Day:** from 00:00 to 24:00 UTC, by the clock of the server.
+- **Answer:** the word to discover. Each language has one for each day.
+- **Game:** the attempts of one player at the answer of one day in one language.
+- **Finished game:** a game won or lost.
+- **Accepted word:** a word in the list of its language, which is the only kind that can be a guess.
 
 ## Criteria
 
 ### Game (GAME)
 
-- **AC-GAME-01** A game has one five-letter answer and six attempts.
-- **AC-GAME-02** Enter with fewer than five letters does not use an attempt, and the player is told that letters are missing.
-- **AC-GAME-03** A guess that is not in the accepted words of the language does not use an attempt, stays in the row for editing, and the player is told so.
-- **AC-GAME-04** Each letter of an accepted guess is marked correct (right place), misplaced (in the answer, another place) or absent.
-- **AC-GAME-05** Repeated letters are marked at most as many times as they occur in the answer. Correct places are counted first, then misplaced ones from left to right. Answer `LIMAO`, guess `LILAS`: L correct, I correct, second L absent, A correct, S absent.
-- **AC-GAME-06** Each key shows the best result its letter has had in the game: correct, then misplaced, then absent.
-- **AC-GAME-07** The game is won when the plain form of the guess equals the plain form of the answer, and lost after the sixth accepted guess without a win. Giving up is in AC-MODE-07. When the game ends, the answer is shown in its accented form, and no more letters are accepted.
-- **AC-GAME-08** Every possible answer is also an accepted guess. No two answers of a language have the same plain form.
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-GAME-01 | A player opens the game in a language, with no game of the day | An empty board of 6 attempts of 5 letters |
+| AC-GAME-02 | An accepted word is sent | Each letter is marked as correct, present in another position, or absent, and one attempt is used |
+| AC-GAME-03 | The guess repeats a letter more times than the answer has it | Correct positions are marked first, then present ones from left to right, never more times than the letter exists in the answer. The rest are absent |
+| AC-GAME-04 | The guess has fewer than 5 letters | It is refused with a message, and no attempt is used |
+| AC-GAME-05 | The guess is not an accepted word | It is refused with a message, no attempt is used, and the letters stay for editing |
+| AC-GAME-06 | The guess is the answer | The game is won, and no other guess is accepted |
+| AC-GAME-07 | The sixth guess is not the answer | The game is lost, and no other guess is accepted |
+| AC-GAME-08 | The game is finished | The result and the answer are shown |
+| AC-GAME-09 | The page is reloaded, or closed and opened again on the same day in the same browser | The game is as it was, finished or not. Letters typed and not sent may be lost |
+| AC-GAME-10 | The server does not answer, or answers with an error | A message says so, the typed guess stays, and the player can send it again |
+| AC-GAME-11 | The saved game is damaged and cannot be read | An empty game starts, without an error |
+| AC-GAME-12 | The browser does not let the page save | A message says so when the page opens, and the game works until the page is closed or reloaded |
 
-### Typing (INPUT)
+### Day (DAY)
 
-- **AC-INPUT-01** The player can play a whole game with the physical keyboard only, or with the on-screen keyboard only.
-- **AC-INPUT-02** Letters are A to Z, in either case. Ç and letters with accents type their plain letter. Other characters are ignored. Backspace removes the last letter of the current row.
-- **AC-INPUT-03** Combinations with Ctrl, Alt or Meta never type a letter, and keep their effect in the browser.
-- **AC-INPUT-04** One press has one effect. A held key does not repeat, except Backspace, on both keyboards.
-- **AC-INPUT-06** Enter on the physical keyboard submits the guess, and the space bar does nothing, also after any click or touch, on a key or any other control, and after closing a dialog opened that way. The exception is a control reached by keyboard navigation (Tab): there, both activate it. Typing a letter ends the exception, so the next Enter submits.
-- **AC-INPUT-05** While a dialog is open, typing does not reach the board.
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-DAY-01 | Two players play the same language on the same day | Both have the same answer |
+| AC-DAY-02 | The day changes | Each language has a new answer |
+| AC-DAY-03 | The clock or the time zone of the player's device is changed | The answer of the day does not change |
+| AC-DAY-04 | A guess is sent in a game of an earlier day | It is not evaluated, a message says that there is a new word, and the board starts again empty, for the current day |
+| AC-DAY-05 | The page is opened with an unfinished game of an earlier day | The game of the current day starts, empty |
+| AC-DAY-06 | The answers of a language over the days, with the same list of answers | None repeats before all of them were used |
 
-### Portuguese words (PT)
+### Fairness (FAIR)
 
-- **AC-PT-01** Words are typed without accents. A and Á, C and Ç, and so on, are the same letter for the marks and for the keyboard.
-- **AC-PT-02** After an accepted guess, the row shows the accented form. `AUDIO` becomes `ÁUDIO`.
-- **AC-PT-03** When several words have the same plain form (`SABIA`, `SÁBIA`, `SABIÁ`), a winning guess shows the form of the answer, and any other guess shows the most common form.
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-FAIR-01 | The game is played in the page and is not finished | Nothing sent to the browser contains the answer or allows it to be calculated, other than the marks of the guesses |
+| AC-FAIR-02 | Someone reads the whole repository | They cannot find out the answer of the current day or of a future one |
 
-### Modes (MODE)
+### Languages (LANG)
 
-- **AC-MODE-01** The player can switch between daily word and free play at any moment. Each slot keeps its own game, and returning to it shows the game as it was left, including letters typed and not submitted. Switching never replaces an unfinished game with accepted guesses.
-- **AC-MODE-02** Daily word: each date has one answer per language, the same for everyone who plays the same version of the game.
-- **AC-MODE-03** The date changes at midnight in Brasília, whatever the time zone of the device. The clock of the device is trusted.
-- **AC-MODE-04** A finished daily game cannot be played again on that date, even after reloading, unless the browser refuses to store data (AC-DATA-03). The time left until the next word is shown.
-- **AC-MODE-05** A daily game with at least one accepted guess, open when the date changes, can be finished, also by giving up, and counts for the date it started. The result then stays on the screen, and a button starts the new word. The same button replaces the time left when it reaches zero. The new word also comes when the page is loaded again. Switching mode or language is not loading, but a daily slot shown for the first time since the page loaded is compared with the current date at that moment.
-- **AC-MODE-09** An unfinished daily board without an accepted guess moves to the word of the current date by itself, when the date changes or when the page becomes visible again. Letters typed and not submitted are discarded.
-- **AC-MODE-10** The game opens in the last mode used. The first visit opens the daily word.
-- **AC-MODE-06** Free play: each game draws a random answer, never the daily word of the current date in that language. After the end, "play again" starts another, without limit.
-- **AC-MODE-07** The player can give up an unfinished game, in both modes, after confirming. The answer is shown, and the game is finished like any other lost one: free play offers "play again", and the daily word cannot be played again on that date (AC-MODE-04), also when no guess had been accepted. It counts as a loss, except in free play when no guess had been accepted: then statistics and streak do not change.
-- **AC-MODE-08** Revoked on 2026-12-29: the daily word can be given up too (AC-MODE-07).
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-LANG-01 | The player changes the language | Texts, keyboard and game are those of the chosen language |
+| AC-LANG-02 | The player changes the language in the middle of a game and comes back on the same day | The first game is as it was |
+| AC-LANG-03 | The first visit | The game opens in Portuguese if the preferred language of the browser is Portuguese, of any country, and in English otherwise. The control to change it is visible |
+| AC-LANG-04 | A later visit in the same browser | The last language used opens |
+| AC-LANG-05 | A word in Portuguese has accents or cedilla | It is typed without them, and a letter with and without them is the same letter. Once the guess is accepted, the board shows the correct spelling |
+| AC-LANG-06 | Words in Portuguese differ only in accents or cedilla | They count as one accepted word, always shown in its most common spelling during the game. If the answer is one of them in another spelling, that spelling appears only when the game is finished |
 
-### Language and theme (PREF)
+### Keyboard (KEY)
 
-- **AC-PREF-01** One setting, Portuguese or English, changes the words and the interface together.
-- **AC-PREF-02** Before the player chooses, the language is the first one the game has in the ordered list of preferred languages of the browser: Portuguese (any region) or English (any region). If the list has neither, it is English. French, Portuguese, English gives Portuguese. French alone gives English.
-- **AC-PREF-03** The theme is dark or light. It follows the system until the player chooses with the button. From then on, the button switches between the two.
-- **AC-PREF-04** Choices of language and theme survive a reload.
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-KEY-01 | The player uses the physical keyboard | Letters, delete and send work |
+| AC-KEY-02 | The player uses the keyboard on the screen | Letters, delete and send work |
+| AC-KEY-03 | A letter was used in a guess | Its key on the screen shows the best mark it has received: correct, then present, then absent |
 
-### Help, statistics and sharing (HELP, STAT, SHARE)
+### End of the game (END)
 
-- **AC-HELP-01** Help explains the rules and the three marks. It can be opened at any moment, and never opens by itself.
-- **AC-STAT-01** Statistics show games finished, percentage of wins (rounded down), current streak, best streak, and wins by number of attempts. Each slot has its own, and the screen shows those of the slot being played.
-- **AC-STAT-02** In free play, the streak counts games won in a row. In the daily word, it counts dates won in a row: a loss or a past date without a finished game ends it, also when the statistics are only opened. The current date, not finished yet, does not, and neither does an earlier date whose game is still open on the page. A date counts for the streak whatever the order in which the games end.
-- **AC-SHARE-01** After a game ends, the player can copy a text with the name of the game, mode, language, date (daily only), attempts used and one symbol per mark. A loss, or giving up, shows `X/6`. Below the line with those data there are only symbols. A game given up without an accepted guess cannot be shared.
-- **AC-SHARE-02** If copying fails, the player is told, and the text is shown so that it can be copied by hand.
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-END-01 | The game is finished | A countdown shows the time left until the next word, by the clock of the server |
+| AC-END-02 | The player asks to share a finished game | A text is copied with the game, the language, the day, the number of attempts and the marks as emojis, without any letter of the guesses or of the answer |
+| AC-END-03 | The text cannot be copied | A message says so, and the text is shown for copying by hand |
 
-### Data and failures (DATA)
+### Statistics (STAT)
 
-- **AC-DATA-01** Games, statistics and choices are kept only in the browser. The game sends no data about the player anywhere, and has no tracking.
-- **AC-DATA-02** An unfinished game survives a reload in every slot, including its accepted guesses, but not letters typed and not submitted. The exception is a daily game of an earlier date, replaced by the new word (AC-MODE-05). It does not count as a finished game.
-- **AC-DATA-03** If the browser refuses to store data, the game can still be played, and the player is told that progress will not be kept.
-- **AC-DATA-04** Stored data that is damaged or unknown never stops the game from opening. Only the damaged part starts again: a damaged game never erases statistics. If the game still fails after a reload, the player can start the current game again and keep the statistics.
+Each language has its own.
 
-### Access and devices (UI)
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-STAT-01 | The player opens the statistics | They show games finished, percentage of wins, current streak and wins by number of attempts |
+| AC-STAT-02 | A game is finished | It counts once, however many times the page is reloaded |
+| AC-STAT-03 | A game is interrupted by the change of day | It is not a finished game and counts as a day not played |
+| AC-STAT-04 | The current streak | It is the number of consecutive days won, up to today, or up to yesterday while the game of today is not finished. A loss or a day not played takes it to zero |
+| AC-STAT-05 | No game was finished | The statistics show zeros, without an error |
 
-- **AC-UI-01** Works in the current versions of Chrome, Edge, Firefox and Safari, on phones and computers, designed for the phone first.
-- **AC-UI-02** From 320 px wide there is no sideways scroll.
-- **AC-UI-03** No mark depends on color alone, on the board or on the keyboard.
-- **AC-UI-04** Everything works with the keyboard, with visible focus. Screen readers announce each guess in one sentence, after the reveal, with every letter and its mark, messages and the end of the game.
-- **AC-UI-05** With reduced motion set on the device, results appear without movement.
-- **AC-UI-06** In the high contrast mode of the system (forced colors), each result, the selected mode and the focus can still be told apart.
+### Help (HELP)
+
+| ID | Input or state | Observable result |
+|---|---|---|
+| AC-HELP-01 | The player opens the help, at any moment | It explains the attempts, the meaning of each mark, the time of the new word and what happens to an open game then |
+| AC-HELP-02 | The player closes the help | The game is as it was |
+
+## Numbers
+
+| What | Value | When it applies |
+|---|---|---|
+| Cost | Zero | Always |
+| Content of the page visible | Up to 2.5 s | First visit, on a phone with a 4G connection |
+| First mark of a guess shown after sending it | Up to 1 s in 95% of the guesses | Normal use, including the first call after a time without visits |
+| Players supported | 500 a day, within the free limits of the hosting | Every day of a month, all of them finishing the game in both languages, with one refused word in each attempt. Measured before publishing |
+| Accessibility | WCAG 2.2, level AA | Every screen. The whole game works by keyboard and with a screen reader, and no mark depends only on color |
+| Width of the screen | From 320 px | Every screen |
+| Browsers | Current versions of Chrome, Firefox, Safari and Edge | Computer and phone |
+
+## Data and privacy
+
+- No account, and no personal data asked for.
+- The game, the statistics and the language are kept only in the player's browser.
+- The server receives only what it needs to mark a guess, and does not keep it. The statistics are never sent.
+- There are no cookies.
+- Guesses and the content of saved games are never written to logs.
+- No analytics and no advertising.
 
 ## Out of scope
 
-- Hard mode, past daily words, sounds
-- Accounts, ranking, any server
-- Publishing online. It may come later, so nothing may prevent it
-- Languages other than Portuguese and English
+- Accounts, and the same game or statistics on more than one device
+- Hard mode
+- A control to change the theme
+- Free games, and games of past days
+- Rankings and any contact between players
+- Commercial use, which the free plan of the hosting does not allow
 
 ## Accepted limitations
 
-- A free game finished on a later date may, by chance, have the daily word of that date
-- Changing the clock of the device reveals other daily words, and may allow a daily word to be played again. It is counted once
-- The answers can be found by reading the code of the page
-- Clearing the browser data erases games and statistics
+- Whoever deletes or restores the data of the browser, or opens a private window, can play the same day again. Without an account it cannot be prevented. Accepted by the user on 2026-12-31.
+- Statistics are lost with the data of the browser. It follows from having no account. Safari can erase them after 7 days of use without opening the game. Accepted by the user on 2026-12-31.
+- Whoever changes the data saved in the browser, or calls the server without the page, can play again or find out the answer of the day. It harms no other player, and preventing it is not worth its cost. Decided by the user on 2026-12-31.
+- The word changes at 21:00 in Brasília, and an open game is lost then. Decided by the user on 2026-12-31.
+- Above the free limits of the hosting, the game can be offline for weeks, until it is turned on again by hand. It follows from the cost of zero. Accepted by the user on 2026-12-31.

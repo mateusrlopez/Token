@@ -1,201 +1,214 @@
 # Architecture
 
-**Status:** approved on 2026-12-27, after two independent reviews. How the system in the [requirements](requirements.md) is built. The reasons are in the [ADRs](adr/).
+How the system meets the [requirements](requirements.md). The reasons for choices with real alternatives are in the [ADRs](adr/).
+
+**Approved:** 2026-12-31, by the user
 
 ## Overview
 
-A static page. There is no server: everything runs in the browser, and the build produces files that any static host can serve, from any path. The only requests are for the game's own files. Fonts are part of the build, so no third party learns who plays.
+One Next.js application on the free plan of Vercel, without a database, accounts or cookies.
 
-At runtime the only libraries are React and React DOM. State, translation and storage are small enough to be the project's own code.
+- **Pages:** `/`, `/pt` and `/en` are built once, are the same for everyone and come from the CDN.
+- **Server:** two functions. One tells the day, the other marks a guess. They keep nothing between calls.
+- **Browser:** keeps the game, the statistics and the language in local storage, and has the list of accepted words of the language in use.
+- **Outside systems:** Vercel, which runs it, and GitHub, which runs the checks and the hourly test. The page makes no request to any other site.
+
+Only Next.js and React reach the browser. Any other library there, or a new tool, is a decision of the user.
+
+| Use | Tool |
+|---|---|
+| Page and server | Next.js 16, React 19, CSS Modules, Node 26 |
+| Language | TypeScript 6.0, because the rules of Next.js for ESLint do not accept 7 |
+| Code | Prettier, and ESLint with the rules of Next.js, `typescript-eslint`, `eslint-plugin-boundaries` for the modules and `eslint-plugin-sonarjs` for code smells. jscpd for repeated code |
+| Tests | Vitest, Playwright, axe, and Stryker only for the rules of the game |
 
 ## Modules
 
-The code is divided by domain, after [Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md), with stricter limits: they are set for each **part**, a folder of a domain, and not for the whole domain. So the screens of a domain may use buttons and texts while its rules still use nothing. Why, and when to choose another structure: [ADR 0004](adr/0004-code-by-domain.md).
+The code is divided by domain, in `src/`. Inside a domain, files are grouped by what they are:
 
-Everything goes one way: `src/shared/` → `src/features/` → `src/app/`.
+| Folder | Holds | Must not | Another domain can use it |
+|---|---|---|---|
+| `model/` | Rules, as pure functions, and their types | Use React, the browser, the network, the clock or the environment. It receives them as values | Yes |
+| `components/` | What is drawn, with its styles | Call the network or the storage | Yes |
+| `hooks/` | State of the page, and the contact with the browser | Hold a rule | Only those of `storage/` and `shared/` |
+| `data/` | The list of accepted words. Only in `words/` | Hold code, or tell which words are answers | Yes |
+| `server/` | What runs only on the server, with the answers and the editions | Reach the browser: it is marked as server code. ESLint rejects imports outside the permitted callers, and the build rejects imports from client code | Only the functions of `app/` |
 
-### What each one is
+| Domain | Responsible for | May use |
+|---|---|---|
+| `app/` | Routes of Next.js and the two functions of the server. It has the folders that Next.js asks for. Only connects, without rules | `play/`, `daily/`, `contract/`, `i18n/`, `shared/` |
+| `play/` | The page in use: opening, sending a guess, change of day, language, messages, focus | All, except `daily/` and `app/` |
+| `daily/` | The day, the order of the answers and the reply to a guess. Only `model/` and `server/` | `game/`, `words/`, `contract/`, `i18n/`, `shared/` |
+| `game/` | How a guess is marked, the state of a game, board, keyboard and result | `words/`, `i18n/`, `shared/` |
+| `words/` | The accepted words, the letter without accent, looking up a word | `i18n/` |
+| `stats/` | Counting a finished game, the streak, the window of statistics | `i18n/`, `shared/` |
+| `share/` | The text to share, copying, the window of when it fails | `game/`, `i18n/`, `shared/` |
+| `help/` | The window of help | `game/`, `i18n/`, `shared/` |
+| `storage/` | Reading, checking and writing the saved data | `game/`, `stats/`, `i18n/`, `shared/` |
+| `contract/` | Types and checks of what the page and the server send each other | `game/`, `i18n/`, `shared/` |
+| `i18n/` | The languages and all the texts | None |
+| `shared/` | Window, button, icons, focus, colors, measures, and the calculation of days | None |
 
-| Module | Responsibility |
-|---|---|
-| `src/features/game/` | One game: plain form, marks, attempts, win, loss, giving up. Its board, keyboard, end panel and help |
-| `src/features/stats/` | Statistics and streaks from finished games, and their dialog |
-| `src/features/daily/` | Current date in Brasília, time left, answer of a date. Receives the time |
-| `src/features/words/` | The lists of each language, loaded on demand: is it accepted, its accented form, its answers |
-| `src/features/storage/` | Reads, checks and writes saved data. The only place that touches `localStorage`, except the script of the theme in `index.html` (see Styles) |
-| `src/features/i18n/` | Texts in both languages and the choice of language |
-| `src/features/session/` | Joins the domains above for the current slot, and offers it to the screens. What the player chooses, how the game moves, and what is shared |
-| `src/shared/` | Buttons, dialog, icons and input, which know nothing of the game |
-| `src/app/` | The entry, the page of the game, the page with every state, and the styles of the whole page |
-| `tools/words/` | Builds the word lists from their sources. Runs by hand, never in the browser |
-| `tools/webkit/` | Runs the page tests in WebKit, inside the Docker image of Playwright. Runs by hand |
+ESLint refuses every use out of these two tables, and a file out of a known folder.
 
-### What goes in each folder
+## Contract
 
-A domain has only the folders it needs, and no loose file.
+Both functions reply in JSON that no one keeps (`no-store`). A day is its date in UTC, such as `2026-12-31`.
 
-| Folder | What goes there |
-|---|---|
-| `model/` | Rules and data, without React. In `game`, `stats` and `daily`, pure functions, without the browser either |
-| `components/` | What is drawn, with its styles beside it |
-| `hooks/` | React hooks of the screens |
-| `stores/` | What holds the state and saves it. Only `session` has one: `useGame`, with its parts. `games.ts` has the games of the four slots, `records.ts` their statistics and `lists.ts` the words, all three without React. `gameSession.ts` is what the screens receive. `useShown` is what is on the screen, `useDateChange` notices another date, `useChoices` keeps what the player chose, and `useSavingRefused` the notice of not saving |
-| `utils/` | Functions and constants that draw nothing |
-| `assets/` | Files that are not code |
+**`GET /api/day`** replies `{ day, msToNextDay }`.
 
-A test stays beside what it tests. There is no `index.ts`: each file is imported by its own path, because an index hides which part is used, and the check could not see it.
+**`POST /api/guess`** receives `{ language, day, attempt, word }`, with the word of 5 letters without accents and the attempt from 1 to 6. It replies one of these:
 
-### What each part may use
+| `result` | When | Also has |
+|---|---|---|
+| `marked` | The word is accepted | `marks`, `word` in its common spelling, and `answer` in its own spelling when the word is right or the attempt is the sixth |
+| `unknown-word` | The word is not accepted | |
+| `new-day` | `day` is not the current one. It is checked before the word | `day` and `msToNextDay` |
 
-A part may use itself. What is not here is refused. "Shared" is the three folders of `src/shared/`.
+Anything out of this format, or above 1 KB, gets the status 400 and is not evaluated. Any status other than 200, including the one of the limit of calls, is treated by the page as no reply.
 
-| Part | May use |
-|---|---|
-| `game/model`, `daily/model`, `i18n/model` | nothing |
-| `stats/model` | types of `game/model` |
-| `words/model` | `game/model/plain.ts`, and `words/assets` |
-| `storage/model` | types of `game/model` and `stats/model` |
-| `session/model` | `game/model`, types of `storage/model` and `words/model` |
-| `session/stores` | every `model` |
-| `session/utils` | `i18n/model`, types of `session/stores` |
-| `session/hooks` | shared, `session/model`, `session/utils`, types of `session/stores` |
-| `session/components` | shared, `i18n/model`, types of `session/model` |
-| `game/hooks` | shared, types of `game/model` |
-| `game/components` | shared, `game/hooks`, types of `game/model` and `i18n/model` |
-| `stats/components` | shared, types of `stats/model` and `i18n/model` |
-| `shared/components` | `shared/hooks`, `shared/utils` |
-| `shared/utils` | `shared/hooks` |
-| `shared/hooks` | nothing |
-| `app/pages` | shared, `i18n/model`, every part of `session` but `session/stores`, of which only `useGame.ts` and the types of `gameSession.ts`, the components of `game` and `stats`, types of `game/model` |
-| `app/states` | shared, `app/styles`, `i18n/model`, the components of `game`, `stats` and `session`, `session/hooks` |
-| `app`, the files right in it | `app/pages`, `app/styles` |
-| `tools/words` | `game/model/plain.ts` |
-| `tools/webkit` | nothing |
+A page can be older than the server, when a new version is published during a game. So a change in this contract keeps accepting the previous form for one more version.
 
-So, apart from types, only `session/stores` reaches what is saved, the words, the date and the counting, and only the page of the game may use it.
+## Main flows
 
-`npm run check:boundaries` fails when a part uses one it may not. Its rule, `eslint/module-boundaries.ts`, reads this table in `eslint/may-use.ts`, so both change together. A new part, or a new line of what one may use, is approved by the user, as any change in the architecture (decided on 2026-12-30, in place of the freeze of 2026-12-28). Code in a folder that is not in the table is refused, also in `words/assets` and `app/styles`, which hold none. Test files are exempt, so no other file may import them. No `model` may use React. A path the rule cannot read (`import.meta.glob`, or an `import()` that is not plain text) is refused too. `plain.ts` has the plain form and the check of the five letters. It imports no file and no package, not even types, so whoever uses it gets nothing else. A file or folder that could be loaded in place of one that the table names (`plain.mts`, `useGame/`) is refused.
+### Opening
 
-What the check does not see is left to review:
+1. The CDN delivers the page with the board empty and the keys not working.
+2. `/` shows a component of `play/` that only chooses the address: the saved language, or Portuguese if the first preferred language of the browser is Portuguese, or English. Without JavaScript it shows a link to each one.
+3. `play/` reads the saved data, saves the language of the address and asks for the day.
+4. When the day arrives, the saved game of that day enters, or an empty one, and the keys work. Without a reply in 10 seconds, or with an error, the screen of the game that did not open appears.
+5. After that, the page downloads the list of words of its language. The page of the other language is not requested before the player asks for it.
 
-- Scripts inside `index.html`
-- Files loaded in ways the rule takes for a package or a plain call: `createRequire`, a renamed `require`, `module.require`, `import.meta.resolve`, `/// <reference>`, `declare module`, a `file://` address and a `#` alias of `package.json`
-- Code inside a folder named `node_modules`, which ESLint skips
-- What `useGame.ts` exports again from the other files of `session/stores`, and the types of those files that `session/hooks` or `session/utils` export again, because the rule reads paths and not names
-- The use of the browser or of the clock in the pure rules (`game`, `stats`, `daily`)
-- Styles, fonts and tests out of place, because the check reads only code, and tests are exempt
+### Guess
 
-## Flows
+1. With fewer than 5 letters, the page refuses it.
+2. With the list present, the page looks up the word and refuses it at once if it is not there. It goes on, and the server answers, when the list is missing or when the day changed since the page was opened, because the list may be of an earlier version.
+3. The page reads the saved game again. If it is not the one on the screen, because of another tab, it shows the saved one and does not send the guess.
+4. The page sends the guess and waits up to 10 seconds. It never sends again by itself.
+5. The server checks the day, looks up the word and marks it.
+6. The page reads the saved game once more. If it is still the one of step 3, the page writes the guess, and the statistics if the game ended, in a single operation. If another tab changed it meanwhile, the page drops the reply and shows the saved game. Two tabs that write in the same instant can still lose one guess, which is accepted.
+7. Only then it starts the reveal, so closing the page in the middle loses nothing. The first mark counts as shown when its piece begins to drop. Until the reveal ends, the window of statistics shows the numbers from before the guess.
 
-**A guess.** The page sends letters to `session`. On Enter, `session` asks `words` for the accepted form, `game` returns the new state, the marks are worked out from it, `session` saves it in the same step, before the page is drawn again, and the page reveals it. The result is decided and saved before the animation starts, so closing the page during it loses nothing. Switching mode or language, or opening a dialog, ends the animation at once. The exception is the notice of not saving: it always waits for the end of a reveal, and of the wave of a win.
+A reply that arrives after the 10 seconds, or for a day or language that is no longer on the screen, is ignored. Sending again uses one attempt only, because an attempt exists only once the page writes it.
 
-**Session.** `useGame` keeps the game of each of the four slots, and gives the screens one object with the one on the screen: its language, its mode, the identifier of the game, the status (`loading` until the words arrive), the accepted guesses with their marks, the letters typed, the best mark of each key, the answer once the game ends, whether it was given up, the date of a daily game, with which the page builds the shared text, why the last guess was refused, and, once a daily game ends, the seconds until the next word, which are 0 when the date has changed. For a daily game that has not ended, `ofPastDate` tells whether its date is no longer the current one. It also has the statistics of the slot, as last read or counted, which follow the date and the game on the screen. It is changed only by `press` (a capital letter, `enter` or `backspace`, from either keyboard), `chooseMode`, `chooseLanguage`, `playAgain` (another free game, or the daily word of the current date), `giveUp`, which compares the date first, as `press` does, and gives up nothing when the board changed, `dismissRefusal` and `readStatistics`, called when their dialog opens, and by the date. Letters typed and not sent stay in memory, in the game of their slot, until it is given up. The mode is shared by both languages. What a press does is a pure function, `state.ts`. The same object has the theme the player chose (null while it follows the system), `chooseTheme`, and `savingRefused`: one for every game, the statistics and the choices, true from the first refusal until the notice is closed with `dismissSavingRefused`, and never again in that visit. The game still tries to save at each change. How long a message stays is up to `useMessage`, of the screens.
+### Change of day
 
-**Statistics.** A game is counted in the step that saves its end, right after it. The only one never counted, also when it is read from the browser, is a free game given up without an accepted guess. One read from the browser already finished, whose statistics were not saved, is counted then, also a daily one of an earlier date, before the new word takes its place. The entry is read right before counting, because another tab may have counted that game, and when the dialog opens. `records.ts` keeps the last numbers known of each slot. Once the browser refuses to read or write an entry, they go on only there, until the page closes. Each game counted tries to write them again, unless it was reading that failed, because that would erase numbers that nobody knows. The current streak of the daily word goes back from the current date. That date, and the one of a daily game still open in this page, are skipped while they have no result, and later dates, left by a wrong clock, are ignored. The best streak is the longest run of dates won, and never less than the current one, which may skip an open date.
+- The countdown uses `msToNextDay` and the time passed since then. Some devices stop counting this time while they sleep. So each second the page compares it with the time passed in the clock of the device, and asks for the day again if they differ by more than 1 minute, or when it comes back after 1 minute or more hidden. The clock of the device serves only for this.
+- If the reply brings a new day, a finished game shows the button to play, and an unfinished one changes nothing until the next guess.
+- At zero, the page asks for the day, and again every 30 seconds while it gets no new day. It stops while the page is hidden.
+- A guess of an earlier day gets `new-day`, and the page shows the saved game of the new day, if another tab has one, or an empty one. Whenever a board of an earlier day gives place to another, the message of the new word appears.
 
-**Input.** One listener on the window, `usePhysicalKeyboard`, receives the physical keyboard. It changes in the same step that draws the board, so no letter is lost from the moment the outline of the row shows. It also makes the click of a control reached with Tab, because browsers repeat theirs while Enter is held. No click or touch gives a control the focus, so a control has it only when it came from the keyboard, or when a closed dialog or language menu gave it back, and only then Enter and space are for it (AC-INPUT-06). `:focus-visible` does not tell: Chromium turns it on after a click followed by Backspace. During a game a letter takes the focus away, even a sixth one. The keys of the screen act on pointer events, in `useKeyPresses`, because browsers send no `click` for two fingers at once. A `click` counts there only without a pointer (`detail` 0).
+## Answers
 
-**Dialog.** `Dialog` is a `<dialog>` opened with `showModal`, which keeps the page behind out of reach and gives the focus back when it closes. It gives the focus to its main button or, when it has none, to its X. Enter and space activate the button with the focus, which Tab moves among those of the dialog. Every press gives it back to the one that had it at first, as it begins, also a press that the page ignores: `lastInput.ts` tells the dialog. Esc closes it, which when giving up means to keep playing. The dialog of giving up belongs to one game, and closes when another identifier takes its place. The arrow keys scroll what does not fit. While it is open the listeners of the page are off, and it has its own for the keyboard, because browsers would close it with a second Esc even when the first was prevented. The language menu, `LanguageMenu`, is not a dialog: the page behind is not inert, and the menu closes as soon as it scrolls. It shares with the dialog that the listeners of the page are off and it has its own, and the two files below. It catches on the window a press begun outside, closes, and lets nothing else have that press. The notice of not saving, and what the end panel does, wait until it closes, and so they do for the statistics, the help, the dialog of giving up and the one of the failed copy, which waits for the others too. `lastInput.ts` writes on `<html>` whether the last input was the keyboard, which decides the outline of that button and of the options, the label of a button that receives the focus, and whether the closing menu gives the focus back. `ignorePresses.ts` makes the whole page ignore touches and clicks for 500 ms, when a dialog opens and when it closes: it catches them on the window, before anything else. The same goes for a press that was going on at that moment. When the language menu opens, only that press and its button are ignored, and when the width of the mode switch changes, only the switch and its flag. Where two of these meet, the whole page wins. While a dialog is open, the strip of a scrollbar that takes room has the color of the veil over the page, painted by the background of `<html>`. The end panel scrolls the page until it is whole, also for a saved finished game, and takes the focus only when the game has just ended: both only when no dialog and no menu covers it, and only once. Its buttons in the daily word are others when the date changes, so a press going on over an old one does nothing. When an old one had the focus, or a dialog has to give it back, the title takes it. After switching the mode or the language it does neither, also under a notice that opens with the switch: the page is at its top, and the focus stays on the control that switched, if it was there.
+The repository is public, so it has the lists and the rule, but not the order.
 
-**Sharing.** `sharedText.ts` builds the text from the game on the screen, and `useSharing` gives it to `navigator.clipboard` in the press itself, as browsers ask. The answer may take long, so what is on the screen is looked at again when it arrives. Confirmed, the message shows only over the same game with nothing covering it, and otherwise never. Refused, or with no clipboard, as on `http`, the text waits until nothing covers the page and nothing is being revealed, and then opens `CopyFailed`. Only the last text waits. The one already in the open dialog does not open it again, and that of another game waits until it closes. In that dialog the whole text is selected as it opens, at each click on it, and each time a control gets the focus, because WebKit erases the selection when the X loses it. `user-select: all` alone would not do it, because `Dialog` prevents `mousedown`. A listener of `copy` always gives the whole text, as plain text, whatever is selected.
+- Each language has its own order and its own **editions**. An edition is its first day, the name of its secret and its list of answers. The current one is the last that has already started.
+- Each answer gets a code: HMAC-SHA-256, with the secret as key, of the language, a line break and the word without accents. The secret has at least 32 random bytes.
+- The first edition is the list sorted by this code. The position is the number of days since its first day. After the last answer, the same order starts again.
+- A change of list or of secret is always a new edition, which starts on a later day. Its order puts first the answers used fewer times by the earlier editions. Among the ones used the same number of times, those of the last 365 days go after the others. What is still equal is sorted by the code. So no answer repeats before all were used, nor comes back soon.
+- To calculate it, **all** the earlier editions stay in the project, with their lists, and all their secrets stay in the server.
+- Every answer of every edition not finished yet is in the accepted list, and CI checks it. Without this, the page would refuse the word of the day.
+- CI refuses a change in an edition that is already in `master`, unless its first day is still 7 days or more away, and a new edition that starts in less than 7 days. This begins to count when the game is published. A pull request with an edition is merged on the day its checks ran, so it never reaches the server after its first day. The user merges it.
+- After a leak, the 7 days can be reduced to the next day, with the authorization of the user for that pull request.
+- The build on Vercel fails if a secret of any edition is missing.
 
-**Motion.** `session` has the result at once, and `useBoardMotion` delays only what the page shows of it: the results of the five pieces, the keys, the end panel and the input. Each step is released when its animations are over, finished or cancelled by anyone, never by a timer beside them, so the game is never stuck. A turn is two animations, one for each half, because the end of the first is when the result shows. Only one guess more in the same game moves. Another game, new or saved, has another identifier, and always appears still, with the colors of its own keys: what was moving stops. A press going on belongs to that identifier too, so it is cancelled when another game takes the place, by switching or by the date. That includes Backspace held on the physical keyboard, whose repeats then do nothing until it is pressed again. Opening the language menu, the statistics or the help ends what is moving, and shows its result at once. With reduced motion no animation is created, and turning it on cancels those that are running. The curves and durations are in `motion.ts`, except those of a dialog, which are in its styles because they depend on the width of the page.
+Words are compared without accents and cedilla. Each group of spellings has one common spelling in the accepted list. An answer can have another one, which goes to the page only at the end, in the sentence of the result. The board keeps the common one.
 
-**Opening.** Choose the language (the one saved, or the first of the browser that the game has) and the mode, load the list, read the slot, compare the date (daily only), then show the board. A game is read, or started and saved, when its slot is first shown. The page frame appears before the list arrives, and the mode and the language can already be switched.
-
-**Choice of language.** The texts and `lang` change at once, over an empty board until the list arrives. Only the list of the language on the screen is requested, and once: `session` remembers those that arrived and those on their way, and forgets one that failed, so that choosing its language, even the current one, asks again. A list that arrives after the player has left its language is kept, and starts and saves no game. After a choice in the menu, the language on the screen is saved when its list is there, so a reload before that opens the language of before. Without a choice, nothing is saved, and each load follows the browser.
-
-**Change of date.** The date of the daily board is compared with the current one when its slot is shown, at the start of each second while it is on the screen, when the page becomes visible, and before each key. Any other date counts as changed, an earlier one included. The first time the slot is shown since the page loaded, a changed date replaces any game. Later it replaces only an unfinished board without accepted guesses (AC-MODE-09), and a key that finds it changed is lost, because it was for the old board. A game with guesses stays, with its own date, and its panel offers the new word, which is the one of the date in which the button is pressed. If the clock is back at the date of the finished game, the button starts nothing.
-
-**Daily word.** The answers of each language have a fixed, shuffled order. The number of days since a fixed first date, in the `America/Sao_Paulo` zone, picks the position, and starts over at the end of the list. The first date is 2027-01-01, and the remainder is never negative, so earlier dates also have a word. The time left takes a day in Brasília as 24 hours, because Brazil has had no daylight saving time since 2019: if it returns, the time left is an hour wrong on the days it begins or ends, and the date and the word are still right. Changing the list or its order changes which word belongs to each date, so new answers are only added at the end. That protects the dates until the list first starts over, almost three years with 1,000 answers. An answer that has to leave is replaced by another in the same position.
-
-**Free play.** A random position among the answers, skipping the daily word of the current date: one draw among all the others, never repeated, because the tests replace `Math.random` by a constant.
+The accepted list is a single one, in alphabetical order, with only the common spellings, already chosen in the lists that are reused. The page downloads it as a separate file of the build, whose name changes with its content, so the browser keeps it. The server uses the list of its own version. Nothing in it tells which words can be answers, although the repository shows them.
 
 ## Saved data
 
-In `localStorage`, in JSON. For each slot, one entry with the current game and another with the statistics. One more for the choices (language, theme, last mode). Each has a version number:
+One entry of local storage for each language, with the game and the statistics, and another for the last language.
 
-| Entry | Content |
+| Data | Content |
 |---|---|
-| `token.game.free.pt`, `token.game.free.en` | `{ version: 1, id, game }`, saved when the game starts, at each accepted guess and when it is given up |
-| `token.game.daily.pt`, `token.game.daily.en` | `{ version: 1, id, date, game }`, saved in the same moments. The date is the one in Brasília, as `2027-01-05` |
-| `token.stats.free.pt`, `token.stats.free.en` | `{ version: 1, last, wins, losses, streak, best }`. `last` is the identifier of the last game counted, and `wins` has six numbers, by number of guesses. Valid: a `last` that is not empty, whole numbers from 0 up, and `streak` ≤ `best` ≤ all the wins |
-| `token.stats.daily.pt`, `token.stats.daily.en` | `{ version: 1, first, results }`. `first` is a date, and `results` has one character for each date from it on: `1` to `6` for a win, `X` for a loss, `-` for none. Valid: at least one result, no other character, and no `-` at either end. A date before `first` is added at the beginning |
-| `token.choices` | `{ version: 1, language, theme, mode }`, each one only after the player chooses it. `language` is `pt` or `en`, and `mode` is `daily` or `free`. One that is not valid counts as absent, and the others are kept |
+| Version | Number of the format |
+| Game | Day, and for each guess its spelling and marks, and the answer at the end |
+| Statistics | Games, wins, wins by number of attempts, streak, the last day that counted and the last day won |
 
-A saved game is checked in two steps. `storage` checks the entry: JSON, version, types, words in capitals and NFC, and a date that exists. `session` plays the game again with the rules, giving up included, and refuses it when they throw or give a different game. A daily game of today goes on with its own answer, even when the list has another. A refused entry counts as absent, and a new game takes its place. Saving is refused when reading or writing throws.
-
-Older versions are converted, never erased. An entry of a newer version, left by a newer build in another tab, is never overwritten: the game works without saving, with the notice. That comes with slice 13: until then it is replaced, and no version 2 exists yet.
-
-The entry of a game holds its identifier, its date (daily only) and, beside them, the game of `game/model`: its answer, its accepted guesses in the form shown and whether it was given up. The identifier and the date never go inside that game. The identifier comes from `crypto.getRandomValues`, because `crypto.randomUUID` does not exist on `http`, and tests replace `Math.random`. Words are stored with composed accents (NFC), and a winning guess in the form of the answer. Marks are calculated again when read, never stored. A finished game is counted once: the statistics of free play keep the totals, both streaks and the identifier of the last game counted. Those of the daily word keep the result of every date played, one character per date since the first, and everything shown is worked out from it and the current date. So the order in which games end does not matter, and no date counts twice.
-
-**Two tabs** (comes with slice 13; until then each tab writes what it knows, without reading again): when another tab saves the same slot, this one shows the saved game. The exception is an unfinished daily game: its tab ignores saves of another date, finishes it, counts it, and does not overwrite the game of the newer date. Before each write, and when the page becomes visible again, the saved data is read again: only what changed is replaced, and a game already finished or replaced in another tab is not brought back. Language, theme and mode chosen in one tab reach the others when they load.
+- The game and the statistics are written together, so a game is never finished without counting, nor counted twice: a day that already counted does not count again.
+- The streak shown is zero when the last day won is before yesterday, by the day of the server.
+- Before the day arrives, the window of statistics shows a dash in the place of the streak, because it is not known if it still counts.
+- Each part is checked when read. A damaged game does not erase good statistics.
+- Data of a newer version, which can exist after going back to an earlier deployment, is not read nor written over: the page goes on from memory, with the message that it does not save. A new version reads the earlier ones.
+- When another tab writes, the page that is not sending a guess shows the new game.
+- If the browser refuses to write, the page goes on from memory, also when the language changes, and shows the message about it.
 
 ## Limits
 
-| What | Limit |
-|---|---|
-| Accepted words, without counting accents | 8,896 (Portuguese) and 6,506 (English), measured |
-| List of one language, compressed (gzip) | up to 25,000 bytes, checked by `npm run check:unit`. Measured: 24,253 (Portuguese) and 17,907 (English). In Portuguese there is room for about 200 more words |
-| First load, compressed (gzip), with one language | up to 200 KB (200,000 bytes, checked by `npm run check:size`): React 69, fonts 67, list 25, and 39 for the code and styles of the game |
-| Saved data | under 20 KB in total, far below what browsers allow. Daily results take less than 1 KB a year for both languages. A daily game finished with the clock of the device decades away fills the years between, about 20 KB for 1970, and is accepted |
-| Reveal of a guess | up to 2 seconds, and typing the next guess is accepted as soon as it ends |
+| Path | Step | Limit | Attempts | Worst case |
+|---|---|---|---|---|
+| Opening | The day | 10 s | 1 | 10 s |
+| Guess | Mark | 10 s | 1, and the player decides to send again | 10 s |
+| Both | Function of the server | 5 s, set in the project, because the default is 300 s | 1 | Inside the 10 s of the page |
 
-## Styles
+**Time of a guess.** The requirement is 1 second until the first mark, in 95% of the guesses. The function only reads from memory, so almost all of it is network and start of the function. The project sets the functions to run in São Paulo (`gru1`), because the default is Washington. The first publication confirms that the free plan accepts it.
 
-CSS Modules, one file beside each component. The colors of both themes are variables named by role, defined in one file, `src/app/styles/themes.css`, and no component has a color of its own: `check:unit` refuses a literal color anywhere else in `src/`. The theme follows the system. `data-theme="dark"` or `"light"` on `<html>` replaces it. A small script in the `<head>` of `index.html` puts there the theme chosen before, ahead of the first paint: on a slow first load, the modules arrive about a second after it, and the other theme would flash (decided on 2026-12-28). It only reads the theme, changes nothing else, and does nothing when `storage` would not accept the choice, or cannot read it.
+**Use in a month.** 500 players a day, each in the worst case of the requirements:
 
-`states.html`, at the root, shows every component in each state it can receive at rest, not in motion, except the page frame, the game page and its parts (the files beside it in `src/app/pages/`), with a button to change the theme. It is only for development: `npm run dev` serves it at `/states.html`, and the build never includes it. A new component, or a new state, goes there too, in the file of its domain in `src/app/states/`.
+| | For each player | In a month | Free limit |
+|---|---|---|---|
+| Calls to the server | 17: 12 guesses, 4 openings, 1 new day. Coming back to the page adds 1 each time, and the hourly test 1,440 a month | 255,000 | 1,000,000 |
+| Deliveries of the CDN, with the calls | 36 | 540,000 | 1,000,000 |
+| Processing | 17 x 30 ms, not measured yet | 2.1 hours | 4 hours |
+| Transfer | 0.4 MB, not measured yet | 6 GB | 100 GB |
 
-The page frame reaches the edges of the screen (`viewport-fit=cover`) and keeps everything out of the safe areas at the bottom and at the sides. At the top, only the message counts it. It also decides the size of the pieces: its style has the sum of the heights around the board, which changes with them.
+Without the list of words in the page, each player makes up to 29 calls, and the month 435,000, still inside the limit.
+
+**Calls by address.** 300 to `/api/` in 10 minutes, in the single rule of the firewall of the free plan. Above it, the page acts as without a reply. One address that insists, at 43,200 calls a day, can still use up the processing of the month in about 11 days, at 30 ms a call. Accepted by the user on 2026-12-31, so that people in the same network can play together. The rule does not cover the pages and the files, which depend only on the automatic protection of Vercel. An attack on them can also end the free limits.
+
+**Weight of the page.** Up to 200 KB of JavaScript, compressed, of which about 150 KB are Next.js and React. The list of words is not part of it: 15 KB in Portuguese and 11 KB in English.
 
 ## When something fails
 
-| What fails | What the player sees |
-|---|---|
-| The word list does not load | From slice 13, a message with "try again". The board does not accept letters. The language can still be changed, and a new language is saved as the choice only after its list loads |
-| Storage is refused or full | The game works, with one notice that progress will not be kept. The statistics go on growing until the page closes |
-| Saved data is damaged | That entry starts again, and the others are untouched. Statistics that start again count the finished game saved in their slot |
-| Saved data is of a newer version | From slice 13, it is left as it is, and the game works with one notice that progress will not be kept |
-| The answer of a saved game left the lists | It is still accepted as a guess in that game |
-| Copying the result | The text appears, to be copied by hand |
-| An unexpected error in a screen | From slice 13, a message with a button to reload. Saved data is kept. If it happens again after the reload, a second button starts the current game again and keeps the statistics |
-| The clock of the device goes back | The daily word of that date is shown, or offered when there is a game with guesses on the screen. Back at the date of a finished game, the time left returns. Dates already counted are not counted again |
+| What fails | What the player sees | What the system does | How it recovers |
+|---|---|---|---|
+| The server, or the network, at the opening | The game did not open | Nothing is erased | The button tries again |
+| The same, in a guess | The message to send again, with the letters kept | No attempt is used | The player sends again |
+| The list of words | Nothing | The server looks up the word | At the next opening |
+| The confirmation of the new day | The countdown at zero | Asks every 30 seconds | By itself |
+| The browser does not save | The message about it | Goes on from memory | At the next opening, if the browser allows it |
+| The saved game is damaged | An empty game | Keeps the statistics, if they are good | At once |
+| A new version is published during a game | Nothing, in almost every case | The page goes on with its own files. Changing the language may open the page again, and then what was only in memory is lost | At the next opening |
+| A free limit ends | The page of Vercel | The hourly test fails and the user gets an email | By hand, in most cases after 30 days |
+| A secret is missing in the server | The game did not open, because the function of the day checks it too | Records the error, without the value | New deployment |
 
-## Word lists
+## Security and data
 
-Sources and licenses are in [ADR 0003](adr/0003-word-lists.md). The generated lists are committed, so building the game needs no download. Their license notices, in `public/licenses/`, go with the build.
-
-`npm run words` builds them again. It downloads the sources once, to the folder `token-words` of the temporary folder of the system, and refuses a file whose SHA-256 is not the one in `tools/words/sources.ts`. The files kept by hand are beside it: the answers of each language, and the Portuguese words added and removed. An answer that is not in the final list, or two with one plain form, stop the tool.
-
-The page loads `pt.txt` or `en.txt`, of `src/features/words/assets/`, with `fetch`, because browsers may remember a failed `import()`. An answer that is not a list, such as a page with status 200, counts as a failure. Each has the other words, an empty line, and the answers in their fixed order, which the tool never changes. An answer appears among the other words only as another spelling, when that one is more common (`SABIA` for the answer `SABIÁ`). This order and one word per line are what keep Portuguese under its limit.
+- The secrets are in the variables of Vercel. The user keeps a copy in a password manager. They are never in the repository, in logs or in messages. The preview of a pull request uses another secret.
+- If a secret leaks, a new edition starts on the next day, by the exception above. The answer of the current day stays exposed until then.
+- Logs have only errors of the server, without the guess, the answer or the address of the player. Vercel keeps them for 1 hour, and its own records of access are out of our control.
+- Everything that comes from outside is checked: the body of a guess by the server, the replies and the saved data by the page. Nothing that a player types is inserted as HTML.
+- Security headers allow only content from the site itself. Other sites cannot show the game in a frame. Inline scripts of Next.js stay allowed, because blocking them would require pages made at each visit.
+- Whoever calls the server without the page can get the answer. It is an accepted limitation. Also, the reply to a last guess that arrives too late brings the answer to the browser, although the page ignores it.
 
 ## Tests
 
-| Level | Tool | Covers |
-|---|---|---|
-| Rules | Vitest | `game`, `stats`, `daily`, `words`, `storage`. Most of the tests are here |
-| Components | Testing Library, on Vitest | Keyboard, labels, messages. Dialogs and the game in English are tested in the browsers |
-| Whole game | Playwright, with axe | Main paths: a win, a loss, reload, switching slots, Enter after clicking a key, 320 px without sideways scroll, accessibility in both themes |
+Every pull request runs all of these, and none enters with a failure:
 
-Whole-game tests run in Chromium, Firefox and WebKit (the engine of Safari), in phone and computer sizes. Playwright does not officially support Arch Linux, the author's system, so WebKit does not start there: `npm run check:webkit` runs it inside the Docker image of Playwright, and it has to pass on GitHub. Tests set the date and the random choice themselves (`tests/helpers.ts` gives every page its own clock), and never depend on the date or on how fast the machine is. Some let time pass for real, to see that nothing happens or that a whole motion ends. The random choice is `Math.random`, replaced by a constant, because React calls it too: the build has no other door for tests. Two fingers, sliding, and a held or cancelled touch are tested with real touches, which Playwright gives only in Chromium. An event made by a script does not count as proof of them. What was copied is pasted into a field that accepts formatting, which a plain one would hide. Chromium has the permission `clipboard-write`, only in its own project, because the others refuse to start with it. The browser of the tests prefers Portuguese, except where a test says another language, as in `tests/languages.spec.ts`. Every test runs with reduced motion, except those of `tests/motion.spec.ts` and the groups with motion of `tests/saving.spec.ts`, `tests/daily.spec.ts`, `tests/languages.spec.ts`, `tests/statistics.spec.ts`, `tests/giving-up.spec.ts`, `tests/help.spec.ts` and `tests/sharing.spec.ts`, which hold the animations at a chosen time or let them run.
-
-## Tools
-
-Vite builds, npm installs, ESLint and Prettier check, typescript-eslint and eslint-plugin-react-hooks included, and GitHub Actions runs everything on each pull request. TypeScript stays on version 6.0 while typescript-eslint does not accept 7 (checked on 2026-12-27). The tools named in this document are approved dependencies, with these support packages, used only in development (approved on 2026-12-27): `@vitejs/plugin-react`, `jsdom`, `@testing-library/dom`, `@types/react`, `@types/react-dom`, `@types/node`, `@eslint/js` and `globals`. Any other needs the user.
-
-**Limits of the code.** `npm run check:code` refuses in `src/`, `tools/` and `eslint/`, apart from the tests, what is over these limits (approved on 2026-12-30). Why these: [ADR 0005](adr/0005-code-guards.md).
-
-| Limit | Value |
+| Check | Covers |
 |---|---|
-| `complexity` and `sonarjs/cognitive-complexity`, for each function | 15 |
-| `max-lines-per-function`, without blanks and comments | 120 |
-| `max-lines`, for each file, without blanks and comments | 300 |
-| `max-depth` | 3 |
-| `max-params` | 4 |
+| Format, types, ESLint, build | Code, modules and smells |
+| Unit | Every `model/`, the two functions of the server, the saved data |
+| Repeated code | jscpd, in code and styles. The texts and the lists of words stay out, and tests have a looser limit |
+| Mutation | Only the `model/` of `game/`, `daily/`, `stats/` and `words/`. Fails below 80%, and the pull request explains each change that no test noticed |
+| Browser, in Chromium, Firefox and WebKit | Whole games in both languages, keyboard, change of day, failures and saved data, at 320 px and at the width of a computer. The five sizes, the reduced motion, the larger text, the text spacing and the high contrast of the design are checked in each screen, in Chromium |
+| Accessibility | axe in every screen and state |
+| Weight | The limit of JavaScript |
 
-The same code follows the recommended rules of `eslint-plugin-sonarjs`, and has no type assertion that TypeScript cannot check. `src/` also follows those of `eslint-plugin-react-you-might-not-need-an-effect`, and writes nothing to the console. The unit tests follow the recommended rules of `@vitest/eslint-plugin`, and the page tests those of `eslint-plugin-playwright`: they refuse a test that calls no `expect`, and one left alone with `.only` or left out with `.skip` or `fixme`. In a page test, no result is checked under a condition, where it may never be: `playwright/no-conditional-expect` refuses an `expect` there, and `no-restricted-syntax` a helper named `expect...` (approved on 2026-12-30). A step that only takes the page to a state may depend on a condition, in a helper outside the test. Every rule is an error, and no comment turns one off anywhere. Those that are off have the reason beside them, in `eslint.config.js`. Comments that make jscpd or knip stop reporting are refused too (approved on 2026-12-30). The other ways to write a test that never runs or proves nothing are left to review, such as `test.skip(true)`, `test.fail`, `test.todo`, `test.skipIf`, or a helper named `expect...` that expects nothing. So are the results under a condition that the rules do not see: a condition hidden in a helper, a helper that checks and has no `expect` in its name, or is called as a member of an object or in a `catch`, an `expect` after an early `return`, a condition in a `beforeEach`, and a loop that may run zero times.
+Tests cite the ID of the criterion. They use a fixed secret of their own and receive the time as a value, so that no test depends on the day it runs. In the browser tests, the server starts with its clock replaced from outside, by a file of the tests that reads the time each test chooses. The code that is published has no switch for it. The reviewer of the slice of the answers also confirms that no secret is in the repository (AC-FAIR-02). The reviewer compares the captures with the reference screens.
 
-**Unused and copied code.** `npm run check:unused` runs knip, which refuses a file of code, an export or a dependency that nothing uses. What only a test uses counts as used. It does not see styles: a `.css` file, or a class in one, that nothing uses is left to review. So is a `knip` key in `package.json`, which knip joins with `knip.json` even when the command names that file. `npm run check:copies` runs jscpd on the `ts`, `tsx` and `css` of `src/`, `tools/` and `eslint/`, without the tests, and refuses a copy of 50 tokens or more. ESLint does not read `.css`, so a comment in a style that hides a copy from jscpd is left to review. So is one of the marks of jscpd inside a string, which it obeys too, and no rule refuses. Its `boundaries` also refuse code of a `model/` that appears out of its folder, copied or with other names. That adds to the limits between modules, which see who imports and not who copies. A path there that matches no file protects nothing, and jscpd only warns.
+By hand, on the first version on Vercel. While these are not done, the address is used only for tests and the game does not count as published:
 
-These development dependencies were approved on 2026-12-30: the plugins of ESLint above, `knip` and `jscpd`.
+| What | How |
+|---|---|
+| Devices | Safari on an iPhone, Chrome on an Android phone, Edge on a computer, and a screen reader. Safari on a computer, if one is available |
+| Content visible in 2.5 s | Lighthouse, with its standard phone and slow 4G, middle value of 5 runs, in `/pt`. What counts is the board |
+| First mark in 1 s | 100 guesses from Brazil, 10 of them after 30 minutes without visits, with the hourly test paused. At least 95 inside the limit |
+| Use for each player | One player in the worst case, and the numbers that Vercel shows |
+
+## Operation
+
+- **Publishing:** the first one, and turning on the automatic one, each need the authorization of the user.
+- **Hourly test:** GitHub Actions opens the page, asks for the day and sends one guess, as a first attempt. It checks only that the replies have the right format, and prints and keeps nothing of them, because its records are public. If it fails, GitHub sends an email to the user. GitHub turns it off after 60 days without activity in the repository.
+- **Going back:** Vercel returns to the previous deployment only. For an older one, the change is reverted in the code and published again. A deployment keeps the variables of when it was built, so going back to before an edition needs care: check that the answer of the day is the same. After going back, Vercel stops publishing new versions by itself until one is promoted by hand.
