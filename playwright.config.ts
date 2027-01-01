@@ -14,6 +14,12 @@ if (chosen.length === 0) throw new Error(`Unknown BROWSER: ${process.env.BROWSER
 
 const docker = chosen.some(({ name }) => name === 'webkit') ? webkitServer() : undefined;
 
+const pageServer = {
+    ...gameServer,
+    command: 'node --import ./tests/day-clock.ts ./node_modules/next/dist/bin/next start',
+    env: { ...gameServer.env, TZ: 'America/Sao_Paulo' },
+};
+
 export default defineConfig({
     testDir: 'tests/page',
     forbidOnly: true,
@@ -24,5 +30,5 @@ export default defineConfig({
         name,
         use: { ...use, ...(name === 'webkit' ? webkitConnection() : {}) },
     })),
-    webServer: docker ? [gameServer, docker] : [gameServer],
+    webServer: docker ? [pageServer, docker] : [pageServer],
 });

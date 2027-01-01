@@ -17,5 +17,6 @@ export default defineConfig({
     test: {
         include: ['src/**/*.{test,spec}.{ts,tsx}'],
         allowOnly: false,
+        env: { TZ: 'America/Sao_Paulo' },
     },
 });
