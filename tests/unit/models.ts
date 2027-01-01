@@ -15,6 +15,13 @@ export default class ModelReporter implements Reporter {
             }).map(modelDomain)
         );
         for (const testModule of modules) {
+            for (const test of testModule.children.allTests()) {
+                if (test.result().state === 'skipped' || test.options.fails) {
+                    throw new Error(
+                        `Skipped, todo or expected-failure unit test: ${test.fullName}`
+                    );
+                }
+            }
             if (!testModule.children.allTests('passed').next().done) {
                 domains.delete(modelDomain(relative(process.cwd(), testModule.moduleId)));
             }

@@ -17,6 +17,7 @@ export default function config(phase: string): NextConfig {
     return {
         // Otherwise `next dev` writes its own instructions into AGENTS.md.
         agentRules: false,
+        // Keep Next.js from upgrading its agent instructions in the worktree.
         experimental: { agentUpgrade: false },
         headers: async () => [
             {

@@ -43,7 +43,7 @@
         "check:copies:code": "jscpd src --min-tokens 50 --ignore '**/*.{test,spec}.{ts,tsx},**/i18n/model/en.ts,**/i18n/model/pt.ts'",
         "check:copies:tests": "jscpd src tests --min-tokens 100 --pattern '**/{*.{test,spec}.{ts,tsx},tests/**/*.{ts,tsx}}'",
         "check:unit": "vitest run --reporter=default --reporter=./tests/unit/models.ts",
-        "check:mutation": "stryker run",
+        "check:mutation": "! grep -riE 'Stryker[[:space:]]+disable' src && stryker run",
         "build": "NODE_ENV=production next build",
         "check:size": "npm run build && playwright test --config playwright.size.config.ts",
         "check:page": "npm run build && playwright test"

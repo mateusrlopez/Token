@@ -17,6 +17,7 @@ const docker = chosen.some(({ name }) => name === 'webkit') ? webkitServer() : u
 export default defineConfig({
     testDir: 'tests/page',
     forbidOnly: true,
+    reporter: [['list'], ['./tests/no-skipped.ts']],
     fullyParallel: true,
     use: { baseURL: `http://localhost:${port}` },
     projects: chosen.map(({ name, use }) => ({

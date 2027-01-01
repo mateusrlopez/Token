@@ -14,10 +14,23 @@ const computedImport = {
     message: 'Import a literal path, so that the boundaries can be checked.',
 };
 
+const testModifiers = '/^(only|skip|skipIf|runIf|todo|fixme|fail|fails)$/';
 const focusedOrSkipped = [
+    `CallExpression > MemberExpression.callee[property.name=${testModifiers}], CallExpression > MemberExpression.callee[property.value=${testModifiers}]`,
     'MemberExpression[property.name=/^(only|skip|skipIf|runIf|todo|fixme)$/]',
-    'CallExpression[callee.name=/^(it|test|describe|suite)$/] > ObjectExpression > Property[key.name=/^(only|skip|todo)$/]',
-].map((selector) => ({ selector, message: 'Do not focus or skip a test.' }));
+    `CallExpression[callee.name=/^(it|test|describe|suite)$/] > ObjectExpression > Property[key.name=${testModifiers}]`,
+    `Property[key.name=${testModifiers}][value.value=true], Property[key.value=${testModifiers}][value.value=true]`,
+].map((selector) => ({ selector, message: 'Do not focus, skip or expect a test to fail.' }));
+
+const networkAndStorage = [
+    'fetch',
+    'XMLHttpRequest',
+    'WebSocket',
+    'EventSource',
+    'localStorage',
+    'sessionStorage',
+    'indexedDB',
+];
 
 // What `model/` receives as a value instead of reading.
 const outsideValues = [
@@ -95,6 +108,7 @@ export default defineConfig(
             'no-restricted-globals': ['error', ...outsideValues],
             'no-restricted-properties': [
                 'error',
+                { object: 'Temporal', property: 'Now', message: 'Receive the time as a value.' },
                 { object: 'Date', property: 'now', message: 'Receive the time as a value.' },
                 { object: 'Math', property: 'random', message: 'Receive the chance as a value.' },
             ],
@@ -106,6 +120,11 @@ export default defineConfig(
                         'NewExpression[callee.name="Date"][arguments.length=0], CallExpression[callee.name="Date"]',
                     message: 'Receive the time as a value.',
                 },
+                {
+                    selector:
+                        'CallExpression[arguments.length=0][callee.property.name=/^format(ToParts)?$/] > MemberExpression > NewExpression[callee.object.name="Intl"][callee.property.name="DateTimeFormat"]',
+                    message: 'Receive the time as a value.',
+                },
                 { selector: 'JSXElement, JSXFragment', message: 'model/ does not use React.' },
             ],
         },
@@ -114,15 +133,12 @@ export default defineConfig(
         files: [`src/*/components/**/*.${code}`],
         ignores: tests,
         rules: {
-            'no-restricted-globals': [
+            'no-restricted-globals': ['error', ...networkAndStorage],
+            'no-restricted-properties': [
                 'error',
-                'fetch',
-                'XMLHttpRequest',
-                'WebSocket',
-                'EventSource',
-                'localStorage',
-                'sessionStorage',
-                'indexedDB',
+                ...['window', 'globalThis', 'self'].flatMap((object) =>
+                    networkAndStorage.map((property) => ({ object, property }))
+                ),
             ],
         },
     },

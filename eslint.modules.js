@@ -51,6 +51,9 @@ const allow = (from, to) => ({ from, allow: { to: { element: { type: to } } } })
 const element = (type) => ({ element: { type } });
 const testFile = { file: { categories: 'test' } };
 
+const code = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}';
+const testPattern = `src/**/*.{test,spec}.${code}`;
+
 const policies = [
     // Packages are free, except in model/, refused further down.
     { allow: { to: { module: { origin: ['external', 'core'] } } } },
@@ -75,12 +78,24 @@ const policies = [
             ...serverOf(domain),
         ])
     ),
+    allow({ ...element('app'), ...testFile }, serverOf('app')),
     { from: testFile, allow: { to: { module: { origin: ['external', 'core'] } } } },
+];
+
+const dependencies = (policies) => [
+    'error',
+    {
+        default: 'disallow',
+        checkAllOrigins: true,
+        checkUnknownLocals: true,
+        checkInternals: true,
+        policies,
+    },
 ];
 
 export const modules = [
     {
-        files: ['src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
+        files: [`src/**/*.${code}`],
         plugins: { boundaries },
         settings: {
             'boundaries/elements': [
@@ -94,16 +109,24 @@ export const modules = [
                 ),
             ],
             'boundaries/files': [
-                { pattern: 'src/app/**/route.ts', category: 'function' },
-                { pattern: 'src/**/*.{test,spec}.{ts,tsx}', category: 'test' },
+                { pattern: `src/app/**/route.${code}`, category: 'function' },
+                { pattern: testPattern, category: 'test' },
             ],
         },
         rules: {
-            'boundaries/dependencies': [
-                'error',
-                { default: 'disallow', checkAllOrigins: true, checkUnknownLocals: true, policies },
-            ],
+            'boundaries/dependencies': dependencies(policies),
             'boundaries/no-unknown-files': 'error',
+        },
+    },
+    {
+        files: [`src/**/*.${code}`],
+        ignores: [testPattern],
+        rules: {
+            'boundaries/dependencies': dependencies([
+                ...policies,
+                { disallow: { to: { file: { categories: 'test' } } } },
+                { disallow: { to: { file: { categories: 'function' } } } },
+            ]),
         },
     },
 ];
