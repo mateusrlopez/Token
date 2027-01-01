@@ -74,6 +74,8 @@ models:
 
 Chosen by the user on 2026-12-31. In `high` and `critical` slices, spec readers and code reviewers run on Claude with this model. Implementers, and everyone in the other slices, use the default model of their agent.
 
+**Agent of each role**, chosen by the user on 2027-01-01: implementers run on Codex, with its default model. Readers and reviewers run on Claude. The coordinator commits, pushes and opens the pull request for Codex implementers, after checking the diff.
+
 **Mutation:** besides the check of CI, the reviewer puts one realistic mistake in each rule of the game, of the day, of the answers and of the saved data that the slice changes, and confirms that a test fails. If none fails, the slice is blocked.
 
 **Corrections:**
