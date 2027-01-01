@@ -189,14 +189,18 @@ Every pull request runs all of these, and none enters with a failure:
 | Check | Covers |
 |---|---|
 | Format, types, ESLint, build | Code, modules and smells |
-| Unit | Every `model/`, the two functions of the server, the saved data |
+| Unit | Every `model/`, the function of the guess, the saved data |
 | Repeated code | jscpd, in code and styles. The texts and the lists of words stay out, and tests have a looser limit |
 | Mutation | Only the `model/` of `game/`, `daily/`, `stats/` and `words/`. Fails below 80%, and the pull request explains each change that no test noticed |
 | Browser, in Chromium, Firefox and WebKit | Whole games in both languages, keyboard, change of day, failures and saved data, at 320 px and at the width of a computer. The five sizes, the reduced motion, the larger text, the text spacing and the high contrast of the design are checked in each screen, in Chromium |
 | Accessibility | axe in every screen and state |
 | Weight | The limit of JavaScript |
 
-Tests cite the ID of the criterion. They use a fixed secret of their own and receive the time as a value, so that no test depends on the day it runs. In the browser tests, the server starts with its clock replaced from outside, by a file of the tests that reads the time each test chooses. The code that is published has no switch for it. The reviewer of the slice of the answers also confirms that no secret is in the repository (AC-FAIR-02). The reviewer compares the captures with the reference screens.
+Tests cite the ID of the criterion. They use a fixed secret of their own and receive the time as a value, so that no test depends on the day it runs. In the browser tests, the server starts with its clock replaced from outside, by `tests/day-clock.ts`, which reads the time each test chooses in the header `x-test-now`. The code that is published has no switch for it. The function of the day is tested there, because a reply kept by a cache appears only in the built server. The reviewer of the slice of the answers also confirms that no secret is in the repository (AC-FAIR-02). The reviewer compares the captures with the reference screens.
+
+Unit tests run in the time zone of Tokyo, and the built server of the tests in the one of São Paulo. In UTC, or only west of it, a mistake with local time can pass.
+
+`node tests/hosting/measure.ts <address>` measures the function of the day on Vercel, with 100 calls, 10 of them after pauses of 30 minutes.
 
 By hand, on the first version on Vercel. While these are not done, the address is used only for tests and the game does not count as published:
 
