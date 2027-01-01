@@ -124,13 +124,13 @@ The source is [favicon.svg](design/favicon.svg): one crooked piece in `present`,
 | `/pt`, `/en` | The game | The board. Header with the piece, the name, language, statistics and help |
 | Same | Finished game | The board, then the result |
 | Same | The day changed on a finished game | The result stays. The text of the new word and a button to play take the place of the countdown, side by side. The share button stays |
-| Same | The game did not open | Header, one sentence and a button to try again. It appears when our server replies but cannot prepare the game. Without any reply from it, what appears is the page of the browser or of the hosting |
+| Same | The game did not open | Header, one sentence and a button to try again. It appears when the page opens but the server does not tell the day, by an error or after 10 seconds. If the page itself does not arrive, what appears is the page of the browser or of the hosting |
 | Same, window | Help | Three pieces, one for each mark, with what each one means |
 | Same, window | Statistics of the language of the page | Games, wins and streak in rows, then the wins by number of attempts |
 
 - `/` goes to the last language used and, without one, to the language of the browser. Opening `/pt` or `/en` makes it the last one used.
-- The page arrives from the server with the board already filled. There is no state of loading.
-- A saved game that the server does not accept counts as no game, without a message.
+- The page opens with the board empty and the keys not working yet. When the server tells the day, the saved game of that day enters at once, without a reveal, and the keys work. Nothing else shows that it is loading.
+- A saved game that cannot be read counts as no game, without a message. If the browser does not let the page save, the message about it appears when the page opens, and leaves like any other.
 - When the countdown reaches zero, the button to play appears after the server confirms the new day. Without a reply it stays at zero and the page asks again every 30 seconds. The button opens the page again, as in any visit. The same happens under an open window, which stays open. In a game not finished, nothing changes until the next guess.
 - The help never opens by itself.
 - The help says the time of the new word in UTC and in the time of the player's device. The time of the device is only for this text.
@@ -147,6 +147,7 @@ Short sentences, in the second person. An error says what happened and what to d
 | Not in the list | Essa palavra não está na lista. | That word is not in the list. |
 | Server without reply | Sem resposta do servidor. Envie de novo. | The server did not respond. Send again. |
 | The day changed | Chegou uma nova palavra. | There is a new word. |
+| The browser does not save | Este navegador não salva a partida. | This browser does not save the game. |
 | Button after the day changed | Jogar | Play |
 | Won | Você acertou em 4 tentativas. A palavra era PLUMA. | You got it in 4 attempts. The word was PLANT. |
 | Won in one | Você acertou de primeira. A palavra era PLUMA. | You got it on the first attempt. The word was PLANT. |
