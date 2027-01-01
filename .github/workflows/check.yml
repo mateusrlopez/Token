@@ -1,0 +1,68 @@
+name: Quality checks
+
+on:
+    pull_request:
+    push:
+        branches: [master]
+
+permissions:
+    contents: read
+
+jobs:
+    static-and-unit:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26.x
+                  cache: npm
+            - run: npm ci
+            - run: npm run check:format
+            - run: npm run check:types
+            - run: npm run check:code
+            - run: npm run check:copies
+            - run: npm run check:unit
+            - run: npm run check:mutation
+
+    browser:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                browser: [chromium, firefox, webkit]
+        env:
+            BROWSER: ${{ matrix.browser }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26.x
+                  cache: npm
+            - run: npm ci
+            - run: npx playwright install --with-deps "$BROWSER"
+            - run: npm run check:page
+            - if: matrix.browser == 'chromium'
+              run: npm run check:size
+
+    check:
+        if: ${{ always() }}
+        needs: [static-and-unit, browser]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 3
+        steps:
+            - uses: actions/checkout@v7
+            - name: Verify every job was required and passed
+              env:
+                  JOB_RESULTS: ${{ toJSON(needs) }}
+              run: |
+                  expected=$(yq -o=json '.jobs | keys | map(select(. != "check"))' .github/workflows/check.yml)
+                  jq -en --argjson expected "$expected" --argjson results "$JOB_RESULTS" '
+                    ($expected - ($results | keys)) as $missing |
+                    ($results | map_values(select(.result != "success"))) as $failed |
+                    if ($missing | length) > 0 then error("Missing dependencies: " + ($missing | join(", ")))
+                    elif ($failed | length) > 0 then error("Unsuccessful dependencies: " + ($failed | tojson))
+                    else true end
+                  '

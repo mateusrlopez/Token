@@ -1,0 +1,7 @@
+{
+    "format": ["typescript", "tsx", "javascript", "jsx", "css"],
+    "crossFormats": ["typescript,tsx,javascript,jsx"],
+    "minLines": 1,
+    "failOnEmpty": true,
+    "exitCode": 1
+}
