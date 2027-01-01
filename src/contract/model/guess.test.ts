@@ -19,7 +19,7 @@ test.each([
     { ...marked, marks: [...correct, 'correct'] },
     { ...marked, marks: ['other', ...correct.slice(1)] },
     { ...marked, marks: Array(5) },
-    ...['abcd', 'abcdef'].map((word) => ({ ...marked, word })),
+    ...['abcd', 'abcdef', 'ab12ç'].map((word) => ({ ...marked, word })),
     ...['abcd', 'abcdef', 'ab12ç'].map((answer) => ({ ...marked, answer })),
     { ...marked, word: 'Metro' },
     null,
