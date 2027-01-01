@@ -14,7 +14,7 @@ The lists of the earlier version are reused as data, with their licenses, after 
 |---|---|---|
 | Source | [fserb/pt-br](https://github.com/fserb/pt-br), commit `93ba2a6`, MIT | [SCOWL](http://wordlist.aspell.net/) 2020.12.07, up to size 70, permissive with notice |
 | Accepted, without counting accents | 8,896 | 6,506 |
-| Answers | 1,033 | 990 |
+| Answers | 1,028 | 989 |
 
 ## Alternatives
 
