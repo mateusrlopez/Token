@@ -54,3 +54,14 @@ test('AC-DAY-03 POST is not allowed', async ({ request }) => {
     const response = await request.post('/api/day');
     expect(response.status()).toBe(405);
 });
+
+test('AC-DAY-03 the countdown is calculated for every call on the same day', async ({
+    request,
+}) => {
+    const first = await request.get('/api/day', { headers: { 'x-test-now': before } });
+    const second = await request.get('/api/day', {
+        headers: { 'x-test-now': '2026-12-31T23:59:59.998Z' },
+    });
+    expect(await first.json()).toEqual(lastDay);
+    expect(await second.json()).toEqual({ ...lastDay, msToNextDay: 2 });
+});
