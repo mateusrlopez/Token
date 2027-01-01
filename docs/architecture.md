@@ -32,7 +32,7 @@ The code is divided by domain, in `src/`. Inside a domain, files are grouped by 
 | `components/` | What is drawn, with its styles | Call the network or the storage | Yes |
 | `hooks/` | State of the page, and the contact with the browser | Hold a rule | Only those of `storage/` and `shared/` |
 | `data/` | The list of accepted words. Only in `words/` | Hold code, or tell which words are answers | Yes |
-| `server/` | What runs only on the server, with the answers and the editions | Reach the browser: it is marked as server code. ESLint rejects imports outside the permitted callers, and the build rejects imports from client code | Only the functions of `app/` |
+| `server/` | What runs only on the server, with the answers and their order | Reach the browser: it is marked as server code. ESLint rejects imports outside the permitted callers, and the build rejects imports from client code | Only the functions of `app/` |
 
 | Domain | Responsible for | May use |
 |---|---|---|
@@ -102,15 +102,12 @@ A reply that arrives after the 10 seconds, or for a day or language that is no l
 
 The repository is public, so it has the lists and the rule, but not the order.
 
-- Each language has its own order and its own **editions**. An edition is its first day, the name of its secret and its list of answers. The current one is the last that has already started.
-- Each answer gets a code: HMAC-SHA-256, with the secret as key, of the language, a line break and the word without accents. The secret has at least 32 random bytes.
-- The first edition is the list sorted by this code. The position is the number of days since its first day. After the last answer, the same order starts again.
-- A change of list or of secret is always a new edition, which starts on a later day. Its order puts first the answers used fewer times by the earlier editions. Among the ones used the same number of times, those of the last 365 days go after the others. What is still equal is sorted by the code. So no answer repeats before all were used, nor comes back soon.
-- To calculate it, **all** the earlier editions stay in the project, with their lists, and all their secrets stay in the server.
-- Every answer of every edition not finished yet is in the accepted list, and CI checks it. Without this, the page would refuse the word of the day.
-- CI refuses a change in an edition that is already in `master`, unless its first day is still 7 days or more away, and a new edition that starts in less than 7 days. This begins to count when the game is published. A pull request with an edition is merged on the day its checks ran, so it never reaches the server after its first day. The user merges it.
-- After a leak, the 7 days can be reduced to the next day, with the authorization of the user for that pull request.
-- The build on Vercel fails if a secret of any edition is missing.
+- Each language has its own list of answers and its own order. One secret serves both.
+- Each answer gets a code: HMAC-SHA-256, with the secret as key, of the language, a line break and the word without accents. The secret is 32 random bytes, written as 64 hexadecimal digits.
+- The order is the list sorted by this code. The position is the number of the day, counted from 1970-01-01 in UTC, and after the last answer the same order starts again. So no answer repeats before all were used.
+- A change of the list or of the secret gives another order at once: the answer of the current day can change, and a recent one can come back. Accepted by the user on 2027-01-01, in place of keeping each earlier list and secret.
+- Every answer is in the accepted list, and CI checks it. Without this, the page would refuse the word of the day.
+- The build on Vercel fails if the secret is missing or is not in this form.
 
 Words are compared without accents and cedilla. Each group of spellings has one common spelling in the accepted list. An answer can have another one, which goes to the page only at the end, in the sentence of the result. The board keeps the common one.
 
@@ -160,12 +157,12 @@ One entry of local storage for each language, with the game and the statistics, 
 | The saved game is damaged | An empty game | Keeps the statistics, if they are good | At once |
 | A new version is published during a game | Nothing, in almost every case | The page goes on with its own files. Changing the language may open the page again, and then what was only in memory is lost | At the next opening |
 | A free limit ends | The page of Vercel | The hourly test fails and the user gets an email | By hand, in most cases after 30 days |
-| A secret is missing in the server | The game did not open, because the function of the day checks it too | Records the error, without the value | New deployment |
+| The secret is missing in the server | The game did not open, because the function of the day checks it too | Records the error, without the value | New deployment |
 
 ## Security and data
 
-- The secrets are in the variables of Vercel. The user keeps a copy in a password manager. They are never in the repository, in logs or in messages. The preview of a pull request uses another secret.
-- If a secret leaks, a new edition starts on the next day, by the exception above. The answer of the current day stays exposed until then.
+- The secret is in the variables of Vercel, as `ANSWERS_SECRET`. The user keeps a copy in a password manager. It is never in the repository, in logs or in messages. The preview of a pull request uses another secret.
+- If the secret leaks, the user changes it in Vercel and publishes again, and the order changes at once.
 - Logs have only errors of the server, without the guess, the answer or the address of the player. Vercel keeps them for 1 hour, and its own records of access are out of our control.
 - Everything that comes from outside is checked: the body of a guess by the server, the replies and the saved data by the page. Nothing that a player types is inserted as HTML.
 - Security headers allow only content from the site itself. Other sites cannot show the game in a frame. Inline scripts of Next.js stay allowed, because blocking them would require pages made at each visit.
@@ -200,4 +197,4 @@ By hand, on the first version on Vercel. While these are not done, the address i
 
 - **Publishing:** the first one, and turning on the automatic one, each need the authorization of the user.
 - **Hourly test:** GitHub Actions opens the page, asks for the day and sends one guess, as a first attempt. It checks only that the replies have the right format, and prints and keeps nothing of them, because its records are public. If it fails, GitHub sends an email to the user. GitHub turns it off after 60 days without activity in the repository.
-- **Going back:** Vercel returns to the previous deployment only. For an older one, the change is reverted in the code and published again. A deployment keeps the variables of when it was built, so going back to before an edition needs care: check that the answer of the day is the same. After going back, Vercel stops publishing new versions by itself until one is promoted by hand.
+- **Going back:** Vercel returns to the previous deployment only. For an older one, the change is reverted in the code and published again. A deployment keeps the variables of when it was built, so going back to before a change of the list or of the secret needs care: check that the answer of the day is the same. After going back, Vercel stops publishing new versions by itself until one is promoted by hand.

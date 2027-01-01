@@ -16,7 +16,7 @@ Risks to answer first:
 | 02 | Day on the server | `GET /api/day` answers on Vercel. It runs in São Paulo | AC-DAY-03 (partial) | 01 | `app/`, `daily/`, `contract/`, `shared/` | `vercel.json`, `vitest.config.ts`, `playwright.config.ts`, `tests/` | done ([spec](archive/specs/02-day-on-the-server.md), [PR 30](https://github.com/mateusrlopez/Token/pull/30)) |
 | 03 | Words | The two lists of each language are organized again and checked against the requirements, and a word is found without accents. The notices of the licenses go with the game | AC-LANG-05 (partial), AC-LANG-06 (partial) | 02 | `words/`, `daily/` | `public/licenses/`, `tests/page/` | done ([spec](archive/specs/03-words.md), [PR 32](https://github.com/mateusrlopez/Token/pull/32)) |
 | 04 | Rules | A whole game can be played by calling functions: marks, repeated letters, end, best mark of each key | AC-GAME-02 (partial), AC-GAME-03, AC-GAME-06 (partial), AC-GAME-07 (partial), AC-KEY-03 (partial) | 01 | `game/` | - | done ([spec](archive/specs/04-rules.md), [PR 31](https://github.com/mateusrlopez/Token/pull/31)) |
-| 05 | Answers | `POST /api/guess` marks a guess of the secret word of the day. CI protects the editions | AC-DAY-01, AC-DAY-02, AC-DAY-03 (partial), AC-DAY-06, AC-FAIR-01 (partial), AC-FAIR-02 | 03, 04 | `daily/`, `contract/`, `app/` | - | todo |
+| 05 | Answers | `POST /api/guess` marks a guess of the secret word of the day | AC-DAY-01, AC-DAY-02, AC-DAY-03 (partial), AC-DAY-06, AC-FAIR-01 (partial), AC-FAIR-02 | 03, 04 | `daily/`, `contract/`, `app/` | `next.config.ts`, `.env.development`, `.gitignore`, `tests/` | done ([spec](archive/specs/05-answers.md), [PR 33](https://github.com/mateusrlopez/Token/pull/33)) |
 
 ## Phase 2: a game that can be played
 

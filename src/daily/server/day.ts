@@ -1,8 +1,9 @@
 import 'server-only';
-import type { DayReply } from '@/contract/model/day';
 import { utcDay } from '@/shared/model/utc-day';
+import { answersKey, reply } from './reply';
 
-export function dayResponse(now: number): Response {
-    const reply: DayReply = utcDay(now);
-    return Response.json(reply, { headers: { 'Cache-Control': 'no-store' } });
+export function dayResponse(now: number, secret: string | undefined): Response {
+    if (!answersKey(secret)) return reply({}, 500);
+
+    return reply(utcDay(now));
 }

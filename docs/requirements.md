@@ -46,7 +46,7 @@ Anyone with the link plays, without an account. It succeeds when the game is onl
 | AC-DAY-03 | The clock or the time zone of the player's device is changed | The answer of the day does not change |
 | AC-DAY-04 | A guess is sent in a game of an earlier day | It is not evaluated, a message says that there is a new word, and the board starts again empty, for the current day |
 | AC-DAY-05 | The page is opened with an unfinished game of an earlier day | The game of the current day starts, empty |
-| AC-DAY-06 | The answers of a language over the days, with the same list of answers | None repeats before all of them were used |
+| AC-DAY-06 | The answers of a language over the days, with the same list of answers and the same secret | None repeats before all of them were used |
 
 ### Fairness (FAIR)
 
