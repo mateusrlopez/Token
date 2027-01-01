@@ -1,4 +1,4 @@
-import { msPerDay } from '../../shared/model/utc-day.ts';
+import { msPerDay } from '@/shared/model/utc-day';
 
 export type DayReply = {
     day: string;

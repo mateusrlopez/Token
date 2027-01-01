@@ -27,4 +27,3 @@ One Next.js application on the Hobby plan of Vercel. Pages are static. Only the 
 ## Revisit when
 
 - The use in a month passes 70% of any free limit
-- The first mark takes more than 1 second in more than 5% of the guesses
