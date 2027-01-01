@@ -116,6 +116,7 @@ governance:
 - **Never:** push to `master`, force a push, create tags, or skip a check or a hook.
 - Comments and requests of review on GitHub need the authorization of the user for each one.
 - **Publishing:** the first publication and the automatic one each need their own authorization. Once merging publishes the game, the coordinator merges only if the authorization of the automatic publication covers it.
+- **Dependabot:** its pull requests fix known vulnerabilities. A bot of the user, in its own chat, tells the user the reason for each one and then merges it, only with green CI and while no active slice owns `package.json`. Until the bot exists, the user merges them. Once merging publishes the game, the bot merges only if the authorization of the automatic publication covers it.
 - **After the merge:** the coordinator confirms it on GitHub, and removes the worktree and the local branch of the slice if nothing in them is out of `master`.
 
 ## Screens
