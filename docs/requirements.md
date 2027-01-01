@@ -107,7 +107,7 @@ Each language has its own.
 |---|---|---|
 | Cost | Zero | Always |
 | Content of the page visible | Up to 2.5 s | First visit, on a phone with a 4G connection |
-| Marks of a guess shown after sending it | Up to 1 s in 95% of the guesses | Normal use, including the first call after a time without visits |
+| First mark of a guess shown after sending it | Up to 1 s in 95% of the guesses | Normal use, including the first call after a time without visits |
 | Accessibility | WCAG 2.2, level AA | Every screen. The whole game works by keyboard and with a screen reader, and no mark depends only on color |
 | Width of the screen | From 320 px | Every screen |
 | Browsers | Current versions of Chrome, Firefox, Safari and Edge | Computer and phone |
