@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 
 const before = '2026-12-31T23:59:59.999Z';
@@ -37,6 +38,16 @@ test('AC-DAY-03 concurrent requests have separate clocks', async ({ request }) =
     ]);
     expect(await first.json()).toEqual(lastDay);
     expect(await second.json()).toEqual(newDay);
+});
+
+test('AC-DAY-03 the test clock isolates overlapping HTTP handlers', () => {
+    expect(() => {
+        execFileSync(
+            process.execPath,
+            ['--import', './tests/day-clock.ts', './tests/day-clock-probe.ts'],
+            { env: { ...process.env, TZ: 'Asia/Tokyo' } }
+        );
+    }).not.toThrow();
 });
 
 test('AC-DAY-03 POST is not allowed', async ({ request }) => {

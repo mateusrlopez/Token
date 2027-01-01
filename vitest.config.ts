@@ -3,6 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+process.env.TZ = 'Asia/Tokyo';
+
 export default defineConfig({
     resolve: {
         alias: {
@@ -17,6 +19,5 @@ export default defineConfig({
     test: {
         include: ['src/**/*.{test,spec}.{ts,tsx}'],
         allowOnly: false,
-        env: { TZ: 'America/Sao_Paulo' },
     },
 });

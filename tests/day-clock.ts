@@ -7,7 +7,13 @@ if (new Date('2026-12-31T00:00:00Z').getTimezoneOffset() === 0) {
 
 const clock = new AsyncLocalStorage<number>();
 const realNow = Date.now;
-Date.now = () => clock.getStore() ?? realNow();
+const now = () => clock.getStore() ?? realNow();
+Date.now = now;
+globalThis.Date = new Proxy(Date, {
+    construct(target, args, newTarget) {
+        return Reflect.construct(target, args.length === 0 ? [now()] : args, newTarget);
+    },
+});
 
 const emit = Server.prototype.emit;
 Server.prototype.emit = function (event: string | symbol, ...args: unknown[]) {

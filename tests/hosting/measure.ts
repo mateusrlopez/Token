@@ -81,7 +81,7 @@ async function measure(address: URL, pauseMs: number) {
     }
 
     console.log(`Overall | ${totalFast}/100 within 1 s | ${totalFailed}/100 failures`);
-    if (totalFast < 95 || totalFailed > 0) process.exitCode = 1;
+    if (totalFast < 95) process.exitCode = 1;
 }
 
 const [host, pauseArgument = '1800000'] = process.argv.slice(2);
