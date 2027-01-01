@@ -1,48 +1,28 @@
 import { defineConfig, devices } from '@playwright/test';
+import { gameServer, port } from './tests/server';
+import { webkitConnection, webkitServer } from './tests/webkit';
 
-const url = 'http://localhost:4319/any/path/';
+const browsers = [
+    { name: 'chromium', use: devices['Desktop Chrome'] },
+    { name: 'firefox', use: devices['Desktop Firefox'] },
+    { name: 'webkit', use: devices['Desktop Safari'] },
+];
 
-// Playwright does not support WebKit on every system, so outside CI it runs only when asked for.
-const withWebKit = Boolean(process.env.CI) || Boolean(process.env.WEBKIT);
+// Each job of CI runs one browser.
+const chosen = browsers.filter(({ name }) => !process.env.BROWSER || name === process.env.BROWSER);
+if (chosen.length === 0) throw new Error(`Unknown BROWSER: ${process.env.BROWSER}`);
 
-// Every file in tests/ runs in every browser, except the size of the first load, which runs once.
-const size = 'size.spec.ts';
+const docker = chosen.some(({ name }) => name === 'webkit') ? webkitServer() : undefined;
 
 export default defineConfig({
-    testDir: 'tests',
+    testDir: 'tests/page',
+    forbidOnly: true,
+    reporter: [['list'], ['./tests/no-skipped.ts']],
     fullyParallel: true,
-    forbidOnly: Boolean(process.env.CI),
-    reporter: 'list',
-    // The tests about motion ask for it: tests/motion.spec.ts, and groups of tests/saving.spec.ts,
-    // tests/daily.spec.ts, tests/languages.spec.ts, tests/statistics.spec.ts, tests/giving-up.spec.ts,
-    // tests/help.spec.ts and tests/sharing.spec.ts.
-    // The game opens in the language of the browser. tests/languages.spec.ts has the others.
-    use: { baseURL: url, reducedMotion: 'reduce', locale: 'pt-BR' },
-    projects: [
-        {
-            name: 'browser-chromium',
-            testIgnore: size,
-            // To copy without being the window in front. The others refuse to start with it.
-            use: { ...devices['Desktop Chrome'], permissions: ['clipboard-write'] },
-        },
-        { name: 'browser-firefox', testIgnore: size, use: devices['Desktop Firefox'] },
-        ...(withWebKit
-            ? [{ name: 'browser-webkit', testIgnore: size, use: devices['Desktop Safari'] }]
-            : []),
-        { name: 'size', testMatch: size, use: devices['Desktop Chrome'] },
-    ],
-    webServer: [
-        {
-            // Builds first, so that a check that runs alone never tests an old build.
-            command: 'npm run build && npx vite preview --base /any/path/ --port 4319 --strictPort',
-            url,
-            reuseExistingServer: false,
-        },
-        {
-            // The states page is only for development, so no build has it.
-            command: 'npx vite --port 4320 --strictPort',
-            url: 'http://localhost:4320/states.html',
-            reuseExistingServer: false,
-        },
-    ],
+    use: { baseURL: `http://localhost:${port}` },
+    projects: chosen.map(({ name, use }) => ({
+        name,
+        use: { ...use, ...(name === 'webkit' ? webkitConnection() : {}) },
+    })),
+    webServer: docker ? [gameServer, docker] : [gameServer],
 });

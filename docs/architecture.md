@@ -32,7 +32,7 @@ The code is divided by domain, in `src/`. Inside a domain, files are grouped by 
 | `components/` | What is drawn, with its styles | Call the network or the storage | Yes |
 | `hooks/` | State of the page, and the contact with the browser | Hold a rule | Only those of `storage/` and `shared/` |
 | `data/` | The list of accepted words. Only in `words/` | Hold code, or tell which words are answers | Yes |
-| `server/` | What runs only on the server, with the answers and the editions | Reach the browser: it is marked as server code, and the build fails if a page includes it | Only the functions of `app/` |
+| `server/` | What runs only on the server, with the answers and the editions | Reach the browser: it is marked as server code. ESLint rejects imports outside the permitted callers, and the build rejects imports from client code | Only the functions of `app/` |
 
 | Domain | Responsible for | May use |
 |---|---|---|
@@ -179,7 +179,7 @@ Without the list of words in the page, each player makes up to 29 calls, and the
 - If a secret leaks, a new edition starts on the next day, by the exception above. The answer of the current day stays exposed until then.
 - Logs have only errors of the server, without the guess, the answer or the address of the player. Vercel keeps them for 1 hour, and its own records of access are out of our control.
 - Everything that comes from outside is checked: the body of a guess by the server, the replies and the saved data by the page. Nothing that a player types is inserted as HTML.
-- Security headers allow only content from the site itself. Inline scripts of Next.js stay allowed, because blocking them would require pages made at each visit.
+- Security headers allow only content from the site itself. Other sites cannot show the game in a frame. Inline scripts of Next.js stay allowed, because blocking them would require pages made at each visit.
 - Whoever calls the server without the page can get the answer. It is an accepted limitation. Also, the reply to a last guess that arrives too late brings the answer to the browser, although the page ignores it.
 
 ## Tests

@@ -1,0 +1,12 @@
+{
+    "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+    "testRunner": "vitest",
+    "plugins": ["@stryker-mutator/vitest-runner"],
+    "mutate": [
+        "src/{game,daily,stats,words}/model/**/*.{ts,tsx}",
+        "!src/**/*.{test,spec}.{ts,tsx}"
+    ],
+    "vitest": { "related": false },
+    "thresholds": { "high": 80, "low": 80, "break": 80 },
+    "reporters": ["clear-text", "progress"]
+}

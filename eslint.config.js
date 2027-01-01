@@ -1,148 +1,149 @@
-import js from '@eslint/js';
-import vitest from '@vitest/eslint-plugin';
-import playwright from 'eslint-plugin-playwright';
-import reactHooks from 'eslint-plugin-react-hooks';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTypescript from 'eslint-config-next/typescript';
 import { defineConfig, globalIgnores } from 'eslint/config';
-import notNeedAnEffect from 'eslint-plugin-react-you-might-not-need-an-effect';
-import { configs as sonarjs } from 'eslint-plugin-sonarjs';
-import globals from 'globals';
+import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
+import { modules } from './eslint.modules.js';
 
-const TESTS = '**/*.test.{ts,tsx}';
-/** Every name that Vitest runs. Only the one above is exempt from the limits. */
-const UNIT_TESTS = '**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}';
+const code = '{js,jsx,mjs,cjs,ts,tsx,mts,cts}';
+const tests = [`**/*.{test,spec}.${code}`, `tests/**/*.${code}`];
 
-/**
- * What a comment has to say for another tool to stop reporting: the marks of jscpd, whatever is
- * written around them, and the tags of an export for knip.
- */
-const SILENCERS = [':ignore-', '@public', '@beta', '@alias'];
+// An import that is not a plain text cannot be followed to its module.
+const computedImport = {
+    selector: 'ImportExpression[source.type!="Literal"]',
+    message: 'Import a literal path, so that the boundaries can be checked.',
+};
 
-/**
- * The rules of a `recommended` set. Some come as warnings, and here every rule is an error, with
- * the options that the set gives it.
- *
- * @param {Partial<Record<string, unknown>>} [rules]
- * @returns {import('eslint').Linter.RulesRecord}
- */
-const asErrors = (rules = {}) =>
-    Object.fromEntries(
-        Object.entries(rules).map(([name, entry]) => {
-            const [level, ...options] = [entry].flat();
-            return [name, level === 'off' || level === 0 ? 'off' : ['error', ...options]];
-        })
-    );
+const testModifiers = '/^(only|skip|skipIf|runIf|todo|fixme|fail|fails)$/';
+const focusedOrSkipped = [
+    `CallExpression > MemberExpression.callee[property.name=${testModifiers}], CallExpression > MemberExpression.callee[property.value=${testModifiers}]`,
+    'MemberExpression[property.name=/^(only|skip|skipIf|runIf|todo|fixme)$/]',
+    `CallExpression[callee.name=/^(it|test|describe|suite)$/] > ObjectExpression > Property[key.name=${testModifiers}]`,
+    `Property[key.name=${testModifiers}][value.value=true], Property[key.value=${testModifiers}][value.value=true]`,
+].map((selector) => ({ selector, message: 'Do not focus, skip or expect a test to fail.' }));
 
-// What is refused, and why: docs/architecture.md, Tools. Only the user may loosen or turn off a rule,
-// or make an exception.
+const networkAndStorage = [
+    'fetch',
+    'XMLHttpRequest',
+    'WebSocket',
+    'EventSource',
+    'localStorage',
+    'sessionStorage',
+    'indexedDB',
+];
+
+// What `model/` receives as a value instead of reading.
+const outsideValues = [
+    'window',
+    'self',
+    'globalThis',
+    'document',
+    'navigator',
+    'location',
+    'history',
+    'localStorage',
+    'sessionStorage',
+    'indexedDB',
+    'fetch',
+    'XMLHttpRequest',
+    'WebSocket',
+    'EventSource',
+    'process',
+    'performance',
+    'crypto',
+    'setTimeout',
+    'setInterval',
+    'requestAnimationFrame',
+];
+
 export default defineConfig(
-    globalIgnores(['dist', 'test-results', 'playwright-report', '.agents']),
-    js.configs.recommended,
-    tseslint.configs.strictTypeChecked,
-    tseslint.configs.stylisticTypeChecked,
+    globalIgnores(['.next/', 'next-env.d.ts', '.stryker-tmp/', 'reports/', 'test-results/']),
+    nextVitals,
+    nextTypescript,
+    tseslint.configs.recommended,
+    sonarjs.configs.recommended,
     {
-        languageOptions: {
-            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-        },
-        // No comment turns a rule off, in the tests either.
         linterOptions: { noInlineConfig: true },
+        // The detection of the version by eslint-plugin-react does not work with ESLint 10.
+        settings: { react: { version: '19.3' } },
         rules: {
-            eqeqeq: 'error',
-            'no-param-reassign': 'error',
-            '@typescript-eslint/no-shadow': 'error',
-            '@typescript-eslint/switch-exhaustiveness-check': 'error',
-            '@typescript-eslint/consistent-type-imports': 'error',
-            'no-warning-comments': ['error', { terms: SILENCERS, location: 'anywhere' }],
-        },
-    },
-    {
-        files: ['src/**'],
-        extends: [reactHooks.configs.flat.recommended],
-        languageOptions: { globals: globals.browser },
-    },
-    {
-        files: ['eslint/**', 'tests/**', 'tools/**', '*.config.{js,ts}'],
-        languageOptions: { globals: globals.node },
-    },
-    {
-        // ESLint reads `.jsx` only when a pattern has the extension.
-        files: ['{src,tools,eslint}/**', '{src,tools,eslint}/**/*.jsx'],
-        ignores: [TESTS],
-        extends: [sonarjs.recommended],
-        rules: {
-            complexity: ['error', 15],
-            'sonarjs/cognitive-complexity': ['error', 15],
-            'max-lines-per-function': [
+            '@typescript-eslint/ban-ts-comment': [
                 'error',
-                { max: 120, skipBlankLines: true, skipComments: true, IIFEs: true },
+                { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true },
             ],
-            'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
-            'max-depth': ['error', 3],
-            'max-params': ['error', 4],
-            '@typescript-eslint/no-unsafe-type-assertion': 'error',
         },
     },
+    ...modules,
     {
-        files: ['src/**', 'src/**/*.jsx'],
-        ignores: [TESTS],
-        // `strict` has the rules of its `recommended`, as errors.
-        extends: [notNeedAnEffect.configs.strict],
-        rules: {
-            'no-console': 'error',
-            // The rules of hooks already refuse to change the props.
-            'sonarjs/prefer-read-only-props': 'off',
-            // Wrong about the press on the veil, in Dialog.tsx: it compares a target with an element.
-            'sonarjs/different-types-comparison': 'off',
-        },
+        files: [`src/**/*.${code}`],
+        rules: { 'no-restricted-syntax': ['error', computedImport] },
     },
     {
-        files: ['tools/**', 'tools/**/*.jsx'],
-        ignores: [TESTS],
+        files: [`src/*/server/**/*.${code}`],
+        ignores: tests,
         rules: {
-            // The author runs them by hand, with the Git, the Docker and the PATH of the machine.
-            'sonarjs/no-os-command-from-path': 'off',
-            // The lists are in the order of the codes of the letters, the same on every machine.
-            'sonarjs/no-alphabetical-sort': 'off',
-        },
-    },
-    {
-        files: [UNIT_TESTS],
-        ignores: ['tests/**'],
-        extends: [vitest.configs.recommended],
-        rules: {
-            ...asErrors(vitest.configs.recommended.rules),
-            // `expect` may say what it is about.
-            'vitest/valid-expect': ['error', { maxArgs: 2 }],
-        },
-    },
-    {
-        files: ['tests/**', 'tests/**/*.jsx'],
-        extends: [playwright.configs['flat/recommended']],
-        rules: {
-            ...asErrors(playwright.configs['flat/recommended'].rules),
-            // The helpers that expect something have a name that says so.
-            'playwright/expect-expect': ['error', { assertFunctionPatterns: ['^expect'] }],
-            // For `test.skip(condition, reason)`: some browsers cannot do what a test needs.
-            'playwright/no-skipped-test': [
-                'error',
-                { allowConditional: true, disallowFixme: true },
-            ],
-            // Some tests let time pass, to see that nothing happens.
-            'playwright/no-wait-for-timeout': 'off',
-            // They differ by browser and by size.
-            'playwright/no-conditional-in-test': 'off',
-            // The network of the game does become quiet, because it only downloads its own files, and
-            // the test of the size needs all of them.
-            'playwright/no-networkidle': 'off',
-            // `no-conditional-expect` does not see the helpers that expect something.
             'no-restricted-syntax': [
                 'error',
+                computedImport,
                 {
-                    selector:
-                        'CallExpression[callee.name="test"] :matches(IfStatement, ConditionalExpression, LogicalExpression, SwitchStatement) CallExpression[callee.name=/^expect./]',
-                    message: 'Avoid calling a helper that expects something conditionally',
+                    selector: 'Program:not(:has(> ImportDeclaration[source.value="server-only"]))',
+                    message: "A file of server/ has `import 'server-only'`.",
                 },
             ],
         },
+    },
+    {
+        files: [`src/*/data/**/*.${code}`],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                { selector: 'Program', message: 'data/ has no code.' },
+            ],
+        },
+    },
+    {
+        files: [`src/*/model/**/*.${code}`],
+        ignores: tests,
+        rules: {
+            'no-restricted-globals': ['error', ...outsideValues],
+            'no-restricted-properties': [
+                'error',
+                { object: 'Temporal', property: 'Now', message: 'Receive the time as a value.' },
+                { object: 'Date', property: 'now', message: 'Receive the time as a value.' },
+                { object: 'Math', property: 'random', message: 'Receive the chance as a value.' },
+            ],
+            'no-restricted-syntax': [
+                'error',
+                computedImport,
+                {
+                    selector:
+                        'NewExpression[callee.name="Date"][arguments.length=0], CallExpression[callee.name="Date"]',
+                    message: 'Receive the time as a value.',
+                },
+                {
+                    selector:
+                        'CallExpression[arguments.length=0][callee.property.name=/^format(ToParts)?$/] > MemberExpression > NewExpression[callee.object.name="Intl"][callee.property.name="DateTimeFormat"]',
+                    message: 'Receive the time as a value.',
+                },
+                { selector: 'JSXElement, JSXFragment', message: 'model/ does not use React.' },
+            ],
+        },
+    },
+    {
+        files: [`src/*/components/**/*.${code}`],
+        ignores: tests,
+        rules: {
+            'no-restricted-globals': ['error', ...networkAndStorage],
+            'no-restricted-properties': [
+                'error',
+                ...['window', 'globalThis', 'self'].flatMap((object) =>
+                    networkAndStorage.map((property) => ({ object, property }))
+                ),
+            ],
+        },
+    },
+    {
+        files: tests,
+        rules: { 'no-restricted-syntax': ['error', computedImport, ...focusedOrSkipped] },
     }
 );

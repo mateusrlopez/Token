@@ -1,7 +1,12 @@
-node_modules
-dist
-test-results
-playwright-report
+node_modules/
+.next/
+next-env.d.ts
+tsconfig.tsbuildinfo
+.stryker-tmp/
+reports/
+test-results/
+playwright-report/
+.conductor/
 *.log
 .DS_Store
 .agents/

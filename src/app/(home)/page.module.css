@@ -1,0 +1,6 @@
+/* The size of a control in docs/design.md. Slice 10 gives the page its look. */
+.languages a {
+    display: inline-block;
+    min-width: 44px;
+    min-height: 44px;
+}
