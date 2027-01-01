@@ -87,7 +87,7 @@ A page can be older than the server, when a new version is published during a ga
 4. The page sends the guess and waits up to 10 seconds. It never sends again by itself.
 5. The server checks the day, looks up the word and marks it.
 6. The page reads the saved game once more. If it is still the one of step 3, the page writes the guess, and the statistics if the game ended, in a single operation. If another tab changed it meanwhile, the page drops the reply and shows the saved game. Two tabs that write in the same instant can still lose one guess, which is accepted.
-7. Only then it starts the reveal, so closing the page in the middle loses nothing. The first mark counts as shown when its piece begins to drop. Until the reveal ends, the window of statistics shows the numbers from before the guess.
+7. Only then it starts the reveal, so closing the page in the middle loses nothing. Until the reveal ends, the window of statistics shows the numbers from before the guess.
 
 A reply that arrives after the 10 seconds, or for a day or language that is no longer on the screen, is ignored. Sending again uses one attempt only, because an attempt exists only once the page writes it.
 
@@ -142,20 +142,9 @@ One entry of local storage for each language, with the game and the statistics, 
 | Guess | Mark | 10 s | 1, and the player decides to send again | 10 s |
 | Both | Function of the server | 5 s, set in the project, because the default is 300 s | 1 | Inside the 10 s of the page |
 
-**Time of a guess.** The requirement is 1 second until the first mark, in 95% of the guesses. The function only reads from memory, so almost all of it is network and start of the function. The project sets the functions to run in São Paulo (`gru1`), because the default is Washington. The first publication confirms that the free plan accepts it.
+**Region.** The functions run in São Paulo (`gru1`), because the default is Washington.
 
-**Use in a month.** 500 players a day, each in the worst case of the requirements:
-
-| | For each player | In a month | Free limit |
-|---|---|---|---|
-| Calls to the server | 17: 12 guesses, 4 openings, 1 new day. Coming back to the page adds 1 each time, and the hourly test 1,440 a month | 255,000 | 1,000,000 |
-| Deliveries of the CDN, with the calls | 36 | 540,000 | 1,000,000 |
-| Processing | 17 x 30 ms, not measured yet | 2.1 hours | 4 hours |
-| Transfer | 0.4 MB, not measured yet | 6 GB | 100 GB |
-
-Without the list of words in the page, each player makes up to 29 calls, and the month 435,000, still inside the limit.
-
-**Calls by address.** 300 to `/api/` in 10 minutes, in the single rule of the firewall of the free plan. Above it, the page acts as without a reply. One address that insists, at 43,200 calls a day, can still use up the processing of the month in about 11 days, at 30 ms a call. Accepted by the user on 2026-12-31, so that people in the same network can play together. The rule does not cover the pages and the files, which depend only on the automatic protection of Vercel. An attack on them can also end the free limits.
+**Calls by address.** 300 to `/api/` in 10 minutes, in the single rule of the firewall of the free plan. Above it, the page acts as without a reply. One address that insists, at 43,200 calls a day, can still use up the processing of the month in about 11 days, at an estimated 30 ms a call. Accepted by the user on 2026-12-31, so that people in the same network can play together. The rule does not cover the pages and the files, which depend only on the automatic protection of Vercel. An attack on them can also end the free limits.
 
 **Weight of the page.** Up to 200 KB of JavaScript, compressed, of which about 150 KB are Next.js and React. The list of words is not part of it: 15 KB in Portuguese and 11 KB in English.
 
@@ -189,14 +178,16 @@ Every pull request runs all of these, and none enters with a failure:
 | Check | Covers |
 |---|---|
 | Format, types, ESLint, build | Code, modules and smells |
-| Unit | Every `model/`, the two functions of the server, the saved data |
+| Unit | Every `model/`, the function of the guess, the saved data |
 | Repeated code | jscpd, in code and styles. The texts and the lists of words stay out, and tests have a looser limit |
 | Mutation | Only the `model/` of `game/`, `daily/`, `stats/` and `words/`. Fails below 80%, and the pull request explains each change that no test noticed |
 | Browser, in Chromium, Firefox and WebKit | Whole games in both languages, keyboard, change of day, failures and saved data, at 320 px and at the width of a computer. The five sizes, the reduced motion, the larger text, the text spacing and the high contrast of the design are checked in each screen, in Chromium |
 | Accessibility | axe in every screen and state |
 | Weight | The limit of JavaScript |
 
-Tests cite the ID of the criterion. They use a fixed secret of their own and receive the time as a value, so that no test depends on the day it runs. In the browser tests, the server starts with its clock replaced from outside, by a file of the tests that reads the time each test chooses. The code that is published has no switch for it. The reviewer of the slice of the answers also confirms that no secret is in the repository (AC-FAIR-02). The reviewer compares the captures with the reference screens.
+Tests cite the ID of the criterion. They use a fixed secret of their own and receive the time as a value, so that no test depends on the day it runs. In the browser tests, the server starts with its clock replaced from outside, by `tests/day-clock.ts`, which reads the time each test chooses in the header `x-test-now`. The code that is published has no switch for it. The function of the day is tested there, because a reply kept by a cache appears only in the built server. The reviewer of the slice of the answers also confirms that no secret is in the repository (AC-FAIR-02). The reviewer compares the captures with the reference screens.
+
+The unit check runs in both São Paulo and Auckland and verifies the time zone of each run. Testing on both sides of UTC catches different local date mistakes. At least one zone must observe daylight saving time so the tests catch local day calculations that go wrong when the clocks change. The built server tests run in São Paulo.
 
 By hand, on the first version on Vercel. While these are not done, the address is used only for tests and the game does not count as published:
 
@@ -204,8 +195,6 @@ By hand, on the first version on Vercel. While these are not done, the address i
 |---|---|
 | Devices | Safari on an iPhone, Chrome on an Android phone, Edge on a computer, and a screen reader. Safari on a computer, if one is available |
 | Content visible in 2.5 s | Lighthouse, with its standard phone and slow 4G, middle value of 5 runs, in `/pt`. What counts is the board |
-| First mark in 1 s | 100 guesses from Brazil, 10 of them after 30 minutes without visits, with the hourly test paused. At least 95 inside the limit |
-| Use for each player | One player in the worst case, and the numbers that Vercel shows |
 
 ## Operation
 

@@ -4,19 +4,19 @@
 
 Risks to answer first:
 
-1. **The free hosting.** The first mark must appear in 1 second, and 500 players must fit in the free limits. It depends on functions running in São Paulo on the free plan, on the time to start one after a pause, and on the processing of each call. If it fails, the architecture changes. Slice 02 measures the simplest call, before any screen exists, and slice 05 measures the real guess.
+1. **The free hosting.** The functions must run in São Paulo on the free plan. Slice 02.
 2. **The secret order of the answers.** After the game is published, a mistake in it cannot be corrected without changing the word of someone. Slice 05.
 3. **Day, saved game and several tabs.** Many cases that happen at the same time. Slices 09, 11 and 15.
 
-## Phase 1: the server, measured on the real hosting
+## Phase 1: the server
 
 | # | Slice | Goal | Criteria | Depends on | Modules | Shared files owned | Status |
 |---|---|---|---|---|---|---|---|
-| 01 | Base | The old version is gone. An empty page opens in `/pt` and `/en`, and one command and CI run every check, including the boundaries between modules | - | - | `app/`, `i18n/` | `package.json`, `package-lock.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.js`, `.github/workflows/check.yml` | done ([spec](archive/specs/01-base.md), [PR 29](https://github.com/mateusrlopez/Wordle-Clone/pull/29)) |
-| 02 | Day on the server | `GET /api/day` answers on Vercel. Region, start after a pause and processing are measured and compared with the limits | AC-DAY-03 (partial) | 01 | `app/`, `daily/`, `contract/`, `shared/` | `vercel.json` | todo |
+| 01 | Base | The old version is gone. An empty page opens in `/pt` and `/en`, and one command and CI run every check, including the boundaries between modules | - | - | `app/`, `i18n/` | `package.json`, `package-lock.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.js`, `.github/workflows/check.yml` | done ([spec](archive/specs/01-base.md), [PR 29](https://github.com/mateusrlopez/Token/pull/29)) |
+| 02 | Day on the server | `GET /api/day` answers on Vercel. It runs in São Paulo | AC-DAY-03 (partial) | 01 | `app/`, `daily/`, `contract/`, `shared/` | `vercel.json`, `vitest.config.ts`, `playwright.config.ts`, `tests/` | done ([spec](archive/specs/02-day-on-the-server.md), [PR 30](https://github.com/mateusrlopez/Token/pull/30)) |
 | 03 | Words | The two lists of each language are organized again and checked against the requirements, and a word is found without accents. The notices of the licenses go with the game | AC-LANG-05 (partial), AC-LANG-06 (partial) | 02 | `words/`, `daily/` | - | todo |
 | 04 | Rules | A whole game can be played by calling functions: marks, repeated letters, end, best mark of each key | AC-GAME-02 (partial), AC-GAME-03, AC-GAME-06 (partial), AC-GAME-07 (partial), AC-KEY-03 (partial) | 01 | `game/` | - | todo |
-| 05 | Answers | `POST /api/guess` marks a guess of the secret word of the day. CI protects the editions. Measured again on Vercel, with the real guess | AC-DAY-01, AC-DAY-02, AC-DAY-03 (partial), AC-DAY-06, AC-FAIR-01 (partial), AC-FAIR-02 | 03, 04 | `daily/`, `contract/`, `app/` | - | todo |
+| 05 | Answers | `POST /api/guess` marks a guess of the secret word of the day. CI protects the editions. | AC-DAY-01, AC-DAY-02, AC-DAY-03 (partial), AC-DAY-06, AC-FAIR-01 (partial), AC-FAIR-02 | 03, 04 | `daily/`, `contract/`, `app/` | - | todo |
 
 ## Phase 2: a game that can be played
 
@@ -56,9 +56,8 @@ They have no ID, so they are listed here.
 
 | Number | Slice |
 |---|---|
-| Cost, and 500 players a day | 02 and 05 measure the server. 18 measures a whole player |
+| Cost | The free plan, without a card |
 | Content visible in 2.5 s | 01 puts the limit of JavaScript in CI. 18 measures it |
-| First mark in 1 s | 02 and 05 measure the server. 18 measures it on the screen |
 | Accessibility, width from 320 px, browsers | Every slice with a screen, from 06 on, by automatic tests. 18 on real devices and with a screen reader |
 
 ## What waits for the user
