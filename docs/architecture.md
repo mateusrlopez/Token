@@ -198,7 +198,7 @@ Every pull request runs all of these, and none enters with a failure:
 
 Tests cite the ID of the criterion. They use a fixed secret of their own and receive the time as a value, so that no test depends on the day it runs. In the browser tests, the server starts with its clock replaced from outside, by `tests/day-clock.ts`, which reads the time each test chooses in the header `x-test-now`. The code that is published has no switch for it. The function of the day is tested there, because a reply kept by a cache appears only in the built server. The reviewer of the slice of the answers also confirms that no secret is in the repository (AC-FAIR-02). The reviewer compares the captures with the reference screens.
 
-The unit check runs in both São Paulo and Tokyo and verifies the time zone of each run. The built server tests run in São Paulo. Running only in UTC, or only on one side of UTC, can miss mistakes that use local time.
+The unit check runs in both São Paulo and Auckland and verifies the time zone of each run. Testing on both sides of UTC catches different local date mistakes. At least one zone must observe daylight saving time so the tests catch local day calculations that go wrong when the clocks change. The built server tests run in São Paulo.
 
 `node tests/hosting/measure.ts <address>` measures the function of the day on Vercel, with 100 calls, 10 of them after pauses of 30 minutes.
 

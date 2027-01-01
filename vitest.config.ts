@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 // Stryker uses threads, which inherit the process time zone.
-process.env.TZ = 'Asia/Tokyo';
+process.env.TZ = 'Pacific/Auckland';
 const stryker = process.env.STRYKER_MUTATOR_WORKER !== undefined;
 
 export default defineConfig({
@@ -15,8 +15,8 @@ export default defineConfig({
                   name: 'require-both-unit-time-zones',
                   configureVitest({ vitest }) {
                       const names = vitest.projects.map((project) => project.name);
-                      if (!names.includes('sao-paulo') || !names.includes('tokyo')) {
-                          throw new Error('Run unit tests in both São Paulo and Tokyo');
+                      if (!names.includes('sao-paulo') || !names.includes('auckland')) {
+                          throw new Error('Run unit tests in both São Paulo and Auckland');
                       }
                   },
               },
@@ -34,12 +34,12 @@ export default defineConfig({
     test: {
         include: ['src/**/*.{test,spec}.{ts,tsx}'],
         allowOnly: false,
-        env: { TOKEN_TEST_ZONE_OFFSET: '-540' },
+        env: { TOKEN_TEST_ZONE_OFFSET: '-780' },
         projects: stryker
             ? undefined
             : [
                   { name: 'sao-paulo', zone: 'America/Sao_Paulo', offset: 180 },
-                  { name: 'tokyo', zone: 'Asia/Tokyo', offset: -540 },
+                  { name: 'auckland', zone: 'Pacific/Auckland', offset: -780 },
               ].map(({ name, zone, offset }) => ({
                   extends: true,
                   test: {

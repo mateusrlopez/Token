@@ -12,6 +12,7 @@ test('AC-DAY-03 accepts both limits and ignores extra fields', () => {
 test.each(
     [
         { ...valid, day: '2026-02-30' },
+        { ...valid, day: '2027-02-29' },
         { ...valid, day: '2026-2-01' },
         { ...valid, day: '2026-13-01' },
         { ...valid, msToNextDay: 0 },
