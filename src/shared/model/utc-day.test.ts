@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
 import { utcDay } from './utc-day';
 
-test('AC-DAY-03 runs outside UTC', () => {
-    expect(new Date('2026-12-31T00:00:00Z').getTimezoneOffset(), 'Run tests outside UTC').not.toBe(
-        0
+test('AC-DAY-03 runs in the configured non-UTC zone', () => {
+    const offset = new Date('2026-12-31T00:00:00Z').getTimezoneOffset();
+    expect(offset, 'Run tests outside UTC').not.toBe(0);
+    expect(offset, 'Run tests in the project time zone').toBe(
+        Number(process.env.TOKEN_TEST_ZONE_OFFSET)
     );
 });
 
