@@ -126,7 +126,7 @@ The pull request has captures of the running app, without real data, attached wi
 
 ## Commands
 
-Node 26. The first slice creates these commands. Until it is merged, the ones in `package.json` belong to the old version.
+Node 26.
 
 | Command | Purpose |
 |---|---|
@@ -144,7 +144,6 @@ Node 26. The first slice creates these commands. Until it is merged, the ones in
 | `npm run check:page` | Playwright and axe, in Chromium, Firefox and WebKit, on a new build |
 
 - What each check covers, and its limits, is in the [architecture](docs/architecture.md#tests).
-- `next build` fails if the shell has `NODE_ENV=development`: use `env -u NODE_ENV npm run build`.
 - Worktrees on the same machine use different ports. The coordinator gives one to each worker.
 
 ## Conventions
@@ -152,6 +151,7 @@ Node 26. The first slice creates these commands. Until it is merged, the ones in
 - Everything in the repository is in English, except the texts of the game in Portuguese. Conversation with the user is in Portuguese.
 - Branches: `slice/NN-name`, and `docs/name` for changes only in documents.
 - What goes in each folder, and what it may use, is in the [architecture](docs/architecture.md#modules).
+- Before using a feature of Next.js, read its guide in `node_modules/next/dist/docs/`, starting from `llms.txt`. It is the documentation of the installed version, which may differ from what you remember. Do not use what it marks as deprecated.
 - Tests cite the ID of the criterion they verify, use the fixed secret of the tests and receive the time as a value.
 - An unstable test is a defect: find the cause. Never run it again until it passes.
 - The secrets of the answers never appear in the repository, in logs, in messages or in the task of an agent. No agent reads them from Vercel.
