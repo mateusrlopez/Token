@@ -69,6 +69,7 @@ test.each([
     '',
     testAnswersSecret.slice(1),
     'A' + testAnswersSecret.slice(1),
+    ' ' + testAnswersSecret.slice(1),
     ' ' + testAnswersSecret,
     testAnswersSecret + ' ',
     testAnswersSecret + '0',
