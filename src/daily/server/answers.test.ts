@@ -1,3 +1,5 @@
+import { Console } from 'node:console';
+import { createHash } from 'node:crypto';
 import { expect, test, vi } from 'vitest';
 import { msPerDay } from '@/shared/model/utc-day';
 import { answerFor } from './answers';
@@ -16,6 +18,11 @@ const fixedDays = ['1970-01-01', '2000-02-29', '2026-12-31', '2027-01-01'];
 const fixedAnswers = {
     en: ['thumb', 'clash', 'pixel', 'panel'],
     pt: ['revés', 'bisão', 'signo', 'droga'],
+};
+
+const orderHashes = {
+    en: 'sRgw0FU3t6OcLVGCMDKLrsDJJz9jOnlZjKhQ3Ng50Ws=',
+    pt: 'Sq9WZ85RNln766Pgbe4waVyzWqzPQcq36G+0dv0mv4A=',
 };
 
 test.each(['en', 'pt'] as const)('AC-DAY-01 and AC-FAIR-02 pin the %s order', (language) => {
@@ -39,6 +46,10 @@ test.each([
         answerFor(language, start + offset * msPerDay, otherKey)
     );
 
+    const epochOrder = firstCycle.map((_, offset) => answerFor(language, offset * msPerDay, key));
+    expect(createHash('sha256').update(epochOrder.join('\n')).digest('base64')).toBe(
+        orderHashes[language]
+    );
     expect(new Set(firstCycle).size).toBe(list.length);
     expect(firstCycle.every((word) => list.some((answer) => word === answer))).toBe(true);
     expect(firstCycle.every((word, offset) => word === nextCycle[offset])).toBe(true);
@@ -58,7 +69,9 @@ test.each([
     '',
     testAnswersSecret.slice(1),
     'A' + testAnswersSecret.slice(1),
-    ' ' + testAnswersSecret.slice(1),
+    ' ' + testAnswersSecret,
+    testAnswersSecret + ' ',
+    testAnswersSecret + '0',
 ])('AC-FAIR-02 rejects an invalid secret before the request body (%#)', async (secret) => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -81,10 +94,10 @@ test.each([
 });
 
 test('AC-FAIR-01 guess responses leave no data in the logs', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('console', new Console(process.stdout, process.stderr));
+    const output = [process.stdout, process.stderr].map((stream) =>
+        vi.spyOn(stream, 'write').mockImplementation(() => true)
+    );
     try {
         for (const body of [
             valid,
@@ -94,15 +107,10 @@ test('AC-FAIR-01 guess responses leave no data in the logs', async () => {
         ]) {
             await guessResponse(request(JSON.stringify(body)), now, testAnswersSecret);
         }
-        expect(error).not.toHaveBeenCalled();
-        expect(info).not.toHaveBeenCalled();
-        expect(log).not.toHaveBeenCalled();
-        expect(warn).not.toHaveBeenCalled();
+        for (const write of output) expect(write).not.toHaveBeenCalled();
     } finally {
-        error.mockRestore();
-        info.mockRestore();
-        log.mockRestore();
-        warn.mockRestore();
+        for (const write of output) write.mockRestore();
+        vi.unstubAllGlobals();
     }
 });
 
@@ -131,14 +139,31 @@ test('AC-FAIR-01 validates the day before lookup and withholds unfinished answer
     expect(marked).not.toHaveProperty('answer');
 });
 
+function twoPieces(text: string): Request {
+    const bytes = new TextEncoder().encode(text);
+    const split = Math.floor(bytes.length / 2);
+    const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+            controller.enqueue(bytes.subarray(0, split));
+            controller.enqueue(bytes.subarray(split));
+            controller.close();
+        },
+    });
+    return new Request('http://localhost/api/guess', {
+        method: 'POST',
+        body,
+        ...{ duplex: 'half' },
+    });
+}
+
 test('AC-FAIR-01 measures the UTF-8 bytes before decoding JSON', async () => {
     const blank = JSON.stringify({ ...valid, extra: '' });
     const unused = 1024 - Buffer.byteLength(blank);
     const input = { ...valid, extra: 'é'.repeat(Math.floor(unused / 2)) + 'a'.repeat(unused % 2) };
-    const accepted = await guessResponse(request(JSON.stringify(input)), now, testAnswersSecret);
+    const accepted = await guessResponse(twoPieces(JSON.stringify(input)), now, testAnswersSecret);
     expect(accepted.status).toBe(200);
     const oversized = await guessResponse(
-        request(JSON.stringify({ ...input, extra: input.extra + 'a' })),
+        twoPieces(JSON.stringify({ ...input, extra: input.extra + 'a' })),
         now,
         testAnswersSecret
     );
