@@ -87,7 +87,7 @@ corrections:
   max_rounds: 3
 ```
 
-The coordinator sends the findings together, after all the reviewers ended. Each correction is verified by an independent reviewer. It stops and goes to the user when a failure repeats without new evidence, something that worked breaks, a test or criterion would be weakened, or the limit is reached.
+The coordinator sends the findings together, after all the reviewers ended. A correction never takes out or replaces a case of a test, unless the finding asks for it, and the coordinator checks the removed lines of the tests before the push. Each correction is verified by an independent reviewer. It stops and goes to the user when a failure repeats without new evidence, something that worked breaks, a test or criterion would be weakened, or the limit is reached.
 
 ## Decisions
 
@@ -145,7 +145,7 @@ Node 26.
 | `npm run check:page` | Playwright and axe, in Chromium, Firefox and WebKit, on a new build |
 
 - What each check covers, and its limits, is in the [architecture](docs/architecture.md#tests).
-- Worktrees on the same machine use different ports. The coordinator gives one to each worker.
+- Worktrees on the same machine use different ports. The coordinator gives each worker a `PORT` with the 3 after it free, because the browser tests use them too.
 
 ## Conventions
 

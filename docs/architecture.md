@@ -65,7 +65,7 @@ Both functions reply in JSON that no one keeps (`no-store`). A day is its date i
 | `unknown-word` | The word is not accepted | |
 | `new-day` | `day` is not the current one. It is checked before the word | `day` and `msToNextDay` |
 
-Anything out of this format, or above 1 KB, gets the status 400 and is not evaluated. Any status other than 200, including the one of the limit of calls, is treated by the page as no reply.
+Anything out of this format, or above 1 KB, gets the status 400 and is not evaluated. Fields with other names are ignored. Any status other than 200, including the one of the limit of calls, is treated by the page as no reply.
 
 A page can be older than the server, when a new version is published during a game. So a change in this contract keeps accepting the previous form for one more version.
 
@@ -165,7 +165,7 @@ One entry of local storage for each language, with the game and the statistics, 
 - If the secret leaks, the user changes it in Vercel and publishes again, and the order changes at once.
 - Logs have only errors of the server, without the guess, the answer or the address of the player. Vercel keeps them for 1 hour, and its own records of access are out of our control.
 - Everything that comes from outside is checked: the body of a guess by the server, the replies and the saved data by the page. Nothing that a player types is inserted as HTML.
-- Security headers allow only content from the site itself. Other sites cannot show the game in a frame. Inline scripts of Next.js stay allowed, because blocking them would require pages made at each visit.
+- Security headers allow only content from the site itself. Other sites cannot show the game in a frame. Inline scripts of Next.js stay allowed, because blocking them would require pages made at each visit. Styles written in the HTML, in a `<style>` or in a `style` attribute, are blocked in the built game, but not in `npm run dev`.
 - Whoever calls the server without the page can get the answer. It is an accepted limitation. Also, the reply to a last guess that arrives too late brings the answer to the browser, although the page ignores it.
 
 ## Tests
@@ -195,6 +195,6 @@ By hand, on the first version on Vercel. While these are not done, the address i
 
 ## Operation
 
-- **Publishing:** the first one, and turning on the automatic one, each need the authorization of the user.
+- **Publishing:** the first one, and turning on the automatic one, each need the authorization of the user. Until then, `vercel.json` keeps a merge to `master` from publishing.
 - **Hourly test:** GitHub Actions opens the page, asks for the day and sends one guess, as a first attempt. It checks only that the replies have the right format, and prints and keeps nothing of them, because its records are public. If it fails, GitHub sends an email to the user. GitHub turns it off after 60 days without activity in the repository.
 - **Going back:** Vercel returns to the previous deployment only. For an older one, the change is reverted in the code and published again. A deployment keeps the variables of when it was built, so going back to before a change of the list or of the secret needs care: check that the answer of the day is the same. After going back, Vercel stops publishing new versions by itself until one is promoted by hand.
