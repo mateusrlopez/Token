@@ -34,6 +34,8 @@ Anyone with the link plays, without an account. It succeeds when the game is onl
 | AC-GAME-08 | The game is finished | The result and the answer are shown |
 | AC-GAME-09 | The page is reloaded, or closed and opened again on the same day in the same browser | The game is as it was, finished or not. Letters typed and not sent may be lost |
 | AC-GAME-10 | The server does not answer, or answers with an error | A message says so, the typed guess stays, and the player can send it again |
+| AC-GAME-11 | The saved game is damaged and cannot be read | An empty game starts, without an error |
+| AC-GAME-12 | The browser does not let the page save | A message says so when the page opens, and the game works until the page is closed or reloaded |
 
 ### Day (DAY)
 
@@ -50,10 +52,8 @@ Anyone with the link plays, without an account. It succeeds when the game is onl
 
 | ID | Input or state | Observable result |
 |---|---|---|
-| AC-FAIR-01 | The game is not finished | Nothing sent to the browser contains the answer or allows it to be calculated, other than the marks of the guesses |
+| AC-FAIR-01 | The game is played in the page and is not finished | Nothing sent to the browser contains the answer or allows it to be calculated, other than the marks of the guesses |
 | AC-FAIR-02 | Someone reads the whole repository | They cannot find out the answer of the current day or of a future one |
-| AC-FAIR-03 | The saved game is altered outside the server | The server does not accept it as valid, and the player can still play |
-| AC-FAIR-04 | A guess is sent to the server without using the page, after the game is finished | It is refused |
 
 ### Languages (LANG)
 
@@ -108,6 +108,7 @@ Each language has its own.
 | Cost | Zero | Always |
 | Content of the page visible | Up to 2.5 s | First visit, on a phone with a 4G connection |
 | First mark of a guess shown after sending it | Up to 1 s in 95% of the guesses | Normal use, including the first call after a time without visits |
+| Players supported | 500 a day, within the free limits of the hosting | Every day of a month, all of them finishing the game in both languages, with one refused word in each attempt. Measured before publishing |
 | Accessibility | WCAG 2.2, level AA | Every screen. The whole game works by keyboard and with a screen reader, and no mark depends only on color |
 | Width of the screen | From 320 px | Every screen |
 | Browsers | Current versions of Chrome, Firefox, Safari and Edge | Computer and phone |
@@ -116,6 +117,8 @@ Each language has its own.
 
 - No account, and no personal data asked for.
 - The game, the statistics and the language are kept only in the player's browser.
+- The server receives only what it needs to mark a guess, and does not keep it. The statistics are never sent.
+- There are no cookies.
 - Guesses and the content of saved games are never written to logs.
 - No analytics and no advertising.
 
@@ -131,5 +134,7 @@ Each language has its own.
 ## Accepted limitations
 
 - Whoever deletes or restores the data of the browser, or opens a private window, can play the same day again. Without an account it cannot be prevented. Accepted by the user on 2026-12-31.
-- Statistics are lost with the data of the browser. It follows from having no account.
+- Statistics are lost with the data of the browser. It follows from having no account. Safari can erase them after 7 days of use without opening the game. Accepted by the user on 2026-12-31.
+- Whoever changes the data saved in the browser, or calls the server without the page, can play again or find out the answer of the day. It harms no other player, and preventing it is not worth its cost. Decided by the user on 2026-12-31.
 - The word changes at 21:00 in Brasília, and an open game is lost then. Decided by the user on 2026-12-31.
+- Above the free limits of the hosting, the game can be offline for weeks, until it is turned on again by hand. It follows from the cost of zero. Accepted by the user on 2026-12-31.
