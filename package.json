@@ -1,0 +1,51 @@
+{
+    "name": "token",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": "26.x"
+    },
+    "dependencies": {
+        "next": "^16.5.3",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "server-only": "^0.0.1"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
+        "@playwright/test": "^1.66.1",
+        "@stryker-mutator/core": "^10.3.0",
+        "@stryker-mutator/vitest-runner": "^10.3.0",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "eslint": "^10.17.0",
+        "eslint-config-next": "^16.5.3",
+        "eslint-import-resolver-typescript": "^4.4.6",
+        "eslint-plugin-boundaries": "^7.4.5",
+        "eslint-plugin-sonarjs": "^4.2.3",
+        "jscpd": "^5.5.0",
+        "prettier": "^3.10.3",
+        "typescript": "~6.0",
+        "typescript-eslint": "^8.79.0",
+        "vitest": "^5.1.2"
+    },
+    "scripts": {
+        "dev": "next dev",
+        "format": "prettier . --write",
+        "check": "npm run check:format && npm run check:types && npm run check:code && npm run check:copies && npm run check:unit && npm run check:mutation && npm run build && npm run check:size && npm run check:page",
+        "check:format": "prettier . --check",
+        "check:types": "next typegen && tsc",
+        "check:code": "eslint . --max-warnings 0",
+        "check:copies": "npm run check:copies:off && npm run check:copies:code && npm run check:copies:tests",
+        "check:copies:off": "! grep -rn 'jscpd:ignore' src tests",
+        "check:copies:code": "jscpd src --min-tokens 50 --ignore '**/*.{test,spec}.{ts,tsx},**/i18n/model/en.ts,**/i18n/model/pt.ts'",
+        "check:copies:tests": "jscpd src tests --min-tokens 100 --pattern '**/{*.{test,spec}.{ts,tsx},tests/**/*.{ts,tsx}}'",
+        "check:unit": "vitest run --reporter=default --reporter=./tests/unit/models.ts",
+        "check:mutation": "stryker run",
+        "build": "NODE_ENV=production next build",
+        "check:size": "npm run build && playwright test --config playwright.size.config.ts",
+        "check:page": "npm run build && playwright test"
+    }
+}
