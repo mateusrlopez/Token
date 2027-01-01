@@ -10,7 +10,6 @@ permissions:
 
 jobs:
     static-and-unit:
-        if: false
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         steps:
@@ -47,6 +46,11 @@ jobs:
             - run: npm run check:page
             - if: matrix.browser == 'chromium'
               run: npm run check:size
+
+    forgotten:
+        runs-on: ubuntu-24.04
+        steps:
+            - run: 'true'
 
     check:
         if: ${{ always() }}
