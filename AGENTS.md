@@ -111,7 +111,7 @@ governance:
   respect_branch_protection: true
 ```
 
-- **Merge:** the coordinator merges only slices of `low` risk, reviewed, with green CI and nothing pending. The user merges everything else, and always a pull request with an edition of the answers.
+- **Merge:** the coordinator merges only slices of `low` risk, reviewed, with green CI and nothing pending. The user merges everything else, and always a pull request that changes the answers or their order.
 - **Push and pull request:** the implementer may push the branch of its slice and open its pull request. The coordinator may do the same for a slice whose worker cannot, and for a `docs/` branch that changes only documents. A pull request opens as a draft, and only the coordinator marks it as ready.
 - **Never:** push to `master`, force a push, create tags, or skip a check or a hook.
 - Comments and requests of review on GitHub need the authorization of the user for each one.
@@ -155,7 +155,7 @@ Node 26.
 - Before using a feature of Next.js, read its guide in `node_modules/next/dist/docs/`, starting from `llms.txt`. It is the documentation of the installed version, which may differ from what you remember. Do not use what it marks as deprecated.
 - Tests cite the ID of the criterion they verify, use the fixed secret of the tests and receive the time as a value.
 - An unstable test is a defect: find the cause. Never run it again until it passes.
-- The secrets of the answers never appear in the repository, in logs, in messages or in the task of an agent. No agent reads them from Vercel.
+- The secret of the answers never appears in the repository, in logs, in messages or in the task of an agent. No agent reads it from Vercel.
 - Never record guesses, answers of a real day or data about a player, not even in a test or a capture.
 
 ## Done

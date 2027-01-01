@@ -1,6 +1,6 @@
 # 0004: order of the answers from a secret
 
-**Status:** accepted on 2026-12-31 by the user
+**Status:** accepted on 2026-12-31 by the user, and made simpler on 2027-01-01
 
 ## Context
 
@@ -8,7 +8,7 @@ Everyone gets the same answer on the same day (AC-DAY-01), none repeats before a
 
 ## Decision
 
-The answers are sorted by a code calculated from a secret that only the server has. The day gives the position. A change of list or secret is a new edition, with a future first day, which puts first the answers used fewer times, and leaves the ones of the last 365 days for later.
+The answers are sorted by a code calculated from a secret that only the server has. The day gives the position. There is one list for each language and one secret. A change in them changes the order at once.
 
 ## Alternatives
 
@@ -16,13 +16,13 @@ The answers are sorted by a code calculated from a secret that only the server h
 |---|---|---|
 | A draw each day | Simple | Repeats, or needs to remember the earlier ones |
 | The list in order, out of the repository | No calculation | The list would be a secret of thousands of letters, hard to review and to test |
-| Change that takes effect at once | No edition to keep | Changes the word in the middle of the day |
+| Editions: each change starts on a later day, and the earlier lists and secrets stay | No recent answer comes back, and the word never changes in the middle of the day | Much more code, tests and checks, for a list that will hardly change |
 
 ## Consequences
 
 - Any day can be calculated without storing anything
 - The secret cannot be lost: without it, the order cannot be made again, and a new one could repeat recent answers
-- All the earlier editions stay in the project, and their secrets in the variables, because each order depends on the ones before
+- After publishing, a change of the list or of the secret can change the word of the current day and repeat a recent one
 
 ## Revisit when
 
