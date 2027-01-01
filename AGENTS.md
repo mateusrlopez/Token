@@ -76,6 +76,8 @@ Chosen by the user on 2026-12-31. In `high` and `critical` slices, spec readers 
 
 **Agent of each role**, chosen by the user on 2027-01-01: implementers run on Codex, with its default model. Readers and reviewers run on Claude. The coordinator commits, pushes and opens the pull request for Codex implementers, after checking the diff.
 
+**Permissions of Codex implementers**, chosen by the user on 2027-01-01: their sandbox has the network, and with it Docker, because the tests need both. The coordinator turns it on only in the worktree of the slice, in `.codex/`, which never enters a commit, with rules that refuse `sudo`, `gh`, and the git commands that commit, push or rewrite. They use the network only for packages, browsers and public documentation, and Docker only for the tests.
+
 **Mutation:** besides the check of CI, the reviewer puts one realistic mistake in each rule of the game, of the day, of the answers and of the saved data that the slice changes, and confirms that a test fails. If none fails, the slice is blocked.
 
 **Corrections:**
