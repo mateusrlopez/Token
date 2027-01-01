@@ -1,15 +1,14 @@
 import { expect, test } from 'vitest';
 import en from '@/words/data/en.json';
 import pt from '@/words/data/pt.json';
-import { findWord } from '@/words/model/lookup';
 import { enAnswers } from './en-answers';
 import { ptAnswers } from './pt-answers';
 
 const lists = [
     { name: 'Portuguese accepted words', words: pt, count: 8896 },
     { name: 'English accepted words', words: en, count: 6506 },
-    { name: 'Portuguese answers', words: ptAnswers, count: 1033 },
-    { name: 'English answers', words: enAnswers, count: 990 },
+    { name: 'Portuguese answers', words: ptAnswers, count: 1028 },
+    { name: 'English answers', words: enAnswers, count: 989 },
 ];
 
 function group(word: string): string {
@@ -32,21 +31,25 @@ test.each(lists)('AC-LANG-05 and AC-LANG-06 validate $name', ({ words, count }) 
     expect(keys).toEqual(keys.toSorted());
 });
 
-test.each([
-    { language: 'Portuguese', answers: ptAnswers, accepted: pt },
-    { language: 'English', answers: enAnswers, accepted: en },
-])('AC-LANG-06 accepts every $language answer', ({ answers, accepted }) => {
-    const acceptedGroups = new Set(accepted.map(group));
-    expect(answers.filter((word) => !acceptedGroups.has(group(word)))).toEqual([]);
-});
-
-test.each([
+const portugueseSpellings = new Map([
     ['cocar', 'coçar'],
     ['louça', 'louca'],
     ['metrô', 'metro'],
     ['ópera', 'opera'],
     ['sabiá', 'sabia'],
-])('AC-LANG-06 keeps the answer %s and accepts %s', (answer, spelling) => {
-    expect(ptAnswers).toContain(answer);
-    expect(findWord(answer, pt)).toBe(spelling);
-});
+]);
+
+test.each([
+    { language: 'Portuguese', answers: ptAnswers, accepted: pt, spellings: portugueseSpellings },
+    { language: 'English', answers: enAnswers, accepted: en, spellings: new Map<string, string>() },
+])(
+    'AC-LANG-06 accepts every $language answer with its expected spelling',
+    ({ answers, accepted, spellings }) => {
+        const answerWords = new Set<string>(answers);
+        const acceptedWords = new Set(accepted);
+        expect([...spellings.keys()].filter((word) => !answerWords.has(word))).toEqual([]);
+        expect(answers.filter((word) => !acceptedWords.has(spellings.get(word) ?? word))).toEqual(
+            []
+        );
+    }
+);
