@@ -29,5 +29,5 @@ function answerOrder(language: Language, key: Buffer): string[] {
 export function answerFor(language: Language, now: number, key: Buffer): string {
     const words = answerOrder(language, key);
     const day = Math.floor(now / msPerDay);
-    return words[((day % words.length) + words.length) % words.length];
+    return words[day % words.length];
 }
