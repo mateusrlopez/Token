@@ -30,6 +30,16 @@ test.each(['en', 'pt'] as const)('AC-DAY-01 and AC-FAIR-02 pin the %s order', (l
     expect(answers).toEqual(fixedAnswers[language]);
 });
 
+test.each(['en', 'pt'] as const)(
+    'AC-DAY-01 keeps the %s answer through UTC day end',
+    (language) => {
+        const answers = fixedDays.map((day) =>
+            answerFor(language, Date.parse(day + 'T23:59:59.999Z'), key)
+        );
+        expect(answers).toEqual(fixedAnswers[language]);
+    }
+);
+
 test.each([
     { language: 'en', list: enAnswers },
     { language: 'pt', list: ptAnswers },
